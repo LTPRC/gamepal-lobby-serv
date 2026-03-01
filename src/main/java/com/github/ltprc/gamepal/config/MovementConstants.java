@@ -8,8 +8,8 @@ public class MovementConstants {
 
     public static final BigDecimal MIN_BLOCK_ACCELERATION = BigDecimal.valueOf(0.0001D);
     public static final BigDecimal MIN_BLOCK_SPEED = BigDecimal.valueOf(0.001D);
-    public static final BigDecimal MAX_PLANAR_SPEED_DEFAULT = BigDecimal.valueOf(0.2D);
-    public static final BigDecimal MAX_PLANAR_ACCELERATION_SPEED_RATIO = BigDecimal.valueOf(0.1D);
+    public static final BigDecimal MAX_PLANAR_SPEED_DEFAULT = BigDecimal.valueOf(0.1D);
+    public static final BigDecimal MAX_PLANAR_ACCELERATION_SPEED_RATIO = BigDecimal.valueOf(0.01D);
     public static final BigDecimal FACE_DIRECTION_DEFAULT = BigDecimal.ZERO;
     public static final int FLOOR_CODE_DEFAULT = BlockConstants.BLOCK_CODE_BLACK;
 //    public static final BigDecimal VERTICAL_ACCELERATION_DEFAULT = BigDecimal.valueOf(-0.01D);

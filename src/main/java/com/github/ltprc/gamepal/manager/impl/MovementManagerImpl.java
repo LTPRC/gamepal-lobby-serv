@@ -85,7 +85,7 @@ public class MovementManagerImpl implements MovementManager {
             }
             settleAcceleration(world, player, new Coordinate(accelerationCoordinate.getX(),
                     accelerationCoordinate.getY(), BigDecimal.ZERO), maxPlanarSpeed, null);
-            settleSpeed(world, player, true, false);
+//            settleSpeed(world, player, true, false);
         }
     }
 

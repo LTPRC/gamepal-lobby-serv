@@ -1,11 +1,12 @@
 package com.github.ltprc.gamepal.model.map.world;
 
+import com.github.ltprc.gamepal.model.ControlInfo;
 import com.github.ltprc.gamepal.model.FarmInfo;
 import com.github.ltprc.gamepal.model.Message;
 import com.github.ltprc.gamepal.model.creature.BagInfo;
 import com.github.ltprc.gamepal.model.creature.PlayerInfo;
 import com.github.ltprc.gamepal.model.game.Game;
-import com.github.ltprc.gamepal.model.map.InteractionInfo;
+import com.github.ltprc.gamepal.model.InteractionInfo;
 import com.github.ltprc.gamepal.model.map.region.Region;
 import com.github.ltprc.gamepal.model.creature.NpcBrain;
 import com.github.ltprc.gamepal.model.map.coordinate.WorldCoordinate;
@@ -23,23 +24,28 @@ import java.util.Queue;
 @Data
 public class GameWorld extends GameWorldInfo {
     private Map<Integer, Region> regionMap; // regionNo, region
-    private Map<String, InteractionInfo> interactionInfoMap;
-    private Map<String, Map<String, Integer>> relationMap;
+    private Map<Integer, Game> gameMap; // gameNo, game
+    private Map<String, Terminal> terminalMap; // interactionId, terminal
+
+    // Common player info maps
+    private Map<String, PlayerInfo> playerInfoMap;
+    private Map<String, boolean[]> flagMap; // userCode, token
+    private Map<String, NpcBrain> npcBrainMap; // userCode, npcBrain
+
+    // Human-player info maps
     private Map<String, Session> sessionMap; // userCode, session
     private Map<String, String> tokenMap; // userCode, token
-    private Map<String, Long> onlineMap; // userCode, timestamp, for Player only 25/02/01
-    private Map<Integer, Game> gameMap; // gameNo, game
+    private Map<String, Long> onlineMap; // userCode, timestamp
     private Map<String, Queue<Message>> messageMap; // userCode, message queue
-    private Map<String, boolean[]> flagMap; // userCode, token
-    private Map<String, Terminal> terminalMap; // interactionId, terminal
-    private Map<String, NpcBrain> npcBrainMap; // userCode, npcBrain
     private Map<String, Map<String, Long>> playerBlockMap; // userCode, blockId, timeUpdated
+    private Map<String, InteractionInfo> interactionInfoMap;
+    private Map<String, Map<String, Integer>> relationMap;
+    private Map<String, ControlInfo> controlInfoMap;
 
     // Special block info maps
     private Map<String, Block> blockMap; // id, non-creature block
     private Map<String, String> sourceMap; // id, sourceId
     private Map<String, Block> creatureMap; // code, creature block
-    private Map<String, PlayerInfo> playerInfoMap; // code, creature block
     private Map<String, BagInfo> bagInfoMap;
     private Map<String, BagInfo> preservedBagInfoMap;
     private Map<String, Map.Entry<String, Integer>> dropMap;

@@ -15,7 +15,7 @@ import com.github.ltprc.gamepal.model.item.Junk;
 import com.github.ltprc.gamepal.model.item.Outfit;
 import com.github.ltprc.gamepal.model.item.Recipe;
 import com.github.ltprc.gamepal.model.item.Tool;
-import com.github.ltprc.gamepal.model.map.InteractionInfo;
+import com.github.ltprc.gamepal.model.InteractionInfo;
 import com.github.ltprc.gamepal.model.map.block.Block;
 import com.github.ltprc.gamepal.model.map.world.GameWorld;
 import com.github.ltprc.gamepal.service.PlayerService;

@@ -116,23 +116,27 @@ public class WorldServiceImpl implements WorldService {
         world.setWorldTime(random.nextInt(GamePalConstants.MAX_WORLD_TIME));
         world.setWindDirection(BigDecimal.valueOf(random.nextDouble() * 360));
         world.setWindSpeed(BigDecimal.valueOf(random.nextDouble()).multiply(GamePalConstants.MAX_WIND_SPEED));
+
         world.setRegionMap(new ConcurrentHashMap<>());
-        world.setInteractionInfoMap(new ConcurrentHashMap<>());
-        world.setRelationMap(new ConcurrentHashMap<>());
+        world.setGameMap(new ConcurrentHashMap<>());
+        world.setTerminalMap(new ConcurrentHashMap<>());
+
+        world.setPlayerInfoMap(new ConcurrentHashMap<>());
+        world.setFlagMap(new ConcurrentHashMap<>());
+        world.setNpcBrainMap(new ConcurrentHashMap<>());
+
         world.setSessionMap(new ConcurrentHashMap<>()); // userCode, session
         world.setTokenMap(new ConcurrentHashMap<>()); // userCode, token
         world.setOnlineMap(new ConcurrentHashMap<>());
-        world.setGameMap(new ConcurrentHashMap<>());
         world.setMessageMap(new ConcurrentHashMap<>());
-        world.setFlagMap(new ConcurrentHashMap<>());
-        world.setTerminalMap(new ConcurrentHashMap<>());
-        world.setNpcBrainMap(new ConcurrentHashMap<>());
-
         world.setPlayerBlockMap(new ConcurrentHashMap<>());
+        world.setInteractionInfoMap(new ConcurrentHashMap<>());
+        world.setRelationMap(new ConcurrentHashMap<>());
+        world.setControlInfoMap(new ConcurrentHashMap<>());
+
         world.setBlockMap(new ConcurrentSkipListMap<>());
         world.setSourceMap(new ConcurrentHashMap<>());
         world.setCreatureMap(new ConcurrentHashMap<>());
-        world.setPlayerInfoMap(new ConcurrentHashMap<>());
         world.setBagInfoMap(new ConcurrentHashMap<>());
         world.setPreservedBagInfoMap(new ConcurrentHashMap<>());
         world.setDropMap(new ConcurrentHashMap<>());

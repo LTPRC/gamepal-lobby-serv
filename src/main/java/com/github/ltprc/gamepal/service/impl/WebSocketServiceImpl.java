@@ -139,8 +139,10 @@ public class WebSocketServiceImpl implements WebSocketService {
                 PlanarCoordinate accelerationCoordinate = new PlanarCoordinate(settleAcceleration.getBigDecimal("x"),
                         settleAcceleration.getBigDecimal("y"));
                 Integer movementMode = settleAcceleration.getInteger("movementMode");
-                movementManager.settleCreatureAcceleration(world, player, accelerationCoordinate, movementMode);
+//                movementManager.settleCreatureAcceleration(world, player, accelerationCoordinate, movementMode);
                 world.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_MOVEMENT] = true;
+                world.getControlInfoMap().get(userCode).setAcceleration(accelerationCoordinate);
+                world.getControlInfoMap().get(userCode).setMovementMode(movementMode);
             }
             if (functions.containsKey("useItems")) {
                 JSONArray useItems = functions.getJSONArray("useItems");
@@ -214,7 +216,6 @@ public class WebSocketServiceImpl implements WebSocketService {
                     logger.warn(setRelationRst);
                 }
             }
-
             if (functions.containsKey("interactBlocks")) {
                 JSONArray interactBlocks = functions.getJSONArray("interactBlocks");
                 interactBlocks.forEach(interactBlock ->

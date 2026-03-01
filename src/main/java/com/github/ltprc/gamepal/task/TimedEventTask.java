@@ -7,6 +7,7 @@ import com.github.ltprc.gamepal.manager.FarmManager;
 import com.github.ltprc.gamepal.manager.MovementManager;
 import com.github.ltprc.gamepal.manager.NpcManager;
 import com.github.ltprc.gamepal.manager.SceneManager;
+import com.github.ltprc.gamepal.model.ControlInfo;
 import com.github.ltprc.gamepal.model.creature.PlayerInfo;
 import com.github.ltprc.gamepal.model.map.coordinate.Coordinate;
 import com.github.ltprc.gamepal.model.map.region.Region;
@@ -79,25 +80,32 @@ public class TimedEventTask {
                         movementManager.applyFriction(block);
                         movementManager.settleSpeed(world, block, true, true);
                     });
-            world.getCreatureMap().values()
-                    .forEach(player -> {
-                        movementManager.settleGravityAcceleration(world, player);
-                        movementManager.applyFriction(player);
-                        movementManager.settleSpeed(world, player, false, true);
-                    });
+//            world.getCreatureMap().values()
+//                    .forEach(player -> {
+//                        movementManager.settleGravityAcceleration(world, player);
+//                        movementManager.applyFriction(player);
+////                        movementManager.settleSpeed(world, player, false, true);
+//                        movementManager.settleSpeed(world, player, true, true);
+//                    });
 
             onlineMap.keySet().stream()
                     .filter(id -> playerService.validateActiveness(world, id))
                     .forEach(id -> {
+                        Block player = creatureMap.get(id);
+                        PlayerInfo playerInfo = playerInfoMap.get(id);
+
                         buffManager.checkBuff(world, id);
 
                         // Change maxPlanarSpeed
                         movementManager.updateCreatureMaxSpeed(world, id);
 
-                        PlayerInfo playerInfo = playerInfoMap.get(id);
+                        movementManager.settleGravityAcceleration(world, player);
+                        movementManager.applyFriction(player);
+//                        movementManager.settleSpeed(world, player, false, true);
+                        movementManager.settleSpeed(world, player, true, true);
+
                         if (playerService.validateActiveness(world, id)
                                 && playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] == 0) {
-                            Block player = creatureMap.get(id);
                             MovementInfo movementInfo = player.getMovementInfo();
                             double randomNumber = Math.random();;
 
@@ -210,12 +218,18 @@ public class TimedEventTask {
                                 }
                             }
 
-                            // Check relation with boss
-                            if (playerInfo.getPlayerType() == GamePalConstants.PLAYER_TYPE_HUMAN
-                                    && StringUtils.isNotBlank(playerInfo.getBossId())
-                                    && playerService.getRelationMapByUserCode(id)
-                                    .get(playerInfo.getBossId()) <= CreatureConstants.RELATION_MIN) {
-                                playerService.setMember(playerInfo.getBossId(), id, "", true);
+                            // Human-player logics
+                            if (playerInfo.getPlayerType() == GamePalConstants.PLAYER_TYPE_HUMAN) {
+                                // Settle acceleration
+                                ControlInfo controlInfo = world.getControlInfoMap().get(player.getBlockInfo().getId());
+                                movementManager.settleCreatureAcceleration(world, player, controlInfo.getAcceleration(),
+                                        controlInfo.getMovementMode());
+                                // Check relation with boss
+                                if (StringUtils.isNotBlank(playerInfo.getBossId())
+                                        && playerService.getRelationMapByUserCode(id)
+                                        .get(playerInfo.getBossId()) <= CreatureConstants.RELATION_MIN) {
+                                    playerService.setMember(playerInfo.getBossId(), id, "", true);
+                                }
                             }
                         }
 

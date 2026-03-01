@@ -16,6 +16,7 @@ import com.github.ltprc.gamepal.manager.ItemManager;
 import com.github.ltprc.gamepal.manager.MovementManager;
 import com.github.ltprc.gamepal.manager.NpcManager;
 import com.github.ltprc.gamepal.manager.SceneManager;
+import com.github.ltprc.gamepal.model.ControlInfo;
 import com.github.ltprc.gamepal.model.creature.BagInfo;
 import com.github.ltprc.gamepal.model.creature.PlayerInfo;
 import com.github.ltprc.gamepal.model.creature.Skill;
@@ -119,7 +120,9 @@ public class NpcManagerImpl implements NpcManager {
         world.getFlagMap().putIfAbsent(userCode, new boolean[FlagConstants.FLAG_LENGTH]);
         world.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_GRIDS] = true;
         userService.addUserIntoWorldMap(userCode, world.getId());
-        if (GamePalConstants.PLAYER_TYPE_HUMAN != playerInfo.getPlayerType()) {
+        if (GamePalConstants.PLAYER_TYPE_HUMAN == playerInfo.getPlayerType()) {
+            world.getControlInfoMap().putIfAbsent(userCode, new ControlInfo());
+        } else {
             NpcBrain npcBrain = generateNpcBrain();
             world.getNpcBrainMap().put(userCode, npcBrain);
             JSONObject behaviorRequest = new JSONObject();

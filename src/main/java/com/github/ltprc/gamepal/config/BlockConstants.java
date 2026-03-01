@@ -283,7 +283,7 @@ public class BlockConstants {
     public static final BigDecimal SPRAY_PLANAR_DISTANCE = BigDecimal.ONE;
     public static final BigDecimal SPRAY_VERTICAL_DISTANCE = BigDecimal.valueOf(0.25D);
     public static final BigDecimal DROP_THROW_PLANAR_DISTANCE_DEFAULT = BigDecimal.ONE;
-    public static final BigDecimal DROP_THROW_PLANAR_SPEED_MAX = BigDecimal.valueOf(0.1D);
+    public static final BigDecimal DROP_THROW_PLANAR_SPEED_MAX = BigDecimal.valueOf(0.05D);
     public static final BigDecimal DROP_THROW_VERTICAL_SPEED_MAX = BigDecimal.valueOf(0.05D);
     public static final BigDecimal REMAIN_CONTAINER_THROW_RADIUS = BigDecimal.valueOf(0.1D);
     public static final BigDecimal BUBBLE_THROW_RADIUS = BigDecimal.valueOf(0.25D);
