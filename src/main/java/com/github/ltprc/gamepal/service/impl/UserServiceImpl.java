@@ -18,7 +18,7 @@ import com.github.ltprc.gamepal.config.ItemConstants;
 import com.github.ltprc.gamepal.config.MissionConstants;
 import com.github.ltprc.gamepal.manager.ItemManager;
 import com.github.ltprc.gamepal.manager.NpcManager;
-import com.github.ltprc.gamepal.model.QwenResponse;
+import com.github.ltprc.gamepal.model.external.QwenResponse;
 import com.github.ltprc.gamepal.model.creature.MissionInfo;
 import com.github.ltprc.gamepal.model.map.block.Block;
 import com.github.ltprc.gamepal.model.map.world.GameWorld;

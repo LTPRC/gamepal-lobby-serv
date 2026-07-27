@@ -1,12 +1,12 @@
 package com.github.ltprc.gamepal.model.map.world;
 
-import com.github.ltprc.gamepal.model.ControlInfo;
-import com.github.ltprc.gamepal.model.FarmInfo;
-import com.github.ltprc.gamepal.model.Message;
+import com.github.ltprc.gamepal.model.creature.ControlInfo;
+import com.github.ltprc.gamepal.model.map.FarmInfo;
+import com.github.ltprc.gamepal.model.message.Message;
 import com.github.ltprc.gamepal.model.creature.BagInfo;
 import com.github.ltprc.gamepal.model.creature.PlayerInfo;
 import com.github.ltprc.gamepal.model.game.Game;
-import com.github.ltprc.gamepal.model.InteractionInfo;
+import com.github.ltprc.gamepal.model.creature.InteractionInfo;
 import com.github.ltprc.gamepal.model.map.region.Region;
 import com.github.ltprc.gamepal.model.creature.NpcBrain;
 import com.github.ltprc.gamepal.model.map.coordinate.WorldCoordinate;

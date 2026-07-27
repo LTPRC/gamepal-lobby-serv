@@ -5,7 +5,7 @@ import com.github.ltprc.gamepal.config.ItemConstants;
 import com.github.ltprc.gamepal.factory.BlockFactory;
 import com.github.ltprc.gamepal.manager.FarmManager;
 import com.github.ltprc.gamepal.manager.ItemManager;
-import com.github.ltprc.gamepal.model.FarmInfo;
+import com.github.ltprc.gamepal.model.map.FarmInfo;
 import com.github.ltprc.gamepal.model.map.block.Block;
 import com.github.ltprc.gamepal.model.map.block.MovementInfo;
 import com.github.ltprc.gamepal.model.map.world.GameWorld;

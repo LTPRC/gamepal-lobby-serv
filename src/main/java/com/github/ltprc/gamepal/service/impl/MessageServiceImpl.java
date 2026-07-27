@@ -14,7 +14,7 @@ import com.github.ltprc.gamepal.config.GamePalConstants;
 import com.github.ltprc.gamepal.config.MessageConstants;
 import com.github.ltprc.gamepal.manager.CommandManager;
 import com.github.ltprc.gamepal.manager.SceneManager;
-import com.github.ltprc.gamepal.model.QwenResponse;
+import com.github.ltprc.gamepal.model.external.QwenResponse;
 import com.github.ltprc.gamepal.model.map.block.Block;
 import com.github.ltprc.gamepal.model.map.coordinate.WorldCoordinate;
 import com.github.ltprc.gamepal.model.map.region.Region;
@@ -31,7 +31,7 @@ import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
-import com.github.ltprc.gamepal.model.Message;
+import com.github.ltprc.gamepal.model.message.Message;
 import com.github.ltprc.gamepal.service.MessageService;
 import com.github.ltprc.gamepal.service.UserService;
 import com.github.ltprc.gamepal.util.ContentUtil;

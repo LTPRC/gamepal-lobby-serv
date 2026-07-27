@@ -1,7 +1,6 @@
 package com.github.ltprc.gamepal.util;
 
 import com.alibaba.fastjson.JSON;
-import com.github.ltprc.gamepal.model.GamepalError;
 
 public class ErrorUtil {
     private ErrorUtil() {}

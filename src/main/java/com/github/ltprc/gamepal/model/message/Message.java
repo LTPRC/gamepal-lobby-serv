@@ -1,4 +1,4 @@
-package com.github.ltprc.gamepal.model;
+package com.github.ltprc.gamepal.model.message;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

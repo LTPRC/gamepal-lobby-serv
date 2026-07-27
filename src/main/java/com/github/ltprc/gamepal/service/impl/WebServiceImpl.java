@@ -1,7 +1,7 @@
 package com.github.ltprc.gamepal.service.impl;
 
 import com.alibaba.fastjson.JSON;
-import com.github.ltprc.gamepal.model.QwenResponse;
+import com.github.ltprc.gamepal.model.external.QwenResponse;
 import com.github.ltprc.gamepal.service.WebService;
 import com.github.ltprc.gamepal.util.ErrorUtil;
 import okhttp3.MediaType;

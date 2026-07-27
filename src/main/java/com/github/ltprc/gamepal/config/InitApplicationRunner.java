@@ -1,4 +1,4 @@
-package com.github.ltprc.gamepal;
+package com.github.ltprc.gamepal.config;
 
 import com.github.ltprc.gamepal.service.WorldService;
 import org.apache.commons.logging.Log;

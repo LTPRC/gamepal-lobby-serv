@@ -2,7 +2,7 @@ package com.github.ltprc.gamepal.service;
 
 import javax.servlet.http.HttpServletRequest;
 
-import com.github.ltprc.gamepal.model.Message;
+import com.github.ltprc.gamepal.model.message.Message;
 import org.springframework.http.ResponseEntity;
 
 public interface MessageService {

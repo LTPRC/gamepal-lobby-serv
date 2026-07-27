@@ -1,4 +1,4 @@
-package com.github.ltprc.gamepal.model;
+package com.github.ltprc.gamepal.model.external;
 
 import com.alibaba.fastjson.annotation.JSONField;
 import lombok.Data;

@@ -1,6 +1,6 @@
 package com.github.ltprc.gamepal.service;
 
-import com.github.ltprc.gamepal.model.QwenResponse;
+import com.github.ltprc.gamepal.model.external.QwenResponse;
 
 import java.util.concurrent.CompletableFuture;
 
