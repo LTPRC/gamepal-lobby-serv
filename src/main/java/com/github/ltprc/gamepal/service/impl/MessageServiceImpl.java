@@ -95,6 +95,10 @@ public class MessageServiceImpl implements MessageService {
             return ResponseEntity.ok().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
         }
         Block player = world.getCreatureMap().get(userCode);
+        if (null == player) {
+            logger.error(ErrorUtil.ERROR_1007 + "userCode: " + userCode);
+            return ResponseEntity.ok().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
+        }
         Region region = world.getRegionMap().get(player.getWorldCoordinate().getRegionNo());
         switch (msg.getScope()) {
             case MessageConstants.SCOPE_GLOBAL:
@@ -119,8 +123,12 @@ public class MessageServiceImpl implements MessageService {
                 world.getOnlineMap().keySet().stream()
                         .filter(id -> !StringUtils.equals(id, msg.getFromUserCode()))
                         .filter(id -> {
+                            Block creature = world.getCreatureMap().get(id);
+                            if (null == creature) {
+                                return false;
+                            }
                             BigDecimal distance = BlockUtil.calculatePlanarDistance(region, player.getWorldCoordinate(),
-                                    world.getCreatureMap().get(id).getWorldCoordinate());
+                                    creature.getWorldCoordinate());
                             return null != distance
                                     && distance.compareTo(CreatureConstants.DEFAULT_INDISTINCT_HEARING_RADIUS) <= 0;
                         })
@@ -150,7 +158,12 @@ public class MessageServiceImpl implements MessageService {
                 logger.error(ErrorUtil.ERROR_1007 + "userCode: " + userCode);
                 return;
             }
-            WorldCoordinate senderWc = creatureMap.get(msg.getFromUserCode()).getWorldCoordinate();
+            Block senderCreature = creatureMap.get(msg.getFromUserCode());
+            if (null == senderCreature) {
+                logger.error(ErrorUtil.ERROR_1007 + "fromUserCode: " + msg.getFromUserCode());
+                return;
+            }
+            WorldCoordinate senderWc = senderCreature.getWorldCoordinate();
             // Split long message
             IntStream.range(0, msg.getContent().length() / MessageConstants.CHAT_DISPLAY_LINE_CHAR_SIZE_MAX + 1)
                     .mapToObj(i -> msg.getContent().substring(

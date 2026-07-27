@@ -123,7 +123,15 @@ public class WebSocketServiceImpl implements WebSocketService {
             return;
         }
         Block player = world.getCreatureMap().get(userCode);
+        if (null == player) {
+            logger.error(ErrorUtil.ERROR_1007 + "userCode: " + userCode);
+            return;
+        }
         PlayerInfo playerInfo = world.getPlayerInfoMap().get(userCode);
+        if (null == playerInfo) {
+            logger.error(ErrorUtil.ERROR_1007 + "userCode: " + userCode);
+            return;
+        }
         // Update onlineMap
         worldService.registerOnline(world, userCode, timestamp);
 

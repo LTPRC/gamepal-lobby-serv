@@ -32,7 +32,7 @@ json:
 ai:
   qwen:
     api-url: https://dashscope.aliyuncs.com/api/v1/services/aigc/text-generation/generation
-    api-key: ${QWEN_API_KEY:sk-cf4a21c79ccf42149e67ee67cf49d7e0}
+    api-key: ${QWEN_API_KEY:}
 
 # ==================== 新增推荐配置 ====================
 
