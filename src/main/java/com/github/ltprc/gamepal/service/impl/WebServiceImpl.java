@@ -10,6 +10,7 @@ import okhttp3.Request;
 import okhttp3.RequestBody;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -19,8 +20,13 @@ import java.util.concurrent.CompletableFuture;
 public class WebServiceImpl implements WebService {
 
     private static final Log logger = LogFactory.getLog(WebServiceImpl.class);
-    private static final String API_URL = "https://dashscope.aliyuncs.com/api/v1/services/aigc/text-generation/generation";
-    private static final String API_KEY = "Bearer sk-cf4a21c79ccf42149e67ee67cf49d7e0";
+
+    @Value("${ai.qwen.api-url}")
+    private String apiUrl;
+
+    @Value("${ai.qwen.api-key}")
+    private String apiKey;
+
     private final OkHttpClient client = new OkHttpClient();
 
     @Override
@@ -41,9 +47,9 @@ public class WebServiceImpl implements WebService {
 
         RequestBody body = RequestBody.create(jsonBody, MediaType.get("application/json"));
         Request request = new Request.Builder()
-                .url(API_URL)
+                .url(apiUrl)
                 .post(body)
-                .addHeader("Authorization", API_KEY)
+                .addHeader("Authorization", "Bearer " + apiKey)
                 .addHeader("Content-Type", "application/json")
                 .build();
 

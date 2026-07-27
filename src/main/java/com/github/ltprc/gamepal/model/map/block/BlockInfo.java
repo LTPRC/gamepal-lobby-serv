@@ -26,8 +26,8 @@ public class BlockInfo {
         type = blockInfo.type;
         id = blockInfo.id;
         code = blockInfo.code;
-        hpMax = blockInfo.hpMax;
-        hp = blockInfo.hp;
+        hpMax = new AtomicInteger(blockInfo.hpMax.get());
+        hp = new AtomicInteger(blockInfo.hp.get());
         timeCreated = blockInfo.timeCreated;
         timeUpdated = blockInfo.timeUpdated;
         frame = blockInfo.getFrame();

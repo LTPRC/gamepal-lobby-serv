@@ -34,7 +34,10 @@ public class ContactServiceImpl implements ContactService {
         if (!contactMap.containsKey(userCode)) {
             contactMap.put(userCode, new ConcurrentSkipListSet<>());
         }
-        contactMap.get(userCode).add(nextUserCode);
+        Set<String> contacts = contactMap.get(userCode);
+        if (null != contacts) {
+            contacts.add(nextUserCode);
+        }
         return ResponseEntity.ok().body(rst.toString());
     }
 
@@ -49,10 +52,11 @@ public class ContactServiceImpl implements ContactService {
         }
         String userCode = req.getString("userCode");
         String nextUserCode = req.getString("nextUserCode");
-        if (!contactMap.containsKey(userCode) || !contactMap.get(userCode).contains(nextUserCode)) {
-            ResponseEntity.ok().body(JSON.toJSONString(ErrorUtil.ERROR_1011));
+        Set<String> contacts = contactMap.get(userCode);
+        if (null == contacts || !contacts.contains(nextUserCode)) {
+            return ResponseEntity.ok().body(JSON.toJSONString(ErrorUtil.ERROR_1011));
         }
-        contactMap.get(userCode).remove(nextUserCode);
+        contacts.remove(nextUserCode);
         return ResponseEntity.ok().body(rst.toString());
     }
 
@@ -67,8 +71,9 @@ public class ContactServiceImpl implements ContactService {
         }
         String userCode = req.getString("userCode");
         JSONArray contacts = new JSONArray();
-        if (contactMap.containsKey(userCode)) {
-            contacts.addAll(contactMap.get(userCode));
+        Set<String> userContacts = contactMap.get(userCode);
+        if (null != userContacts) {
+            contacts.addAll(userContacts);
         }
         rst.put("contacts", contacts);
         return ResponseEntity.ok().body(rst.toString());

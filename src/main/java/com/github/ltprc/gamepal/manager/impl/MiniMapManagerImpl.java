@@ -7,7 +7,7 @@ import com.github.ltprc.gamepal.model.map.coordinate.IntegerCoordinate;
 import com.github.ltprc.gamepal.model.map.region.Region;
 import org.springframework.stereotype.Component;
 
-import java.awt.*;
+import java.awt.Color;
 
 
 @Component

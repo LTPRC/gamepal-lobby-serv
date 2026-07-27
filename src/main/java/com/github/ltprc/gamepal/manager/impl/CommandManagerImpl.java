@@ -140,6 +140,7 @@ public class CommandManagerImpl implements CommandManager {
                 } else {
                     playerInfo.getBuff()[BuffConstants.BUFF_CODE_REALISTIC] = 0;
                 }
+                break;
             case "nwcoracle":
                 playerService.generateNotificationMessage(userCode, "先知带你看世界。");
 

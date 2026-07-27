@@ -60,6 +60,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Service
@@ -829,9 +830,17 @@ public class PlayerServiceImpl implements PlayerService {
             return userCode;
         }
         PlayerInfo playerInfo = playerInfoMap.get(userCode);
+        Set<String> visited = new java.util.HashSet<>();
+        visited.add(userCode);
         while (StringUtils.isNotBlank(playerInfo.getBossId())
                 && !playerInfo.getBossId().equals(player.getBlockInfo().getId())) {
-            player = creatureMap.get(playerInfo.getBossId());
+            String bossId = playerInfo.getBossId();
+            if (!visited.add(bossId) || !creatureMap.containsKey(bossId) || !playerInfoMap.containsKey(bossId)) {
+                logger.warn("findTopBossId: broken or cyclic boss chain at " + bossId);
+                break;
+            }
+            player = creatureMap.get(bossId);
+            playerInfo = playerInfoMap.get(bossId);
         }
         return player.getBlockInfo().getId();
     }

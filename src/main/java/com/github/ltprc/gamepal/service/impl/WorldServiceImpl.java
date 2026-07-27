@@ -40,8 +40,6 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.AbstractMap;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
@@ -54,10 +52,10 @@ import java.util.concurrent.ConcurrentSkipListMap;
 public class WorldServiceImpl implements WorldService {
 
     private static final Log logger = LogFactory.getLog(WorldServiceImpl.class);
-    private Map<String, GameWorld> worldMap = new LinkedHashMap<>(); // worldCode, world (We only allow 1 world now 24/02/16)
-    private Map<String, Item> itemMap = new HashMap<>(); // itemNo, item
-    private Map<String, Recipe> recipeMap = new HashMap<>(); // recipeNo, recipe
-    private Map<Integer, Structure> structureMap = new HashMap<>(); // blockCode, structure
+    private Map<String, GameWorld> worldMap = new ConcurrentHashMap<>(); // worldCode, world (We only allow 1 world now 24/02/16)
+    private Map<String, Item> itemMap = new ConcurrentHashMap<>(); // itemNo, item
+    private Map<String, Recipe> recipeMap = new ConcurrentHashMap<>(); // recipeNo, recipe
+    private Map<Integer, Structure> structureMap = new ConcurrentHashMap<>(); // blockCode, structure
 
     @Autowired
     private UserService userService;

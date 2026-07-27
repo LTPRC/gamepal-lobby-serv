@@ -256,7 +256,7 @@ public class SceneManagerImpl implements SceneManager {
                     scene.getGrid()[l][k] = leftCode;
                     continue;
                 } else {
-                    val -= rightWeight;
+                    val -= leftWeight;
                 }
                 if (val < rightWeight) {
                     scene.getGrid()[l][k] = rightCode;

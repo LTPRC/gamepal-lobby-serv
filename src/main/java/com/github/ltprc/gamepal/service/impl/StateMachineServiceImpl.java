@@ -116,10 +116,12 @@ public class StateMachineServiceImpl implements StateMachineService {
                 switch (gameTerminal.getGame().getType()) {
                     case GameConstants.GAME_TYPE_LAS_VEGAS:
                         lasVegasState(gameTerminal);
+                        break;
                     default:
                         gameTerminal.addOutput("目前不支持这种游戏类型。");
                         return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1025));
                 }
+                break;
             default:
                 return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1026));
         }
@@ -196,6 +198,7 @@ public class StateMachineServiceImpl implements StateMachineService {
                 } else {
                     gameTerminal.addOutput("没有意义的指令。");
                 }
+                break;
             case GameConstants.GAME_PLAYER_STATUS_PREPARED:
                 if (!ContentUtil.isInteger(input)) {
                     gameTerminal.addOutput("你的指令无法被识别。");
@@ -215,6 +218,7 @@ public class StateMachineServiceImpl implements StateMachineService {
                 } else {
                     gameTerminal.addOutput("没有意义的指令。");
                 }
+                break;
             case GameConstants.GAME_PLAYER_STATUS_PLAYING:
                 if (null == gameTerminal.getGame()) {
                     gameTerminal.addOutput("用户信息错误，桌游局载入失败。");
@@ -223,10 +227,12 @@ public class StateMachineServiceImpl implements StateMachineService {
                 switch (gameTerminal.getGame().getType()) {
                     case GameConstants.GAME_TYPE_LAS_VEGAS:
                         lasVegasInput(gameTerminal, input);
+                        break;
                     default:
                         gameTerminal.addOutput("目前不支持这种游戏类型。");
                         return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1025));
                 }
+                break;
         }
         return gameTerminalState(gameTerminal);
     }
