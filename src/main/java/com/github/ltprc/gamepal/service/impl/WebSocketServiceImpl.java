@@ -193,18 +193,26 @@ public class WebSocketServiceImpl implements WebSocketService {
                 });
             }
             // Collect incoming messages
-            JSONArray messages = functions.getJSONArray("addMessages");
-            messages.stream()
-                    .map(obj -> JSON.parseObject(String.valueOf(obj), Message.class))
-                    .forEach(msg -> messageService.collectMessage(userCode, msg));
-            JSONArray drops = functions.getJSONArray("addDrops");
-            drops.forEach(obj -> {
-                String itemNo = ((JSONObject) obj).getString("itemNo");
-                int itemAmount = ((JSONObject) obj).getInteger("itemAmount");
-                if (itemManager.getItem(world, userCode, itemNo, -1 * itemAmount, true)) {
-                    playerService.addDrop(userCode, itemNo, itemAmount);
+            if (functions.containsKey("addMessages")) {
+                JSONArray messages = functions.getJSONArray("addMessages");
+                if (null != messages) {
+                    messages.stream()
+                            .map(obj -> JSON.parseObject(String.valueOf(obj), Message.class))
+                            .forEach(msg -> messageService.collectMessage(userCode, msg));
                 }
-            });
+            }
+            if (functions.containsKey("addDrops")) {
+                JSONArray drops = functions.getJSONArray("addDrops");
+                if (null != drops) {
+                    drops.forEach(obj -> {
+                        String itemNo = ((JSONObject) obj).getString("itemNo");
+                        int itemAmount = ((JSONObject) obj).getInteger("itemAmount");
+                        if (itemManager.getItem(world, userCode, itemNo, -1 * itemAmount, true)) {
+                            playerService.addDrop(userCode, itemNo, itemAmount);
+                        }
+                    });
+                }
+            }
             if (functions.containsKey("setRelation")) {
                 JSONObject setRelation = functions.getJSONObject("setRelation");
                 String userCode1 = setRelation.getString("userCode");
@@ -281,6 +289,8 @@ public class WebSocketServiceImpl implements WebSocketService {
         GameWorld world = userService.getWorldByUserCode(userCode);
         if (null == world) {
             logger.warn(ErrorUtil.ERROR_1016 + "userCode: " + userCode);
+            rst.put("error", ErrorUtil.ERROR_1016);
+            transmit(rst, userCode, null);
             return;
         }
 
@@ -333,6 +343,8 @@ public class WebSocketServiceImpl implements WebSocketService {
         Map<String, Block> creatureMap = world.getCreatureMap();
         if (!creatureMap.containsKey(userCode)) {
             logger.error(ErrorUtil.ERROR_1007 + "userCode: " + userCode);
+            rst.put("error", ErrorUtil.ERROR_1007);
+            transmit(rst, userCode, world);
             return;
         }
         // Only detected active creatures and all human players will be collected 24/08/31

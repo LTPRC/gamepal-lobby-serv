@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 import javax.servlet.http.HttpServletRequest;
@@ -65,7 +66,7 @@ public class UserServiceImpl implements UserService {
     @Autowired
     private ItemManager itemManager;
 
-    private Map<String, String> userWorldMap = new LinkedHashMap<>(); // userCode, worldId
+    private Map<String, String> userWorldMap = new ConcurrentHashMap<>(); // userCode, worldId
 
     @Override
     @Transactional
