@@ -15,11 +15,15 @@ import com.github.ltprc.gamepal.config.SkillConstants;
 import com.github.ltprc.gamepal.factory.BlockFactory;
 import com.github.ltprc.gamepal.factory.CreatureFactory;
 import com.github.ltprc.gamepal.manager.BuffManager;
+import com.github.ltprc.gamepal.manager.CharacterManager;
+import com.github.ltprc.gamepal.manager.CombatManager;
 import com.github.ltprc.gamepal.manager.EventManager;
 import com.github.ltprc.gamepal.manager.ItemManager;
 import com.github.ltprc.gamepal.manager.MovementManager;
 import com.github.ltprc.gamepal.manager.NpcManager;
+import com.github.ltprc.gamepal.manager.RelationManager;
 import com.github.ltprc.gamepal.manager.SceneManager;
+import com.github.ltprc.gamepal.manager.SkillManager;
 import com.github.ltprc.gamepal.model.creature.ControlInfo;
 import com.github.ltprc.gamepal.model.message.Message;
 import com.github.ltprc.gamepal.model.creature.BagInfo;
@@ -95,6 +99,18 @@ public class PlayerServiceImpl implements PlayerService {
 
     @Autowired
     private ItemManager itemManager;
+
+    @Autowired
+    private SkillManager skillManager;
+
+    @Autowired
+    private CharacterManager characterManager;
+
+    @Autowired
+    private RelationManager relationManager;
+
+    @Autowired
+    private CombatManager combatManager;
 
     @Override
     public ResponseEntity<String> updatePlayerInfoCharacter(String userCode, JSONObject req) {
@@ -267,16 +283,7 @@ public class PlayerServiceImpl implements PlayerService {
             logger.error(ErrorUtil.ERROR_1016 + " userCode: " + userCode);
             return new ConcurrentHashMap<>();
         }
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
-        if (GamePalConstants.PLAYER_TYPE_HUMAN != playerInfoMap.get(userCode).getPlayerType()
-                && CreatureConstants.CREATURE_TYPE_HUMAN != playerInfoMap.get(userCode).getCreatureType()) {
-            return new ConcurrentHashMap<>();
-        }
-        Map<String, Map<String, Integer>> relationMap = world.getRelationMap();
-        if (!relationMap.containsKey(userCode)) {
-            relationMap.put(userCode, new ConcurrentHashMap<>());
-        }
-        return relationMap.get(userCode);
+        return relationManager.getRelationMap(world, userCode);
     }
 
     /**
@@ -295,67 +302,23 @@ public class PlayerServiceImpl implements PlayerService {
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1017));
         }
         GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
+        if (null == world || !world.getCreatureMap().containsKey(userCode)
+                || !world.getCreatureMap().containsKey(nextUserCode)
+                || !world.getPlayerInfoMap().containsKey(userCode)
+                || !world.getPlayerInfoMap().containsKey(nextUserCode)) {
+            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
         }
-        Map<String, Block> creatureMap = world.getCreatureMap();
         Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
-        Map<String, Map<String, Integer>> relationMap = world.getRelationMap();
-        if (!creatureMap.containsKey(userCode)) {
-            logger.error(ErrorUtil.ERROR_1007 + "userCode: " + userCode);
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
-        }
-        if (!creatureMap.containsKey(nextUserCode)) {
-            logger.error(ErrorUtil.ERROR_1007 + "userCode: " + nextUserCode);
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
-        }
-        if (!playerInfoMap.containsKey(userCode)) {
-            logger.error(ErrorUtil.ERROR_1007 + "userCode: " + userCode);
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
-        }
-        if (!playerInfoMap.containsKey(nextUserCode)) {
-            logger.error(ErrorUtil.ERROR_1007 + "userCode: " + nextUserCode);
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
-        }
         if ((GamePalConstants.PLAYER_TYPE_HUMAN != playerInfoMap.get(userCode).getPlayerType()
                 && CreatureConstants.CREATURE_TYPE_HUMAN != playerInfoMap.get(userCode).getCreatureType())
                 || (GamePalConstants.PLAYER_TYPE_HUMAN != playerInfoMap.get(nextUserCode).getPlayerType()
                 && CreatureConstants.CREATURE_TYPE_HUMAN != playerInfoMap.get(nextUserCode).getCreatureType())) {
-            logger.error(ErrorUtil.ERROR_1037 + "userCode: " + nextUserCode);
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1037));
         }
-        if (!relationMap.containsKey(userCode)) {
-            relationMap.put(userCode, new ConcurrentHashMap<>());
-        }
-        if (!relationMap.containsKey(nextUserCode)) {
-            relationMap.put(nextUserCode, new ConcurrentHashMap<>());
-        }
-        if (!relationMap.get(userCode).containsKey(nextUserCode)) {
-            relationMap.get(userCode).put(nextUserCode, CreatureConstants.RELATION_INIT);
-        }
-        if (!relationMap.get(nextUserCode).containsKey(userCode)) {
-            relationMap.get(nextUserCode).put(userCode, CreatureConstants.RELATION_INIT);
-        }
-        if (!isAbsolute) {
-            newRelation += relationMap.get(userCode).get(nextUserCode);
-        }
-        newRelation = Math.min(CreatureConstants.RELATION_MAX, Math.max(CreatureConstants.RELATION_MIN, newRelation));
-        if (newRelation != relationMap.get(userCode).get(nextUserCode)) {
-            if (isNotified) {
-                generateNotificationMessage(userCode, "你将对"
-                        + playerInfoMap.get(nextUserCode).getNickname() + "的关系"
-                        + (newRelation > relationMap.get(userCode).get(nextUserCode) ? "提高" : "降低")
-                        + "为" + newRelation);
-                generateNotificationMessage(nextUserCode, playerInfoMap.get(userCode).getNickname()
-                        + "将对你的关系" + (newRelation > relationMap.get(userCode).get(nextUserCode) ? "提高" : "降低")
-                        + "为" + newRelation);
-            }
-            relationMap.get(userCode).put(nextUserCode, newRelation);
-            relationMap.get(nextUserCode).put(userCode, newRelation);
-        }
+        int result = relationManager.setRelation(world, userCode, nextUserCode, newRelation, isAbsolute);
         rst.put("userCode", userCode);
         rst.put("nextUserCode", nextUserCode);
-        rst.put("relation", newRelation);
+        rst.put("relation", result);
         return ResponseEntity.ok().body(rst.toString());
     }
 
@@ -363,21 +326,11 @@ public class PlayerServiceImpl implements PlayerService {
     public ResponseEntity<String> changeVp(String userCode, int value, boolean isAbsolute) {
         JSONObject rst = ContentUtil.generateRst();
         GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world) {
+        if (null == world || !world.getCreatureMap().containsKey(userCode)
+                || !world.getPlayerInfoMap().containsKey(userCode)) {
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
         }
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        if (!creatureMap.containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
-        }
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
-        if (!playerInfoMap.containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
-        }
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
-        int oldVp = playerInfo.getVp();
-        int newVp = isAbsolute ? value : oldVp + value;
-        playerInfo.setVp(Math.max(0, Math.min(newVp, playerInfo.getVpMax())));
+        characterManager.changeVp(world, userCode, value, isAbsolute);
         return ResponseEntity.ok().body(rst.toString());
     }
 
@@ -385,21 +338,11 @@ public class PlayerServiceImpl implements PlayerService {
     public ResponseEntity<String> changeHunger(String userCode, int value, boolean isAbsolute) {
         JSONObject rst = ContentUtil.generateRst();
         GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world) {
+        if (null == world || !world.getCreatureMap().containsKey(userCode)
+                || !world.getPlayerInfoMap().containsKey(userCode)) {
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
         }
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        if (!creatureMap.containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
-        }
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
-        if (!playerInfoMap.containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
-        }
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
-        int oldHunger = playerInfo.getHunger();
-        int newHunger = isAbsolute ? value : oldHunger + value;
-        playerInfo.setHunger(Math.max(0, Math.min(newHunger, playerInfo.getHungerMax())));
+        characterManager.changeHunger(world, userCode, value, isAbsolute);
         return ResponseEntity.ok().body(rst.toString());
     }
 
@@ -407,21 +350,11 @@ public class PlayerServiceImpl implements PlayerService {
     public ResponseEntity<String> changeThirst(String userCode, int value, boolean isAbsolute) {
         JSONObject rst = ContentUtil.generateRst();
         GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world) {
+        if (null == world || !world.getCreatureMap().containsKey(userCode)
+                || !world.getPlayerInfoMap().containsKey(userCode)) {
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
         }
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        if (!creatureMap.containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
-        }
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
-        if (!playerInfoMap.containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
-        }
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
-        int oldThirst = playerInfo.getThirst();
-        int newThirst = isAbsolute ? value : oldThirst + value;
-        playerInfo.setThirst(Math.max(0, Math.min(newThirst, playerInfo.getThirstMax())));
+        characterManager.changeThirst(world, userCode, value, isAbsolute);
         return ResponseEntity.ok().body(rst.toString());
     }
 
@@ -429,21 +362,11 @@ public class PlayerServiceImpl implements PlayerService {
     public ResponseEntity<String> changePrecision(String userCode, int value, boolean isAbsolute) {
         JSONObject rst = ContentUtil.generateRst();
         GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world) {
+        if (null == world || !world.getCreatureMap().containsKey(userCode)
+                || !world.getPlayerInfoMap().containsKey(userCode)) {
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
         }
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        if (!creatureMap.containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
-        }
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
-        if (!playerInfoMap.containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
-        }
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
-        int oldPrecision = playerInfo.getPrecision();
-        int newPrecision = isAbsolute ? value : oldPrecision + value;
-        playerInfo.setPrecision(Math.max(0, Math.min(newPrecision, playerInfo.getPrecisionMax())));
+        characterManager.changePrecision(world, userCode, value, isAbsolute);
         return ResponseEntity.ok().body(rst.toString());
     }
 
@@ -489,9 +412,12 @@ public class PlayerServiceImpl implements PlayerService {
                     playerInfo.getSkills().get(skillNo).setFrame(-1);
                 } else if (playerInfo.getSkills().get(skillNo).getSkillMode() == SkillConstants.SKILL_MODE_AUTO) {
                     playerInfo.getSkills().get(skillNo).setFrame(playerInfo.getSkills().get(skillNo).getFrameMax());
-                    boolean skillResult = generateEventBySkill(userCode, skillNo);
+                    boolean skillResult = skillManager.executeSkill(world, userCode, skillNo);
                     if (skillResult && StringUtils.isNotBlank(ammoCode)) {
                         itemManager.getItem(world, userCode, ammoCode, -1, false);
+                    }
+                    if (skillResult && playerInfo.getSkills().get(skillNo).getSkillCode() == SkillConstants.SKILL_CODE_FISH) {
+                        generateNotificationMessage(userCode, "垂钓一无所获。");
                     }
                 } else {
                     logger.warn(ErrorUtil.ERROR_1029 + " skillMode: " + playerInfo.getSkills().get(skillNo).getSkillMode());
@@ -502,9 +428,12 @@ public class PlayerServiceImpl implements PlayerService {
             if (playerInfo.getSkills().get(skillNo).getSkillMode() == SkillConstants.SKILL_MODE_SEMI_AUTO) {
                 if (playerInfo.getSkills().get(skillNo).getFrame() == -1) {
                     playerInfo.getSkills().get(skillNo).setFrame(playerInfo.getSkills().get(skillNo).getFrameMax());
-                    boolean skillResult = generateEventBySkill(userCode, skillNo);
+                    boolean skillResult = skillManager.executeSkill(world, userCode, skillNo);
                     if (skillResult && StringUtils.isNotBlank(ammoCode)) {
                         itemManager.getItem(world, userCode, ammoCode, -1, false);
+                    }
+                    if (skillResult && playerInfo.getSkills().get(skillNo).getSkillCode() == SkillConstants.SKILL_CODE_FISH) {
+                        generateNotificationMessage(userCode, "垂钓一无所获。");
                     }
                 }
             } else if (playerInfo.getSkills().get(skillNo).getSkillMode() == SkillConstants.SKILL_MODE_AUTO) {
@@ -517,300 +446,6 @@ public class PlayerServiceImpl implements PlayerService {
         return ResponseEntity.ok().body(rst.toString());
     }
 
-    private boolean generateEventBySkill(String userCode, int skillNo) {
-        GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world) {
-            logger.error(ErrorUtil.ERROR_1016 + " userCode: " + userCode);
-            return false;
-        }
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
-        Block player = creatureMap.get(userCode);
-        Map<Integer, Structure> structureMap = worldService.getStructureMap();
-        BigDecimal height = structureMap.getOrDefault(player.getBlockInfo().getCode(), new Structure())
-                .getShape().getRadius().getZ();
-        WorldCoordinate bottomWorldCoordinate = new WorldCoordinate(player.getWorldCoordinate());
-        WorldCoordinate middleWorldCoordinate = new WorldCoordinate(player.getWorldCoordinate());
-        middleWorldCoordinate.getCoordinate().setZ(middleWorldCoordinate.getCoordinate().getZ()
-                .add(height.multiply(BigDecimal.valueOf(0.6D))));
-        Region region = world.getRegionMap().get(player.getWorldCoordinate().getRegionNo());
-        double gaussianValue = random.nextGaussian();
-        // 将生成的值转换成指定的均值和标准差
-        BigDecimal direction = player.getMovementInfo().getFaceDirection();
-        BigDecimal shakingAngle = BigDecimal.valueOf(gaussianValue * (playerInfo.getPrecisionMax() - playerInfo.getPrecision()) / playerInfo.getPrecisionMax());
-        if (playerInfo.getSkills().get(skillNo).getSkillType() == SkillConstants.SKILL_TYPE_ATTACK) {
-            changePrecision(userCode, -500, false);
-        }
-        switch (playerInfo.getSkills().get(skillNo).getSkillCode()) {
-            case SkillConstants.SKILL_CODE_BLOCK:
-                if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_BLOCKED] != -1) {
-                    playerInfo.getBuff()[BuffConstants.BUFF_CODE_BLOCKED] = BuffConstants.BUFF_DEFAULT_FRAME_BLOCKED;
-                }
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_BLOCK, userCode, bottomWorldCoordinate);
-                break;
-            case SkillConstants.SKILL_CODE_HEAL:
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_HEAL, userCode, bottomWorldCoordinate);
-                break;
-            case SkillConstants.SKILL_CODE_CHEER:
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_CHEER, userCode, bottomWorldCoordinate);
-                break;
-            case SkillConstants.SKILL_CODE_CURSE:
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_CURSE, userCode, bottomWorldCoordinate);
-                break;
-            case SkillConstants.SKILL_CODE_MELEE_HIT:
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_SHOCK, userCode, middleWorldCoordinate);
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_MELEE_HIT, userCode,
-                        BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
-                                BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
-                break;
-            case SkillConstants.SKILL_CODE_MELEE_KICK:
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_SHOCK, userCode, middleWorldCoordinate);
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_MELEE_KICK, userCode,
-                        BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
-                                BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
-                break;
-            case SkillConstants.SKILL_CODE_MELEE_SCRATCH:
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_SHOCK, userCode, middleWorldCoordinate);
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_MELEE_SCRATCH, userCode,
-                        BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
-                                BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
-                break;
-            case SkillConstants.SKILL_CODE_MELEE_SMASH:
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_SHOCK, userCode, middleWorldCoordinate);
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_MELEE_SMASH, userCode,
-                        BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
-                                BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
-                break;
-            case SkillConstants.SKILL_CODE_MELEE_CLEAVE:
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_SHOCK, userCode, middleWorldCoordinate);
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_MELEE_CLEAVE, userCode,
-                        BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
-                                BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
-                break;
-            case SkillConstants.SKILL_CODE_MELEE_CHOP:
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_SHOCK, userCode, middleWorldCoordinate);
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_MELEE_CHOP, userCode,
-                        BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
-                                BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
-                break;
-            case SkillConstants.SKILL_CODE_MELEE_PICK:
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_SHOCK, userCode, middleWorldCoordinate);
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_MELEE_PICK, userCode,
-                        BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
-                                BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
-                break;
-            case SkillConstants.SKILL_CODE_MELEE_STAB:
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_SHOCK, userCode, middleWorldCoordinate);
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_MELEE_STAB, userCode,
-                        BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
-                                BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
-                break;
-            case SkillConstants.SKILL_CODE_SHOOT_HIT:
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_SHOOT_HIT, userCode,
-                        BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
-                                BlockUtil.changeAngle(BlockUtil.changeAngle(direction, shakingAngle),
-                                        BigDecimal.valueOf(SkillConstants.SKILL_ANGLE_SHOOT_MAX.doubleValue()
-                                        * 2 * (random.nextDouble() - 0.5D))),
-                                playerInfo.getSkills().get(skillNo).getRange()));
-                break;
-            case SkillConstants.SKILL_CODE_SHOOT_ARROW:
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_SHOOT_ARROW, userCode,
-                        BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
-                                BlockUtil.changeAngle(BlockUtil.changeAngle(direction, shakingAngle),
-                                        BigDecimal.valueOf(SkillConstants.SKILL_ANGLE_SHOOT_MAX.doubleValue()
-                                        * 2 * (random.nextDouble() - 0.5D))),
-                                playerInfo.getSkills().get(skillNo).getRange()));
-                break;
-            case SkillConstants.SKILL_CODE_SHOOT_GUN:
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_SHOOT_SLUG, userCode,
-                        BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
-                                BlockUtil.changeAngle(BlockUtil.changeAngle(direction, shakingAngle),
-                                        BigDecimal.valueOf(SkillConstants.SKILL_ANGLE_SHOOT_MAX.doubleValue()
-                                        * 2 * (random.nextDouble() - 0.5D))),
-                                playerInfo.getSkills().get(skillNo).getRange()));
-                break;
-            case SkillConstants.SKILL_CODE_SHOOT_SHOTGUN:
-                for (int i = 0; i < 10; i++) {
-                    eventManager.addEvent(world, BlockConstants.BLOCK_CODE_SHOOT_SLUG, userCode,
-                            BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
-                                    BlockUtil.changeAngle(BlockUtil.changeAngle(direction, shakingAngle),
-                                            BigDecimal.valueOf(SkillConstants.SKILL_ANGLE_SHOOT_MAX.doubleValue()
-                                            * 2 * (random.nextDouble() - 0.5D))),
-                                    playerInfo.getSkills().get(skillNo).getRange()));
-                }
-                break;
-            case SkillConstants.SKILL_CODE_SHOOT_MAGNUM:
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_SHOOT_MAGNUM, userCode,
-                        BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
-                                BlockUtil.changeAngle(BlockUtil.changeAngle(direction, shakingAngle),
-                                        BigDecimal.valueOf(SkillConstants.SKILL_ANGLE_SHOOT_MAX.doubleValue()
-                                        * 2 * (random.nextDouble() - 0.5D))),
-                                playerInfo.getSkills().get(skillNo).getRange()));
-                break;
-            case SkillConstants.SKILL_CODE_SHOOT_ROCKET:
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_SHOOT_ROCKET, userCode,
-                        BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
-                                BlockUtil.changeAngle(BlockUtil.changeAngle(direction, shakingAngle),
-                                        BigDecimal.valueOf(SkillConstants.SKILL_ANGLE_SHOOT_MAX.doubleValue()
-                                        * 2 * (random.nextDouble() - 0.5D))),
-                                playerInfo.getSkills().get(skillNo).getRange()));
-                break;
-            case SkillConstants.SKILL_CODE_SHOOT_FIRE:
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_SHOOT_FIRE, userCode,
-                        BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
-                                BlockUtil.changeAngle(BlockUtil.changeAngle(direction, shakingAngle),
-                                        BigDecimal.valueOf(SkillConstants.SKILL_ANGLE_SHOOT_MAX.doubleValue()
-                                        * 2 * (random.nextDouble() - 0.5D))),
-                                playerInfo.getSkills().get(skillNo).getRange()));
-                break;
-            case SkillConstants.SKILL_CODE_SHOOT_SPRAY:
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_SHOOT_SPRAY, userCode,
-                        BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
-                                BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
-                break;
-            case SkillConstants.SKILL_CODE_SHOOT_THROW_JUNK:
-                Optional<Junk> junk = itemManager.peekRandomJunk(world, userCode);
-                if (junk.isPresent()) {
-                    itemManager.getItem(world, userCode, junk.get().getItemNo(), -1, true);
-                    eventManager.addEvent(world, BlockConstants.BLOCK_CODE_SHOOT_THROW_JUNK, userCode,
-                            BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
-                                    BlockUtil.changeAngle(direction, shakingAngle), SkillUtil.calculateThrowJunkDistance(junk.get())));
-                } else {
-                    return false;
-                }
-                break;
-            case SkillConstants.SKILL_CODE_BUILD:
-            case SkillConstants.SKILL_CODE_PLOW:
-                Optional<BlockInfo> blockInfo1 = playerInfo.getTools().stream()
-                        .map(BlockUtil::convertItemNo2BlockInfo)
-                        .findFirst();
-                if (!blockInfo1.isPresent()) {
-                    return false;
-                }
-                int blockType, gridBlockCode;
-                if (playerInfo.getSkills().get(skillNo).getSkillCode() == SkillConstants.SKILL_CODE_BUILD) {
-                    blockType = BlockConstants.BLOCK_TYPE_BUILDING;
-                    gridBlockCode = BlockConstants.BLOCK_CODE_SUBTERRANEAN;
-                } else if (playerInfo.getSkills().get(skillNo).getSkillCode() == SkillConstants.SKILL_CODE_PLOW) {
-                    blockType = BlockConstants.BLOCK_TYPE_FARM;
-                    gridBlockCode = BlockConstants.BLOCK_CODE_ROUGH;
-                } else {
-                    return false;
-                }
-                WorldCoordinate buildingWorldCoordinate = BlockUtil.locateCoordinateWithDirectionAndDistance(region,
-                        player.getWorldCoordinate(), direction, playerInfo.getSkills().get(skillNo).getRange());
-                IntegerCoordinate integerCoordinate = BlockUtil.convertCoordinate2ClosestIntegerCoordinate(buildingWorldCoordinate);
-                buildingWorldCoordinate.setCoordinate(new Coordinate(
-                        BigDecimal.valueOf(integerCoordinate.getX()),
-                        BigDecimal.valueOf(integerCoordinate.getY()),
-                        buildingWorldCoordinate.getCoordinate().getZ()));
-                Block fakeBuilding = new Block(buildingWorldCoordinate,
-                        BlockFactory.createBlockInfoByCode(blockInfo1.get().getCode()),
-                        new MovementInfo());
-                if (!sceneManager.checkBlockSpace2Build(world, fakeBuilding)) {
-                    return false;
-                }
-                sceneManager.setGridBlockCode(world, buildingWorldCoordinate, gridBlockCode);
-                fakeBuilding = sceneManager.addOtherBlock(world, buildingWorldCoordinate, blockInfo1.get().getCode());
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_TAIL_SMOKE, userCode,
-                        fakeBuilding.getWorldCoordinate());
-                break;
-            case SkillConstants.SKILL_CODE_FISH:
-                buildingWorldCoordinate = BlockUtil.locateCoordinateWithDirectionAndDistance(region,
-                        player.getWorldCoordinate(), direction, playerInfo.getSkills().get(skillNo).getRange());
-                boolean fishingResult = false;
-                if (sceneManager.getGridBlockCode(world, buildingWorldCoordinate) == BlockConstants.BLOCK_CODE_WATER_SHALLOW
-                        || sceneManager.getGridBlockCode(world, buildingWorldCoordinate) == BlockConstants.BLOCK_CODE_WATER_MEDIUM
-                        || sceneManager.getGridBlockCode(world, buildingWorldCoordinate) == BlockConstants.BLOCK_CODE_WATER_DEEP) {
-                    fishingResult = goFishing(userCode);
-                    eventManager.addEvent(world, BlockConstants.BLOCK_CODE_SPRAY, userCode, buildingWorldCoordinate);
-                } else {
-                    eventManager.addEvent(world, BlockConstants.BLOCK_CODE_LIGHT_SMOKE, userCode, buildingWorldCoordinate);
-                }
-                if (!fishingResult) {
-                    generateNotificationMessage(userCode, "垂钓一无所获。");
-                }
-                break;
-            case SkillConstants.SKILL_CODE_SHOVEL:
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_MELEE_SMASH, userCode,
-                        BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
-                                BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
-                buildingWorldCoordinate = BlockUtil.locateCoordinateWithDirectionAndDistance(region,
-                        player.getWorldCoordinate(), direction, playerInfo.getSkills().get(skillNo).getRange());
-                if (sceneManager.getGridBlockCode(world, buildingWorldCoordinate) != BlockConstants.BLOCK_CODE_DIRT) {
-                    sceneManager.setGridBlockCode(world, buildingWorldCoordinate, BlockConstants.BLOCK_CODE_DIRT);
-                } else {
-                    sceneManager.setGridBlockCode(world, buildingWorldCoordinate, BlockConstants.BLOCK_CODE_WATER_SHALLOW);
-                }
-                break;
-            case SkillConstants.SKILL_CODE_DODGE:
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_LIGHT_SMOKE, userCode, bottomWorldCoordinate);
-                movementManager.settleAcceleration(world, player, BlockUtil.locateCoordinateWithDirectionAndDistance(
-                        new Coordinate(), BlockUtil.changeAngle(direction, BigDecimal.valueOf(180)),
-                        BlockConstants.DODGE_RADIUS), null, null);
-                movementManager.settleSpeed(world, player, true, false);
-                player.getMovementInfo().setFaceDirection(direction);
-                break;
-            case SkillConstants.SKILL_CODE_LAY_MINE:
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_MINE, userCode,
-                        BlockUtil.locateCoordinateWithDirectionAndDistance(region, bottomWorldCoordinate,
-                                BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_LIGHT_SMOKE, userCode,
-                        BlockUtil.locateCoordinateWithDirectionAndDistance(region, bottomWorldCoordinate,
-                                BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
-                break;
-            case SkillConstants.SKILL_CODE_LAY_BARRIER:
-                sceneManager.addOtherBlock(world,
-                        BlockUtil.locateCoordinateWithDirectionAndDistance(region, bottomWorldCoordinate,
-                                BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()),
-                        BlockConstants.BLOCK_CODE_ASH_PILE);
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_LIGHT_SMOKE, userCode,
-                        BlockUtil.locateCoordinateWithDirectionAndDistance(region, bottomWorldCoordinate,
-                                BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
-                break;
-            case SkillConstants.SKILL_CODE_LAY_WIRE_NETTING:
-                sceneManager.addOtherBlock(world,
-                        BlockUtil.locateCoordinateWithDirectionAndDistance(region, bottomWorldCoordinate,
-                                BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()),
-                        BlockConstants.BLOCK_CODE_WIRE_NETTING);
-                eventManager.addEvent(world, BlockConstants.BLOCK_CODE_LIGHT_SMOKE, userCode,
-                        BlockUtil.locateCoordinateWithDirectionAndDistance(region, bottomWorldCoordinate,
-                                BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
-                break;
-            default:
-                break;
-        }
-        return true;
-    }
-
-    private boolean goFishing(final String userCode) {
-        GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world) {
-            logger.error(String.valueOf(ErrorUtil.ERROR_1016));
-            return false;
-        }
-        int randomValue = random.nextInt(100);
-        if (randomValue < 5) {
-            itemManager.getItem(world, userCode, "c035", 1, true);
-        } else if (randomValue < 10) {
-            itemManager.getItem(world, userCode, "m006", 1, true);
-        } else if (randomValue < 12) {
-            itemManager.getItem(world, userCode, "j082", 1, true);
-        } else if (randomValue < 15) {
-            itemManager.getItem(world, userCode, "j126", 1, true);
-        } else if (randomValue < 18) {
-            itemManager.getItem(world, userCode, "j135", 1, true);
-        } else if (randomValue < 20) {
-            itemManager.getItem(world, userCode, "j145", 1, true);
-        } else if (randomValue < 22) {
-            itemManager.getItem(world, userCode, "j191", 1, true);
-        } else {
-            return false;
-        }
-        return true;
-    }
-
     @Override
     public String findTopBossId(final String userCode) {
         GameWorld world = userService.getWorldByUserCode(userCode);
@@ -818,106 +453,52 @@ public class PlayerServiceImpl implements PlayerService {
             logger.error(String.valueOf(ErrorUtil.ERROR_1016));
             return userCode;
         }
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        if (!creatureMap.containsKey(userCode)) {
-            logger.error(String.valueOf(ErrorUtil.ERROR_1007));
-            return userCode;
-        }
-        Block player = creatureMap.get(userCode);
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
-        if (!playerInfoMap.containsKey(userCode)) {
-            logger.error(String.valueOf(ErrorUtil.ERROR_1007));
-            return userCode;
-        }
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
-        Set<String> visited = new java.util.HashSet<>();
-        visited.add(userCode);
-        while (StringUtils.isNotBlank(playerInfo.getBossId())
-                && !playerInfo.getBossId().equals(player.getBlockInfo().getId())) {
-            String bossId = playerInfo.getBossId();
-            if (!visited.add(bossId) || !creatureMap.containsKey(bossId) || !playerInfoMap.containsKey(bossId)) {
-                logger.warn("findTopBossId: broken or cyclic boss chain at " + bossId);
-                break;
-            }
-            player = creatureMap.get(bossId);
-            playerInfo = playerInfoMap.get(bossId);
-        }
-        return player.getBlockInfo().getId();
+        return relationManager.findTopBossId(world, userCode);
     }
 
     @Override
     public ResponseEntity<String> setMember(String userCode, String userCode1, String userCode2, boolean isNotified) {
         JSONObject rst = ContentUtil.generateRst();
         GameWorld world = userService.getWorldByUserCode(userCode1);
-        if (null == world) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
-        }
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        if (!creatureMap.containsKey(userCode)) {
+        if (null == world || !world.getCreatureMap().containsKey(userCode)
+                || !world.getPlayerInfoMap().containsKey(userCode)) {
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
         }
         Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
-        if (!playerInfoMap.containsKey(userCode)) {
+        if (userCode.equals(userCode1) && !StringUtils.isBlank(userCode2)
+                && !world.getCreatureMap().containsKey(userCode2)) {
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
         }
-        if (userCode.equals(userCode1)) {
-            if (StringUtils.isBlank(userCode2)) {
-                if (isNotified) {
+        int result = relationManager.setMember(world, userCode, userCode1, userCode2);
+        if (isNotified) {
+            switch (result) {
+                case 0: // submitted
+                    generateNotificationMessage(userCode, "你向" + playerInfoMap.get(userCode2).getNickname()
+                            + "屈从了，自此为其效忠。");
+                    break;
+                case 1: // self-styled
                     generateNotificationMessage(userCode, "你自立了，自此不为任何人效忠。");
-                }
-                playerInfoMap.get(userCode).setBossId(null);
-                playerInfoMap.get(userCode).setTopBossId(findTopBossId(userCode));
-                return ResponseEntity.ok().body(rst.toString());
-            }
-            if (!creatureMap.containsKey(userCode2)) {
-                return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
-            }
-            String nextUserCodeBossId = userCode2;
-            while (StringUtils.isNotBlank(nextUserCodeBossId)) {
-                if (nextUserCodeBossId.equals(userCode)) {
-                    if (isNotified) {
-                        generateNotificationMessage(userCode, playerInfoMap.get(userCode2).getNickname()
-                                + "是你的下级，你不可以为其效忠。");
-                    }
-                    return ResponseEntity.ok().body(JSON.toJSONString(ErrorUtil.ERROR_1033));
-                }
-                nextUserCodeBossId = playerInfoMap.get(nextUserCodeBossId).getBossId();
-            }
-            if (random.nextInt(CreatureConstants.RELATION_MAX) > getRelationMapByUserCode(userCode).getOrDefault(userCode2, 0)) {
-                if (isNotified) {
+                    break;
+                case 2: // cyclic
+                    generateNotificationMessage(userCode, playerInfoMap.get(userCode2).getNickname()
+                            + "是你的下级，你不可以为其效忠。");
+                    break;
+                case 3: // relation rejected
                     generateNotificationMessage(userCode, playerInfoMap.get(userCode2).getNickname()
                             + "经过短暂思考，认为你不可以为其效忠。");
-                }
-                return ResponseEntity.ok().body(JSON.toJSONString(ErrorUtil.ERROR_1033));
-            }
-            if (isNotified) {
-                generateNotificationMessage(userCode, "你向" + playerInfoMap.get(userCode2).getNickname()
-                        + "屈从了，自此为其效忠。");
-            }
-            playerInfoMap.get(userCode).setBossId(userCode2);
-            playerInfoMap.get(userCode).setTopBossId(findTopBossId(userCode));
-        } else {
-            PlayerInfo playerInfo1 = playerInfoMap.get(userCode1);
-            if (!playerInfo1.getBossId().equals(userCode)) {
-                if (isNotified) {
-                    generateNotificationMessage(userCode, "你无法驱逐" + playerInfo1.getNickname()
+                    break;
+                case 4: // not subordinate
+                    generateNotificationMessage(userCode, "你无法驱逐" + playerInfoMap.get(userCode1).getNickname()
                             + "，这不是你的直属下级。");
-                }
-                return ResponseEntity.ok().body(JSON.toJSONString(ErrorUtil.ERROR_1033));
-            } else if (StringUtils.isNotBlank(userCode2)) {
-                if (isNotified) {
-                    generateNotificationMessage(userCode, "你无法指派你的直属下级" + playerInfo1.getNickname()
-                            + "向他人效忠。");
-                }
-                return ResponseEntity.ok().body(JSON.toJSONString(ErrorUtil.ERROR_1033));
-            } else {
-                playerInfo1.setBossId("");
-                playerInfo1.setTopBossId(findTopBossId(userCode1));
-                if (isNotified) {
-                    generateNotificationMessage(userCode, "你驱逐了" + playerInfo1.getNickname()
+                    break;
+                case 5: // dismissed
+                    generateNotificationMessage(userCode, "你驱逐了" + playerInfoMap.get(userCode1).getNickname()
                             + "，对你的效忠就此终止。");
-                }
+                    break;
             }
+        }
+        if (result == 2 || result == 3 || result == 4) {
+            return ResponseEntity.ok().body(JSON.toJSONString(ErrorUtil.ERROR_1033));
         }
         return ResponseEntity.ok().body(rst.toString());
     }
@@ -966,43 +547,18 @@ public class PlayerServiceImpl implements PlayerService {
     public ResponseEntity<String> knockPlayer(String userCode) {
         JSONObject rst = ContentUtil.generateRst();
         GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
-        }
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        if (!creatureMap.containsKey(userCode)) {
+        if (null == world || !world.getCreatureMap().containsKey(userCode)
+                || !world.getPlayerInfoMap().containsKey(userCode)) {
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
         }
-        Block player = creatureMap.get(userCode);
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
-        if (!playerInfoMap.containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
-        }
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
+        PlayerInfo playerInfo = world.getPlayerInfoMap().get(userCode);
         if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_INVINCIBLE] != 0) {
             return ResponseEntity.ok().body(JSON.toJSONString(ErrorUtil.ERROR_1036));
         }
         if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] != 0) {
             return ResponseEntity.ok().body(JSON.toJSONString(ErrorUtil.ERROR_1043));
         }
-
-        BlockUtil.limitSpeed(player.getMovementInfo().getSpeed(), BigDecimal.ZERO, BigDecimal.ZERO, null);
-        // Reset all skill remaining time
-        for (int i = 0; i < playerInfo.getSkills().size(); i++) {
-            if (null != playerInfo.getSkills().get(i)) {
-                playerInfo.getSkills().get(i).setFrame(playerInfo.getSkills().get(i).getFrameMax());
-            }
-        }
-        if (playerInfo.getPlayerType() != GamePalConstants.PLAYER_TYPE_HUMAN) {
-            npcManager.resetNpcBrainQueues(userCode);
-        }
-        if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_ONE_HIT] != 0) {
-            playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] = 0;
-        } else if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] == 0) {
-            playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] = BuffConstants.BUFF_DEFAULT_FRAME_KNOCKED;
-        }
-        eventManager.addEvent(world, BlockConstants.BLOCK_CODE_BLEED_SEVERE, userCode,
-                player.getWorldCoordinate());
+        combatManager.knockPlayer(world, userCode);
         return ResponseEntity.ok().body(rst.toString());
     }
 
@@ -1010,36 +566,11 @@ public class PlayerServiceImpl implements PlayerService {
     public ResponseEntity<String> killPlayer(String userCode) {
         JSONObject rst = ContentUtil.generateRst();
         GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
-        }
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        if (!creatureMap.containsKey(userCode)) {
+        if (null == world || !world.getCreatureMap().containsKey(userCode)
+                || !world.getPlayerInfoMap().containsKey(userCode)) {
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
         }
-        Block player = creatureMap.get(userCode);
-        BlockUtil.limitSpeed(player.getMovementInfo().getSpeed(), BigDecimal.ZERO, BigDecimal.ZERO, null);
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
-        if (!playerInfoMap.containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
-        }
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
-        addPlayerTrophy(userCode, playerInfo.getBuff()[BuffConstants.BUFF_CODE_TROPHY] != 0);
-        eventManager.changeHp(world, player, 0, true);
-        changeVp(userCode, 0, true);
-        changeHunger(userCode, 0, true);
-        changeThirst(userCode, 0, true);
-        changePrecision(userCode, 0, true);
-        eventManager.addEvent(world, BlockConstants.BLOCK_CODE_DECAY, userCode, player.getWorldCoordinate());
-        buffManager.resetBuff(playerInfo);
-        if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_REALISTIC] != 0) {
-            playerInfo.getBuff()[BuffConstants.BUFF_CODE_DEAD] = -1;
-            destroyPlayer(userCode);
-        } else if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_REVIVED] != 0) {
-            playerInfo.getBuff()[BuffConstants.BUFF_CODE_DEAD] = BuffConstants.BUFF_DEFAULT_FRAME_DEAD;
-        } else {
-            playerInfo.getBuff()[BuffConstants.BUFF_CODE_DEAD] = -1;
-        }
+        combatManager.killPlayer(world, userCode);
         return ResponseEntity.ok().body(rst.toString());
     }
 
@@ -1047,24 +578,11 @@ public class PlayerServiceImpl implements PlayerService {
     public ResponseEntity<String> pullPlayer(String fromUserCode, String toUserCode) {
         JSONObject rst = ContentUtil.generateRst();
         GameWorld world = userService.getWorldByUserCode(toUserCode);
-        if (null == world) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
-        }
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        if (!creatureMap.containsKey(toUserCode)) {
+        if (null == world || !world.getCreatureMap().containsKey(toUserCode)
+                || !world.getPlayerInfoMap().containsKey(toUserCode)) {
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
         }
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
-        if (!playerInfoMap.containsKey(toUserCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
-        }
-        Block player = creatureMap.get(toUserCode);
-        PlayerInfo playerInfo = playerInfoMap.get(toUserCode);
-        playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] = 0;
-        eventManager.changeHp(world, player, BigDecimal.valueOf(player.getBlockInfo().getHpMax().get())
-                .multiply(BlockConstants.HP_PULL_RATIO).intValue(), true);
-        generateNotificationMessage(fromUserCode, "你将对方从濒死状态救助了。");
-        generateNotificationMessage(toUserCode, "你从濒死状态被救助了。");
+        combatManager.pullPlayer(world, fromUserCode, toUserCode);
         return ResponseEntity.ok().body(rst.toString());
     }
 
@@ -1072,33 +590,11 @@ public class PlayerServiceImpl implements PlayerService {
     public ResponseEntity<String> revivePlayer(String userCode) {
         JSONObject rst = ContentUtil.generateRst();
         GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
-        }
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        if (!creatureMap.containsKey(userCode)) {
+        if (null == world || !world.getCreatureMap().containsKey(userCode)
+                || !world.getPlayerInfoMap().containsKey(userCode)) {
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
         }
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
-        if (!playerInfoMap.containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
-        }
-        Block player = creatureMap.get(userCode);
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
-        playerInfo.getBuff()[BuffConstants.BUFF_CODE_DEAD] = 0;
-        playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] = 0;
-        eventManager.changeHp(world, player, BigDecimal.valueOf(player.getBlockInfo().getHpMax().get())
-                .multiply(BlockConstants.HP_RESPAWN_RATIO).intValue(), true);
-        changeVp(userCode, playerInfo.getVpMax(), true);
-        changeHunger(userCode, playerInfo.getHungerMax(), true);
-        changeThirst(userCode, playerInfo.getThirstMax(), true);
-        changePrecision(userCode, playerInfo.getPrecisionMax(), true);
-
-        movementManager.settleCoordinate(world, player, playerInfo.getRespawnPoint(), true);
-
-        eventManager.addEvent(world, BlockConstants.BLOCK_CODE_SACRIFICE, userCode, player.getWorldCoordinate());
-
-        buffManager.resetBuff(playerInfo);
+        combatManager.revivePlayer(world, userCode);
         return ResponseEntity.ok().body(rst.toString());
     }
 
@@ -1106,174 +602,11 @@ public class PlayerServiceImpl implements PlayerService {
     public ResponseEntity<String> addPlayerTrophy(String userCode, boolean hasTrophy) {
         JSONObject rst = ContentUtil.generateRst();
         GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
-        }
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        if (!creatureMap.containsKey(userCode)) {
+        if (null == world || !world.getCreatureMap().containsKey(userCode)
+                || !world.getPlayerInfoMap().containsKey(userCode)) {
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
         }
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
-        if (!playerInfoMap.containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
-        }
-        Block player = creatureMap.get(userCode);
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
-        BagInfo bagInfo = world.getBagInfoMap().get(userCode);
-
-        Block remainContainer = sceneManager.addOtherBlock(world, player.getWorldCoordinate(),
-                playerInfo.getCreatureType() == CreatureConstants.CREATURE_TYPE_HUMAN
-                        ? BlockConstants.BLOCK_CODE_HUMAN_REMAIN_DEFAULT
-                        : BlockConstants.BLOCK_CODE_ANIMAL_REMAIN_DEFAULT);
-        String remainId = remainContainer.getBlockInfo().getId();
-        if (playerInfo.getCreatureType() == CreatureConstants.CREATURE_TYPE_HUMAN) {
-            PlayerInfo remainPlayerInfo = CreatureFactory.createCreatureInstance(playerInfo.getPlayerType(),
-                    playerInfo.getCreatureType());
-            CreatureFactory.copyPersonalizedPlayerInfo(playerInfo, remainPlayerInfo);
-            remainPlayerInfo.getBuff()[BuffConstants.BUFF_CODE_DEAD] = -1;
-            CreatureFactory.copyDisplayedPlayerInfo(playerInfo, remainPlayerInfo);
-            playerInfoMap.put(remainId, remainPlayerInfo);
-        }
-
-        movementManager.settleAcceleration(world, remainContainer, BlockUtil.locateCoordinateWithDirectionAndDistance(
-                new Coordinate(), BigDecimal.valueOf(random.nextDouble() * 360),
-                BlockConstants.REMAIN_CONTAINER_THROW_RADIUS), null, null);
-
-        if (hasTrophy) {
-            Map<String, Integer> itemsMap = new HashMap<>(bagInfo.getItems());
-            itemsMap.forEach((key, value) -> {
-                itemManager.getItem(world, userCode, key, -value, false);
-                itemManager.getItem(world, remainId, key, value, false);
-            });
-        }
-        switch (playerInfo.getCreatureType()) {
-            case CreatureConstants.CREATURE_TYPE_HUMAN:
-                break;
-            case CreatureConstants.CREATURE_TYPE_ANIMAL:
-                switch (playerInfo.getSkinColor()) {
-                    case CreatureConstants.SKIN_COLOR_PAOFU:
-                    case CreatureConstants.SKIN_COLOR_CAT:
-                        itemManager.getItem(world, remainId, "c038", random.nextInt(2) + 1, false);
-                        break;
-                    case CreatureConstants.SKIN_COLOR_FROG:
-                    case CreatureConstants.SKIN_COLOR_MONKEY:
-                    case CreatureConstants.SKIN_COLOR_RACOON:
-                        itemManager.getItem(world, remainId, "m004", 1, false);
-                        break;
-                    case CreatureConstants.SKIN_COLOR_CHICKEN:
-                        if (random.nextDouble() < 0.25D) {
-                            itemManager.getItem(world, remainId, "c040", random.nextInt(1) + 1, false);
-                        }
-                        itemManager.getItem(world, remainId, "c031", random.nextInt(2) + 1, false);
-                        break;
-                    case CreatureConstants.SKIN_COLOR_BUFFALO:
-                        if (random.nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "j037", random.nextInt(2) + 1, false);
-                        }
-                        if (random.nextDouble() < 0.4D) {
-                            itemManager.getItem(world, remainId, "m006", random.nextInt(2) + 1, false);
-                        }
-                        if (random.nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "m004", random.nextInt(3) + 1, false);
-                        }
-                        itemManager.getItem(world, remainId, "c032", random.nextInt(4) + 1, false);
-                        break;
-                    case CreatureConstants.SKIN_COLOR_FOX:
-                        if (random.nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "m006", random.nextInt(2) + 1, false);
-                        }
-                        if (random.nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "m004", random.nextInt(2) + 1, false);
-                        }
-                        itemManager.getItem(world, remainId, "c037", random.nextInt(2) + 1, false);
-                        break;
-                    case CreatureConstants.SKIN_COLOR_POLAR_BEAR:
-                        if (random.nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "j191", random.nextInt(4) + 1, false);
-                        }
-                        if (random.nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "m006", random.nextInt(2) + 1, false);
-                        }
-                        if (random.nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "m004", random.nextInt(2) + 1, false);
-                        }
-                        break;
-                    case CreatureConstants.SKIN_COLOR_SHEEP:
-                        if (random.nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "m006", random.nextInt(2) + 1, false);
-                        }
-                        itemManager.getItem(world, remainId, "c034", random.nextInt(2) + 1, false);
-                        break;
-                    case CreatureConstants.SKIN_COLOR_TIGER:
-                        if (random.nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "j191", random.nextInt(4) + 1, false);
-                        }
-                        if (random.nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "m006", random.nextInt(2) + 1, false);
-                        }
-                        if (random.nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "m004", random.nextInt(3) + 1, false);
-                        }
-                        break;
-                    case CreatureConstants.SKIN_COLOR_DOG:
-                        if (random.nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "j063", 1, false);
-                        }
-                        if (random.nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "j193", 1, false);
-                        }
-                        if (random.nextDouble() < 0.25D) {
-                            itemManager.getItem(world, remainId, "j191", random.nextInt(4) + 1, false);
-                        }
-                        if (random.nextDouble() < 0.2D) {
-                            itemManager.getItem(world, remainId, "m006", random.nextInt(2) + 1, false);
-                        }
-                        if (random.nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "m004", random.nextInt(2) + 1, false);
-                        }
-                        itemManager.getItem(world, remainId, "c037", random.nextInt(2) + 1, false);
-                        break;
-                    case CreatureConstants.SKIN_COLOR_WOLF:
-                        if (random.nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "j191", random.nextInt(4) + 1, false);
-                        }
-                        if (random.nextDouble() < 0.2D) {
-                            itemManager.getItem(world, remainId, "m006", random.nextInt(2) + 1, false);
-                        }
-                        if (random.nextDouble() < 0.2D) {
-                            itemManager.getItem(world, remainId, "m004", random.nextInt(2) + 1, false);
-                        }
-                        itemManager.getItem(world, remainId, "c037", random.nextInt(3) + 1, false);
-                        break;
-                    case CreatureConstants.SKIN_COLOR_BOAR:
-                        if (random.nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "j191", random.nextInt(4) + 1, false);
-                        }
-                        if (random.nextDouble() < 0.4D) {
-                            itemManager.getItem(world, remainId, "m006", random.nextInt(2) + 1, false);
-                        }
-                        if (random.nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "m004", random.nextInt(3) + 1, false);
-                        }
-                        break;
-                    case CreatureConstants.SKIN_COLOR_HORSE:
-                        if (random.nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "m006", random.nextInt(2) + 1, false);
-                        }
-                        if (random.nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "m004", random.nextInt(2) + 1, false);
-                        }
-                        itemManager.getItem(world, remainId, "c036", random.nextInt(2) + 1, false);
-                        break;
-                    default:
-                        return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1038));
-                }
-                break;
-            default:
-                return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1037));
-        }
-        world.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_ITEMS] = true;
-        world.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_INTERACTED_ITEMS] = true;
+        combatManager.addPlayerTrophy(world, userCode, hasTrophy);
         return ResponseEntity.ok().body(rst.toString());
     }
 
@@ -1281,53 +614,11 @@ public class PlayerServiceImpl implements PlayerService {
     public ResponseEntity<String> destroyPlayer(String userCode) {
         JSONObject rst = ContentUtil.generateRst();
         GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
-        }
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        if (!creatureMap.containsKey(userCode)) {
+        if (null == world || !world.getCreatureMap().containsKey(userCode)
+                || !world.getPlayerInfoMap().containsKey(userCode)) {
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
         }
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
-        if (!playerInfoMap.containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
-        }
-        Block player = creatureMap.get(userCode);
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
-        if (GamePalConstants.PLAYER_TYPE_HUMAN != playerInfo.getPlayerType()) {
-            NpcBrain npcBrain = world.getNpcBrainMap().get(userCode);
-            if (null != npcBrain) {
-                npcBrain.getGreenQueue().clear();
-                npcBrain.getYellowQueue().clear();
-                npcBrain.getRedQueue().clear();
-            }
-        }
-        playerInfo.setPlayerStatus(GamePalConstants.PLAYER_STATUS_INIT);
-        BagInfo bagInfo = world.getBagInfoMap().get(userCode);
-        if (null != bagInfo) {
-            bagInfo.getItems().clear();
-            bagInfo.setCapacity(BigDecimal.ZERO);
-            bagInfo.setCapacityMax(BigDecimal.valueOf(CreatureConstants.CAPACITY_MAX));
-        }
-        BagInfo preservedBagInfo = world.getPreservedBagInfoMap().get(userCode);
-        if (null != preservedBagInfo) {
-            preservedBagInfo.getItems().clear();
-            preservedBagInfo.setCapacity(BigDecimal.ZERO);
-            preservedBagInfo.setCapacityMax(BigDecimal.valueOf(CreatureConstants.CAPACITY_MAX));
-        }
-        player.getMovementInfo().setFaceDirection(MovementConstants.FACE_DIRECTION_DEFAULT);
-        playerInfoMap.entrySet().stream()
-                .filter(entry -> !entry.getKey().equals(userCode))
-                .filter(entry -> StringUtils.isNotBlank(entry.getValue().getBossId()))
-                .filter(entry -> entry.getValue().getBossId().equals(userCode))
-                .forEach(entry -> setMember(entry.getKey(), entry.getKey(), "", false));
-        // TODO Game-over display
-        userService.logoff(userCode, "", false);
-        world.getCreatureMap().remove(userCode);
-        world.getPlayerInfoMap().remove(userCode);
-        if (GamePalConstants.PLAYER_TYPE_HUMAN != playerInfo.getPlayerType()) {
-            world.getNpcBrainMap().remove(userCode);
-        }
+        characterManager.destroyPlayer(world, userCode);
         return ResponseEntity.ok().body(rst.toString());
     }
 
@@ -1335,67 +626,23 @@ public class PlayerServiceImpl implements PlayerService {
     public ResponseEntity<String> addExp(String userCode, int expVal) {
         JSONObject rst = ContentUtil.generateRst();
         GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
-        }
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        if (!creatureMap.containsKey(userCode)) {
+        if (null == world || !world.getCreatureMap().containsKey(userCode)
+                || !world.getPlayerInfoMap().containsKey(userCode)) {
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
         }
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
-        if (!playerInfoMap.containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
-        }
-        Block player = creatureMap.get(userCode);
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
-        playerInfo.setExp(playerInfo.getExp() + expVal);
-        checkLevelUp(world, userCode);
+        characterManager.addExp(world, userCode, expVal);
         return ResponseEntity.ok().body(rst.toString());
-    }
-
-    private void checkLevelUp(GameWorld world, String userCode) {
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
-        Block player = creatureMap.get(userCode);
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
-        if (playerInfo.getExp() >= playerInfo.getExpMax()) {
-            playerInfo.setExp(0);
-            playerInfo.setLevel(playerInfo.getLevel() + 1);
-            SkillUtil.updateExpMax(playerInfo);
-            eventManager.addEvent(world, BlockConstants.BLOCK_CODE_UPGRADE, userCode, player.getWorldCoordinate());
-        }
     }
 
     @Override
     public ResponseEntity<String> updateSkillsByTool(String userCode) {
         JSONObject rst = ContentUtil.generateRst();
         GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
-        }
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        if (!creatureMap.containsKey(userCode)) {
+        if (null == world || !world.getCreatureMap().containsKey(userCode)
+                || !world.getPlayerInfoMap().containsKey(userCode)) {
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
         }
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
-        if (!playerInfoMap.containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
-        }
-        Block player = creatureMap.get(userCode);
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
-        SkillUtil.updateHumanSkills(playerInfo);
-        Tool tool = playerInfo.getTools().stream()
-                .filter(toolStr -> worldService.getItemMap().containsKey(toolStr))
-                .map(toolStr -> (Tool) worldService.getItemMap().get(toolStr))
-                .filter(tool1 -> tool1.getItemIndex() == 1)
-                .findFirst()
-                .orElse(new Tool());
-        for (int i = 0; i < tool.getSkills().size() && i < SkillConstants.SKILL_LENGTH; i ++) {
-            if (null == tool.getSkills().get(i)) {
-                continue;
-            }
-            playerInfo.getSkills().set(i, new Skill(tool.getSkills().get(i)));
-        }
+        characterManager.updateSkillsByTool(world, userCode);
         return ResponseEntity.ok().body(rst.toString());
     }
 
