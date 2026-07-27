@@ -35,6 +35,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
@@ -56,6 +57,15 @@ public class WorldServiceImpl implements WorldService {
     private Map<String, Item> itemMap = new ConcurrentHashMap<>(); // itemNo, item
     private Map<String, Recipe> recipeMap = new ConcurrentHashMap<>(); // recipeNo, recipe
     private Map<Integer, Structure> structureMap = new ConcurrentHashMap<>(); // blockCode, structure
+
+    @Value("${json.regions}")
+    private String regionsPath;
+
+    @Value("${json.items}")
+    private String itemsPath;
+
+    @Value("${json.recipes}")
+    private String recipesPath;
 
     @Autowired
     private UserService userService;
@@ -145,7 +155,7 @@ public class WorldServiceImpl implements WorldService {
     }
 
     private void loadScenes(GameWorld world) {
-        JSONArray regions = ContentUtil.jsonFile2JSONArray("src/main/resources/config/regions.json");
+        JSONArray regions = ContentUtil.jsonFile2JSONArray(regionsPath);
         if (null == regions) {
             logger.error(ErrorUtil.ERROR_1032);
             return;
@@ -237,7 +247,7 @@ public class WorldServiceImpl implements WorldService {
 
     @Override
     public void loadItems() {
-        JSONArray items = ContentUtil.jsonFile2JSONArray("src/main/resources/config/items.json");
+        JSONArray items = ContentUtil.jsonFile2JSONArray(itemsPath);
         if (null == items) {
             logger.error(ErrorUtil.ERROR_1032);
             return;
@@ -274,7 +284,7 @@ public class WorldServiceImpl implements WorldService {
 
     @Override
     public void loadRecipes() {
-        JSONArray recipes = ContentUtil.jsonFile2JSONArray("src/main/resources/config/recipes.json");
+        JSONArray recipes = ContentUtil.jsonFile2JSONArray(recipesPath);
         if (null == recipes) {
             logger.error(ErrorUtil.ERROR_1032);
             return;

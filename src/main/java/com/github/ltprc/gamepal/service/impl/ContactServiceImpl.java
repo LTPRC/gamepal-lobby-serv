@@ -21,7 +21,7 @@ public class ContactServiceImpl implements ContactService {
     private Map<String, Set<String>> contactMap = new ConcurrentHashMap<>(); // userCode, message queue
 
     @Override
-    public ResponseEntity AddContact(HttpServletRequest request) {
+    public ResponseEntity addContact(HttpServletRequest request) {
         JSONObject rst = ContentUtil.generateRst();
         JSONObject req = null;
         try {
@@ -42,7 +42,7 @@ public class ContactServiceImpl implements ContactService {
     }
 
     @Override
-    public ResponseEntity RemoveContact(HttpServletRequest request) {
+    public ResponseEntity removeContact(HttpServletRequest request) {
         JSONObject rst = ContentUtil.generateRst();
         JSONObject req = null;
         try {
@@ -61,7 +61,7 @@ public class ContactServiceImpl implements ContactService {
     }
 
     @Override
-    public ResponseEntity GetAllContacts(HttpServletRequest request) {
+    public ResponseEntity getAllContacts(HttpServletRequest request) {
         JSONObject rst = ContentUtil.generateRst();
         JSONObject req = null;
         try {

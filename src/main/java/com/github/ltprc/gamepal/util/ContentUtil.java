@@ -19,14 +19,15 @@ public class ContentUtil {
     private ContentUtil() {}
 
     public static JSONObject request2JSONObject(HttpServletRequest request) throws IOException {
-        BufferedReader br = request.getReader();
-        String str = "";
-        String listString = "";
-        while ((str = br.readLine()) != null) {
-            listString += str;
+        try (BufferedReader br = request.getReader()) {
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = br.readLine()) != null) {
+                sb.append(line);
+            }
+            JSONObject req = JSON.parseObject(sb.toString());
+            return req.getJSONObject("body");
         }
-        JSONObject req = JSON.parseObject(listString);
-        return req.getJSONObject("body");
     }
 
     public static JSONObject generateRst() {
@@ -36,15 +37,13 @@ public class ContentUtil {
     }
 
     public static JSONObject jsonFile2JSONObject(String filePath) {
-        try {
-            File jsonFile = new File(filePath);
-            Reader reader = new InputStreamReader(Files.newInputStream(jsonFile.toPath()), "utf-8");
-            int ch = 0;
-            StringBuffer sb = new StringBuffer();
+        try (Reader reader = new InputStreamReader(
+                Files.newInputStream(new File(filePath).toPath()), "utf-8")) {
+            StringBuilder sb = new StringBuilder();
+            int ch;
             while ((ch = reader.read()) != -1) {
                 sb.append((char) ch);
             }
-            reader.close();
             return (JSONObject) JSONObject.parse(sb.toString());
         } catch (Exception ex) {
             ex.printStackTrace();
@@ -53,15 +52,13 @@ public class ContentUtil {
     }
 
     public static JSONArray jsonFile2JSONArray(String filePath) {
-        try {
-            File jsonFile = new File(filePath);
-            Reader reader = new InputStreamReader(Files.newInputStream(jsonFile.toPath()), "utf-8");
-            int ch = 0;
-            StringBuffer sb = new StringBuffer();
+        try (Reader reader = new InputStreamReader(
+                Files.newInputStream(new File(filePath).toPath()), "utf-8")) {
+            StringBuilder sb = new StringBuilder();
+            int ch;
             while ((ch = reader.read()) != -1) {
                 sb.append((char) ch);
             }
-            reader.close();
             return (JSONArray) JSONArray.parse(sb.toString());
         } catch (Exception ex) {
             ex.printStackTrace();

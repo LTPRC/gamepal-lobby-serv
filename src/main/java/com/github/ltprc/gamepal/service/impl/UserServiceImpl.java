@@ -1,9 +1,7 @@
 package com.github.ltprc.gamepal.service.impl;
 
 import java.io.IOException;
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.LinkedHashMap;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -94,10 +92,9 @@ public class UserServiceImpl implements UserService {
         }
         userInfo.setUserCode(userCode);
         userInfo.setStatus(0);
-        SimpleDateFormat sdf = new SimpleDateFormat();// 格式化时间
-        sdf.applyPattern("yyyy-MM-dd HH:mm:ss");// a为am/pm的标记
-        userInfo.setTimeCreated(sdf.format(new Date()));
-        userInfo.setTimeUpdated(userInfo.getTimeCreated());
+        LocalDateTime now = LocalDateTime.now();
+        userInfo.setTimeCreated(now);
+        userInfo.setTimeUpdated(now);
         userInfoRepository.save(userInfo);
 
         rst.put("userCode", userCode);

@@ -24,7 +24,9 @@ spring:
 
 # 自定义配置
 json:
-  regions: /json/regions.json
+  regions: src/main/resources/config/regions.json
+  items: src/main/resources/config/items.json
+  recipes: src/main/resources/config/recipes.json
 
 # AI 服务配置
 ai:

@@ -71,7 +71,7 @@ public class WebSocketServiceImpl implements WebSocketService {
     private SceneManager sceneManager;
 
     @Autowired
-    private MiniMapManager MiniMapManager;
+    private MiniMapManager miniMapManager;
 
     @Autowired
     private MovementManager movementManager;
@@ -483,13 +483,13 @@ public class WebSocketServiceImpl implements WebSocketService {
                         GamePalConstants.PLAYER_TYPE_HUMAN, CreatureConstants.CREATURE_TYPE_HUMAN));
             }
             if (Boolean.TRUE.equals(functions.getBoolean("updateMiniMap"))) {
-                JSONArray background = MiniMapManager.generateMiniMapBackground(region,
+                JSONArray background = miniMapManager.generateMiniMapBackground(region,
                         new IntegerCoordinate(GamePalConstants.MINI_MAP_DEFAULT_SIZE, GamePalConstants.MINI_MAP_DEFAULT_SIZE));
                 miniMap.put("background", background);
             }
         }
         rst.put("functions", functionsResponse);
-        IntegerCoordinate sceneCoordinate = MiniMapManager.getMiniMapSceneCoordinate(region,
+        IntegerCoordinate sceneCoordinate = miniMapManager.getMiniMapSceneCoordinate(region,
                 new IntegerCoordinate(GamePalConstants.MINI_MAP_DEFAULT_SIZE, GamePalConstants.MINI_MAP_DEFAULT_SIZE),
                 player.getWorldCoordinate().getSceneCoordinate());
         miniMap.put("sceneCoordinate", sceneCoordinate);

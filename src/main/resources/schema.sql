@@ -3,10 +3,10 @@ CREATE TABLE if not exists `user_info` (
 `id` long not null auto_increment,
 `user_code` varchar(36) unique not null,
 `username` varchar(50) not null,
-`password` varchar(50) not null,
+`password` varchar(255) not null,
 `status` integer not null DEFAULT 0,
-`time_created` varchar(19) not null,
-`time_updated` varchar(19) not null,
+`time_created` timestamp not null,
+`time_updated` timestamp not null,
 primary key (`id`),
 unique key `user_code_key` (`user_code`) using btree
 );
@@ -27,8 +27,8 @@ CREATE TABLE if not exists `user_character` (
 `hairstyle` varchar(10),
 `hair_color` varchar(10),
 `eyes` varchar(10),
-`create_time` varchar(19) not null,
-`update_time` varchar(19) not null,
+`create_time` timestamp not null,
+`update_time` timestamp not null,
 primary key (`id`)
 );
 

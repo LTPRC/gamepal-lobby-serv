@@ -6,9 +6,9 @@ import javax.servlet.http.HttpServletRequest;
 
 public interface ContactService {
 
-    ResponseEntity AddContact(HttpServletRequest request);
+    ResponseEntity addContact(HttpServletRequest request);
 
-    ResponseEntity RemoveContact(HttpServletRequest request);
+    ResponseEntity removeContact(HttpServletRequest request);
 
-    ResponseEntity GetAllContacts(HttpServletRequest request);
+    ResponseEntity getAllContacts(HttpServletRequest request);
 }
