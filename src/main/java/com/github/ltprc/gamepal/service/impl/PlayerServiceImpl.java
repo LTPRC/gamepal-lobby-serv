@@ -599,18 +599,6 @@ public class PlayerServiceImpl implements PlayerService {
     }
 
     @Override
-    public ResponseEntity<String> addPlayerTrophy(String userCode, boolean hasTrophy) {
-        JSONObject rst = ContentUtil.generateRst();
-        GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world || !world.getCreatureMap().containsKey(userCode)
-                || !world.getPlayerInfoMap().containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
-        }
-        combatManager.addPlayerTrophy(world, userCode, hasTrophy);
-        return ResponseEntity.ok().body(rst.toString());
-    }
-
-    @Override
     public ResponseEntity<String> destroyPlayer(String userCode) {
         JSONObject rst = ContentUtil.generateRst();
         GameWorld world = userService.getWorldByUserCode(userCode);
@@ -619,18 +607,6 @@ public class PlayerServiceImpl implements PlayerService {
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
         }
         characterManager.destroyPlayer(world, userCode);
-        return ResponseEntity.ok().body(rst.toString());
-    }
-
-    @Override
-    public ResponseEntity<String> addExp(String userCode, int expVal) {
-        JSONObject rst = ContentUtil.generateRst();
-        GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world || !world.getCreatureMap().containsKey(userCode)
-                || !world.getPlayerInfoMap().containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
-        }
-        characterManager.addExp(world, userCode, expVal);
         return ResponseEntity.ok().body(rst.toString());
     }
 

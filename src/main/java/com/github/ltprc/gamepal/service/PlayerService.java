@@ -45,11 +45,7 @@ public interface PlayerService {
 
     ResponseEntity<String> revivePlayer(String userCode);
 
-    ResponseEntity<String> addPlayerTrophy(String userCode, boolean hasTrophy);
-
     ResponseEntity<String> destroyPlayer(String userCode);
-
-    ResponseEntity<String> addExp(String userCode, int expVal);
 
     ResponseEntity<String> updateSkillsByTool(String userCode);
 
