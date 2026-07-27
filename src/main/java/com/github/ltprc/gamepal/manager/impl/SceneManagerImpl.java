@@ -839,7 +839,9 @@ public class SceneManagerImpl implements SceneManager {
                 BagInfo bagInfo = new BagInfo();
                 bagInfo.setId(block.getBlockInfo().getId());
                 world.getBagInfoMap().put(block.getBlockInfo().getId(), bagInfo);
-                userService.addUserIntoWorldMap(block.getBlockInfo().getId(), world.getId());
+                if (block.getBlockInfo().getId() != null && world.getId() != null) {
+                    userService.addUserIntoWorldMap(block.getBlockInfo().getId(), world.getId());
+                }
                 break;
             case BlockConstants.BLOCK_TYPE_FARM:
                 world.getFarmMap().put(block.getBlockInfo().getId(), new FarmInfo());

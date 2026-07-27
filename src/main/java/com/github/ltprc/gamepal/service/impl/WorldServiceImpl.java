@@ -85,8 +85,8 @@ public class WorldServiceImpl implements WorldService {
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1015));
         }
         GameWorld world = new GameWorld();
-        initiateWorld(world);
         world.setId(worldId);
+        initiateWorld(world);
         worldMap.put(worldId, world);
         return ResponseEntity.ok().body(rst.toString());
     }
