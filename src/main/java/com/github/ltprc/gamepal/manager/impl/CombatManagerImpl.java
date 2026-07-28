@@ -34,13 +34,12 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 public class CombatManagerImpl implements CombatManager {
 
     private static final Log logger = LogFactory.getLog(CombatManagerImpl.class);
-    private static final Random random = new Random();
 
     @Autowired
     private EventManager eventManager;
@@ -186,7 +185,7 @@ public class CombatManagerImpl implements CombatManager {
         }
 
         movementManager.settleAcceleration(world, remainContainer, BlockUtil.locateCoordinateWithDirectionAndDistance(
-                new Coordinate(), BigDecimal.valueOf(random.nextDouble() * 360),
+                new Coordinate(), BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 360),
                 BlockConstants.REMAIN_CONTAINER_THROW_RADIUS), null, null);
 
         if (hasTrophy) {
@@ -203,7 +202,7 @@ public class CombatManagerImpl implements CombatManager {
                 switch (playerInfo.getSkinColor()) {
                     case CreatureConstants.SKIN_COLOR_PAOFU:
                     case CreatureConstants.SKIN_COLOR_CAT:
-                        itemManager.getItem(world, remainId, "c038", random.nextInt(2) + 1, false);
+                        itemManager.getItem(world, remainId, "c038", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         break;
                     case CreatureConstants.SKIN_COLOR_FROG:
                     case CreatureConstants.SKIN_COLOR_MONKEY:
@@ -211,109 +210,109 @@ public class CombatManagerImpl implements CombatManager {
                         itemManager.getItem(world, remainId, "m004", 1, false);
                         break;
                     case CreatureConstants.SKIN_COLOR_CHICKEN:
-                        if (random.nextDouble() < 0.25D) {
-                            itemManager.getItem(world, remainId, "c040", random.nextInt(1) + 1, false);
+                        if (ThreadLocalRandom.current().nextDouble() < 0.25D) {
+                            itemManager.getItem(world, remainId, "c040", ThreadLocalRandom.current().nextInt(1) + 1, false);
                         }
-                        itemManager.getItem(world, remainId, "c031", random.nextInt(2) + 1, false);
+                        itemManager.getItem(world, remainId, "c031", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         break;
                     case CreatureConstants.SKIN_COLOR_BUFFALO:
-                        if (random.nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "j037", random.nextInt(2) + 1, false);
+                        if (ThreadLocalRandom.current().nextDouble() < 0.1D) {
+                            itemManager.getItem(world, remainId, "j037", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
-                        if (random.nextDouble() < 0.4D) {
-                            itemManager.getItem(world, remainId, "m006", random.nextInt(2) + 1, false);
+                        if (ThreadLocalRandom.current().nextDouble() < 0.4D) {
+                            itemManager.getItem(world, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
-                        if (random.nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "m004", random.nextInt(3) + 1, false);
+                        if (ThreadLocalRandom.current().nextDouble() < 0.5D) {
+                            itemManager.getItem(world, remainId, "m004", ThreadLocalRandom.current().nextInt(3) + 1, false);
                         }
-                        itemManager.getItem(world, remainId, "c032", random.nextInt(4) + 1, false);
+                        itemManager.getItem(world, remainId, "c032", ThreadLocalRandom.current().nextInt(4) + 1, false);
                         break;
                     case CreatureConstants.SKIN_COLOR_FOX:
-                        if (random.nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "m006", random.nextInt(2) + 1, false);
+                        if (ThreadLocalRandom.current().nextDouble() < 0.1D) {
+                            itemManager.getItem(world, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
-                        if (random.nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "m004", random.nextInt(2) + 1, false);
+                        if (ThreadLocalRandom.current().nextDouble() < 0.1D) {
+                            itemManager.getItem(world, remainId, "m004", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
-                        itemManager.getItem(world, remainId, "c037", random.nextInt(2) + 1, false);
+                        itemManager.getItem(world, remainId, "c037", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         break;
                     case CreatureConstants.SKIN_COLOR_POLAR_BEAR:
-                        if (random.nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "j191", random.nextInt(4) + 1, false);
+                        if (ThreadLocalRandom.current().nextDouble() < 0.5D) {
+                            itemManager.getItem(world, remainId, "j191", ThreadLocalRandom.current().nextInt(4) + 1, false);
                         }
-                        if (random.nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "m006", random.nextInt(2) + 1, false);
+                        if (ThreadLocalRandom.current().nextDouble() < 0.5D) {
+                            itemManager.getItem(world, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
-                        if (random.nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "m004", random.nextInt(2) + 1, false);
+                        if (ThreadLocalRandom.current().nextDouble() < 0.1D) {
+                            itemManager.getItem(world, remainId, "m004", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
                         break;
                     case CreatureConstants.SKIN_COLOR_SHEEP:
-                        if (random.nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "m006", random.nextInt(2) + 1, false);
+                        if (ThreadLocalRandom.current().nextDouble() < 0.1D) {
+                            itemManager.getItem(world, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
-                        itemManager.getItem(world, remainId, "c034", random.nextInt(2) + 1, false);
+                        itemManager.getItem(world, remainId, "c034", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         break;
                     case CreatureConstants.SKIN_COLOR_TIGER:
-                        if (random.nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "j191", random.nextInt(4) + 1, false);
+                        if (ThreadLocalRandom.current().nextDouble() < 0.5D) {
+                            itemManager.getItem(world, remainId, "j191", ThreadLocalRandom.current().nextInt(4) + 1, false);
                         }
-                        if (random.nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "m006", random.nextInt(2) + 1, false);
+                        if (ThreadLocalRandom.current().nextDouble() < 0.5D) {
+                            itemManager.getItem(world, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
-                        if (random.nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "m004", random.nextInt(3) + 1, false);
+                        if (ThreadLocalRandom.current().nextDouble() < 0.5D) {
+                            itemManager.getItem(world, remainId, "m004", ThreadLocalRandom.current().nextInt(3) + 1, false);
                         }
                         break;
                     case CreatureConstants.SKIN_COLOR_DOG:
-                        if (random.nextDouble() < 0.1D) {
+                        if (ThreadLocalRandom.current().nextDouble() < 0.1D) {
                             itemManager.getItem(world, remainId, "j063", 1, false);
                         }
-                        if (random.nextDouble() < 0.1D) {
+                        if (ThreadLocalRandom.current().nextDouble() < 0.1D) {
                             itemManager.getItem(world, remainId, "j193", 1, false);
                         }
-                        if (random.nextDouble() < 0.25D) {
-                            itemManager.getItem(world, remainId, "j191", random.nextInt(4) + 1, false);
+                        if (ThreadLocalRandom.current().nextDouble() < 0.25D) {
+                            itemManager.getItem(world, remainId, "j191", ThreadLocalRandom.current().nextInt(4) + 1, false);
                         }
-                        if (random.nextDouble() < 0.2D) {
-                            itemManager.getItem(world, remainId, "m006", random.nextInt(2) + 1, false);
+                        if (ThreadLocalRandom.current().nextDouble() < 0.2D) {
+                            itemManager.getItem(world, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
-                        if (random.nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "m004", random.nextInt(2) + 1, false);
+                        if (ThreadLocalRandom.current().nextDouble() < 0.1D) {
+                            itemManager.getItem(world, remainId, "m004", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
-                        itemManager.getItem(world, remainId, "c037", random.nextInt(2) + 1, false);
+                        itemManager.getItem(world, remainId, "c037", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         break;
                     case CreatureConstants.SKIN_COLOR_WOLF:
-                        if (random.nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "j191", random.nextInt(4) + 1, false);
+                        if (ThreadLocalRandom.current().nextDouble() < 0.5D) {
+                            itemManager.getItem(world, remainId, "j191", ThreadLocalRandom.current().nextInt(4) + 1, false);
                         }
-                        if (random.nextDouble() < 0.2D) {
-                            itemManager.getItem(world, remainId, "m006", random.nextInt(2) + 1, false);
+                        if (ThreadLocalRandom.current().nextDouble() < 0.2D) {
+                            itemManager.getItem(world, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
-                        if (random.nextDouble() < 0.2D) {
-                            itemManager.getItem(world, remainId, "m004", random.nextInt(2) + 1, false);
+                        if (ThreadLocalRandom.current().nextDouble() < 0.2D) {
+                            itemManager.getItem(world, remainId, "m004", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
-                        itemManager.getItem(world, remainId, "c037", random.nextInt(3) + 1, false);
+                        itemManager.getItem(world, remainId, "c037", ThreadLocalRandom.current().nextInt(3) + 1, false);
                         break;
                     case CreatureConstants.SKIN_COLOR_BOAR:
-                        if (random.nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "j191", random.nextInt(4) + 1, false);
+                        if (ThreadLocalRandom.current().nextDouble() < 0.5D) {
+                            itemManager.getItem(world, remainId, "j191", ThreadLocalRandom.current().nextInt(4) + 1, false);
                         }
-                        if (random.nextDouble() < 0.4D) {
-                            itemManager.getItem(world, remainId, "m006", random.nextInt(2) + 1, false);
+                        if (ThreadLocalRandom.current().nextDouble() < 0.4D) {
+                            itemManager.getItem(world, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
-                        if (random.nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "m004", random.nextInt(3) + 1, false);
+                        if (ThreadLocalRandom.current().nextDouble() < 0.5D) {
+                            itemManager.getItem(world, remainId, "m004", ThreadLocalRandom.current().nextInt(3) + 1, false);
                         }
                         break;
                     case CreatureConstants.SKIN_COLOR_HORSE:
-                        if (random.nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "m006", random.nextInt(2) + 1, false);
+                        if (ThreadLocalRandom.current().nextDouble() < 0.1D) {
+                            itemManager.getItem(world, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
-                        if (random.nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "m004", random.nextInt(2) + 1, false);
+                        if (ThreadLocalRandom.current().nextDouble() < 0.1D) {
+                            itemManager.getItem(world, remainId, "m004", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
-                        itemManager.getItem(world, remainId, "c036", random.nextInt(2) + 1, false);
+                        itemManager.getItem(world, remainId, "c036", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         break;
                     default:
                         logger.warn("Unknown animal skin color: " + playerInfo.getSkinColor());

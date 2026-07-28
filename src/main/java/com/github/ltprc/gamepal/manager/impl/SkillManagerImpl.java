@@ -33,14 +33,12 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 public class SkillManagerImpl implements SkillManager {
 
     private static final Log logger = LogFactory.getLog(SkillManagerImpl.class);
-    private static final Random random = new Random();
-
     @Autowired
     private EventManager eventManager;
 
@@ -63,14 +61,14 @@ public class SkillManagerImpl implements SkillManager {
         PlayerInfo playerInfo = playerInfoMap.get(userCode);
         Block player = creatureMap.get(userCode);
         Map<Integer, Structure> structureMap = worldService.getStructureMap();
-        BigDecimal height = structureMap.getOrDefault(player.getBlockInfo().getCode(), new Structure())
+        BigDecimal height = structureMap.getOrDefault(player.getBlockInfo().getCode(), Structure.EMPTY)
                 .getShape().getRadius().getZ();
         WorldCoordinate bottomWorldCoordinate = new WorldCoordinate(player.getWorldCoordinate());
         WorldCoordinate middleWorldCoordinate = new WorldCoordinate(player.getWorldCoordinate());
         middleWorldCoordinate.getCoordinate().setZ(middleWorldCoordinate.getCoordinate().getZ()
                 .add(height.multiply(BigDecimal.valueOf(0.6D))));
         Region region = world.getRegionMap().get(player.getWorldCoordinate().getRegionNo());
-        double gaussianValue = random.nextGaussian();
+        double gaussianValue = ThreadLocalRandom.current().nextGaussian();
         BigDecimal direction = player.getMovementInfo().getFaceDirection();
         BigDecimal shakingAngle = BigDecimal.valueOf(gaussianValue * (playerInfo.getPrecisionMax() - playerInfo.getPrecision()) / playerInfo.getPrecisionMax());
         if (playerInfo.getSkills().get(skillNo).getSkillType() == SkillConstants.SKILL_TYPE_ATTACK) {
@@ -147,7 +145,7 @@ public class SkillManagerImpl implements SkillManager {
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
                                 BlockUtil.changeAngle(BlockUtil.changeAngle(direction, shakingAngle),
                                         BigDecimal.valueOf(SkillConstants.SKILL_ANGLE_SHOOT_MAX.doubleValue()
-                                        * 2 * (random.nextDouble() - 0.5D))),
+                                        * 2 * (ThreadLocalRandom.current().nextDouble() - 0.5D))),
                                 playerInfo.getSkills().get(skillNo).getRange()));
                 break;
             case SkillConstants.SKILL_CODE_SHOOT_ARROW:
@@ -155,7 +153,7 @@ public class SkillManagerImpl implements SkillManager {
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
                                 BlockUtil.changeAngle(BlockUtil.changeAngle(direction, shakingAngle),
                                         BigDecimal.valueOf(SkillConstants.SKILL_ANGLE_SHOOT_MAX.doubleValue()
-                                        * 2 * (random.nextDouble() - 0.5D))),
+                                        * 2 * (ThreadLocalRandom.current().nextDouble() - 0.5D))),
                                 playerInfo.getSkills().get(skillNo).getRange()));
                 break;
             case SkillConstants.SKILL_CODE_SHOOT_GUN:
@@ -163,7 +161,7 @@ public class SkillManagerImpl implements SkillManager {
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
                                 BlockUtil.changeAngle(BlockUtil.changeAngle(direction, shakingAngle),
                                         BigDecimal.valueOf(SkillConstants.SKILL_ANGLE_SHOOT_MAX.doubleValue()
-                                        * 2 * (random.nextDouble() - 0.5D))),
+                                        * 2 * (ThreadLocalRandom.current().nextDouble() - 0.5D))),
                                 playerInfo.getSkills().get(skillNo).getRange()));
                 break;
             case SkillConstants.SKILL_CODE_SHOOT_SHOTGUN:
@@ -172,7 +170,7 @@ public class SkillManagerImpl implements SkillManager {
                             BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
                                     BlockUtil.changeAngle(BlockUtil.changeAngle(direction, shakingAngle),
                                             BigDecimal.valueOf(SkillConstants.SKILL_ANGLE_SHOOT_MAX.doubleValue()
-                                            * 2 * (random.nextDouble() - 0.5D))),
+                                            * 2 * (ThreadLocalRandom.current().nextDouble() - 0.5D))),
                                     playerInfo.getSkills().get(skillNo).getRange()));
                 }
                 break;
@@ -181,7 +179,7 @@ public class SkillManagerImpl implements SkillManager {
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
                                 BlockUtil.changeAngle(BlockUtil.changeAngle(direction, shakingAngle),
                                         BigDecimal.valueOf(SkillConstants.SKILL_ANGLE_SHOOT_MAX.doubleValue()
-                                        * 2 * (random.nextDouble() - 0.5D))),
+                                        * 2 * (ThreadLocalRandom.current().nextDouble() - 0.5D))),
                                 playerInfo.getSkills().get(skillNo).getRange()));
                 break;
             case SkillConstants.SKILL_CODE_SHOOT_ROCKET:
@@ -189,7 +187,7 @@ public class SkillManagerImpl implements SkillManager {
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
                                 BlockUtil.changeAngle(BlockUtil.changeAngle(direction, shakingAngle),
                                         BigDecimal.valueOf(SkillConstants.SKILL_ANGLE_SHOOT_MAX.doubleValue()
-                                        * 2 * (random.nextDouble() - 0.5D))),
+                                        * 2 * (ThreadLocalRandom.current().nextDouble() - 0.5D))),
                                 playerInfo.getSkills().get(skillNo).getRange()));
                 break;
             case SkillConstants.SKILL_CODE_SHOOT_FIRE:
@@ -197,7 +195,7 @@ public class SkillManagerImpl implements SkillManager {
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
                                 BlockUtil.changeAngle(BlockUtil.changeAngle(direction, shakingAngle),
                                         BigDecimal.valueOf(SkillConstants.SKILL_ANGLE_SHOOT_MAX.doubleValue()
-                                        * 2 * (random.nextDouble() - 0.5D))),
+                                        * 2 * (ThreadLocalRandom.current().nextDouble() - 0.5D))),
                                 playerInfo.getSkills().get(skillNo).getRange()));
                 break;
             case SkillConstants.SKILL_CODE_SHOOT_SPRAY:
@@ -321,7 +319,7 @@ public class SkillManagerImpl implements SkillManager {
     }
 
     private boolean goFishing(GameWorld world, String userCode) {
-        int randomValue = random.nextInt(100);
+        int randomValue = ThreadLocalRandom.current().nextInt(100);
         if (randomValue < 5) {
             itemManager.getItem(world, userCode, "c035", 1, true);
         } else if (randomValue < 10) {

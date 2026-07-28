@@ -33,14 +33,13 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.Set;
 
 @Component
 public class MovementManagerImpl implements MovementManager {
 
     private static final Log logger = LogFactory.getLog(MovementManagerImpl.class);
-    private static final Random random = new Random();
 
     @Autowired
     private SceneManager sceneManager;
@@ -484,8 +483,8 @@ public class MovementManagerImpl implements MovementManager {
     @Override
     public boolean detectCollision(GameWorld world, Block block1, Block block2, boolean relocate) {
         Map<Integer, Structure> structureMap = worldService.getStructureMap();
-        Structure structure1 = structureMap.getOrDefault(block1.getBlockInfo().getCode(), new Structure());
-        Structure structure2 = structureMap.getOrDefault(block2.getBlockInfo().getCode(), new Structure());
+        Structure structure1 = structureMap.getOrDefault(block1.getBlockInfo().getCode(), Structure.EMPTY);
+        Structure structure2 = structureMap.getOrDefault(block2.getBlockInfo().getCode(), Structure.EMPTY);
         if (null == structure1 || null == structure2) {
             return false;
         }
@@ -596,8 +595,8 @@ public class MovementManagerImpl implements MovementManager {
     public boolean detectSectorInfluence(GameWorld world, WorldCoordinate from, Block block1, Block block2,
                                          BigDecimal sectorAngle) {
         Map<Integer, Structure> structureMap = worldService.getStructureMap();
-        Structure structure1 = structureMap.getOrDefault(block1.getBlockInfo().getCode(), new Structure());
-        Structure structure2 = structureMap.getOrDefault(block2.getBlockInfo().getCode(), new Structure());
+        Structure structure1 = structureMap.getOrDefault(block1.getBlockInfo().getCode(), Structure.EMPTY);
+        Structure structure2 = structureMap.getOrDefault(block2.getBlockInfo().getCode(), Structure.EMPTY);
         if (null == structure1 || null == structure2) {
             return false;
         }
@@ -683,8 +682,8 @@ public class MovementManagerImpl implements MovementManager {
     public boolean detectCylinderInfluence(GameWorld world, WorldCoordinate from, Block block1, Block block2,
                                            BigDecimal planarDistance, BigDecimal verticalDistance) {
         Map<Integer, Structure> structureMap = worldService.getStructureMap();
-        Structure structure1 = structureMap.getOrDefault(block1.getBlockInfo().getCode(), new Structure());
-        Structure structure2 = structureMap.getOrDefault(block2.getBlockInfo().getCode(), new Structure());
+        Structure structure1 = structureMap.getOrDefault(block1.getBlockInfo().getCode(), Structure.EMPTY);
+        Structure structure2 = structureMap.getOrDefault(block2.getBlockInfo().getCode(), Structure.EMPTY);
         if (null == structure1 || null == structure2) {
             return false;
         }
@@ -776,7 +775,7 @@ public class MovementManagerImpl implements MovementManager {
                             case BlockConstants.BLOCK_CODE_CACTUS_2:
                             case BlockConstants.BLOCK_CODE_CACTUS_3:
                                 if (playerService.validateActiveness(world, block1.getBlockInfo().getId())
-                                        && random.nextDouble()
+                                        && ThreadLocalRandom.current().nextDouble()
                                         < Math.sqrt(Math.pow(block1.getMovementInfo().getSpeed().getX().doubleValue(), 2)
                                         + Math.pow(block1.getMovementInfo().getSpeed().getY().doubleValue(), 2))
                                         / block1.getMovementInfo().getMaxPlanarSpeed().doubleValue()) {
@@ -936,6 +935,7 @@ public class MovementManagerImpl implements MovementManager {
                             - MovementConstants.MIN_CREATURE_INJURIOUS_SPEED_DEFAULT.doubleValue()));
                     eventManager.changeHp(world, creature, - changedHp, false);
                 }
+                break;
             default:
                 break;
         }

@@ -49,6 +49,7 @@ import java.util.LinkedList;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 public class NpcManagerImpl implements NpcManager {
@@ -89,7 +90,7 @@ public class NpcManagerImpl implements NpcManager {
 
         Block player = new Block(worldCoordinate, blockInfo, movementInfo);
         player.getBlockInfo().setId(userCode);
-        player.getMovementInfo().setFaceDirection(BigDecimal.valueOf(Math.random() * 360D));
+        player.getMovementInfo().setFaceDirection(BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 360D));
         PlayerInfo playerInfo = CreatureFactory.createCreatureInstance(playerType, creatureType);
         playerInfo.setTopBossId(userCode);
         PlayerInfoUtil.updatePerceptionInfo(playerInfo.getPerceptionInfo(), world.getWorldTime());
@@ -487,7 +488,7 @@ public class NpcManagerImpl implements NpcManager {
         BigDecimal stopDistance = playerInfo.getSkills().stream()
                 .map(Skill::getRange)
                 .max(BigDecimal::compareTo)
-                .get()
+                .orElse(BigDecimal.ZERO)
                 .divide(BigDecimal.valueOf(2), RoundingMode.HALF_UP);
         switch (npcBrain.getStance()) {
             case CreatureConstants.STANCE_DEFENSIVE:

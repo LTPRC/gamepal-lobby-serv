@@ -22,14 +22,13 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.util.Map;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 
 @Component
 public class BuffManagerImpl implements BuffManager {
 
     private static final Log logger = LogFactory.getLog(BuffManagerImpl.class);
-    private static final Random random = new Random();
 
     @Autowired
     private PlayerService playerService;
@@ -75,9 +74,9 @@ public class BuffManagerImpl implements BuffManager {
                         eventManager.addEvent(world, BlockConstants.BLOCK_CODE_BLEED, userCode,
                                 BlockUtil.locateCoordinateWithDirectionAndDistance(
                                         region, player.getWorldCoordinate(),
-                                        BigDecimal.valueOf(random.nextDouble() * 360),
+                                        BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 360),
                                         BlockConstants.BLEED_RADIUS_MAX.multiply(
-                                                BigDecimal.valueOf(random.nextDouble()))));
+                                                BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble()))));
                         playerService.generateNotificationMessage(userCode, "距离濒死结束还有"
                                 + playerInfo.getBuff()[i] / GamePalConstants.FRAME_PER_SECOND + "秒。");
                     }

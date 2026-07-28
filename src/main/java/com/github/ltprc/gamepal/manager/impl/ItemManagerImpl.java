@@ -31,7 +31,7 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.Set;
 import java.util.concurrent.ConcurrentSkipListSet;
 import java.util.stream.Collectors;
@@ -40,8 +40,6 @@ import java.util.stream.Collectors;
 public class ItemManagerImpl implements ItemManager {
 
     private static final Log logger = LogFactory.getLog(ItemManagerImpl.class);
-    private static final Random random = new Random();
-
     @Autowired
     private PlayerService playerService;
 
@@ -486,6 +484,6 @@ public class ItemManagerImpl implements ItemManager {
         if (junks.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of((Junk) junks.get(random.nextInt(junks.size())));
+        return Optional.of((Junk) junks.get(ThreadLocalRandom.current().nextInt(junks.size())));
     }
 }

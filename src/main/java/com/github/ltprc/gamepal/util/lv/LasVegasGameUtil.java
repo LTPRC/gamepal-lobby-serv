@@ -1,5 +1,7 @@
 package com.github.ltprc.gamepal.util.lv;
 
+
+import java.util.concurrent.ThreadLocalRandom;
 import com.github.ltprc.gamepal.config.GameConstants;
 import com.github.ltprc.gamepal.model.game.Cash;
 import com.github.ltprc.gamepal.model.game.Dice;
@@ -78,7 +80,7 @@ public class LasVegasGameUtil {
 
     public static void rollDiceQueue(LasVegasPlayer player) {
         player.getDiceQueue().stream().forEach(dice ->
-            dice.setPoint(Double.valueOf(1 + Math.random() * 6).intValue())
+            dice.setPoint(Double.valueOf(1 + ThreadLocalRandom.current().nextDouble() * 6).intValue())
         );
     }
 

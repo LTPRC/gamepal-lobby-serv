@@ -101,7 +101,10 @@ public class WebSocketServiceImpl implements WebSocketService {
 
     @Override
     public void onClose(String userCode) {
-        resetPlayerBlockMapByUser(userCode);
+        GameWorld world = userService.getWorldByUserCode(userCode);
+        if (null != world) {
+            resetPlayerBlockMapByUser(userCode);
+        }
         logger.info("断开连接成功");
         userService.logoff(userCode, "", false);
     }
@@ -113,7 +116,12 @@ public class WebSocketServiceImpl implements WebSocketService {
             logger.error(ErrorUtil.ERROR_1008);
             return;
         }
-        int webStage = jsonObject.getInteger("webStage");
+        Integer webStageObj = jsonObject.getInteger("webStage");
+        if (null == webStageObj) {
+            logger.error(ErrorUtil.ERROR_1008);
+            return;
+        }
+        int webStage = webStageObj;
         long timestamp = System.currentTimeMillis();
 
         // UserCode information
@@ -530,18 +538,23 @@ public class WebSocketServiceImpl implements WebSocketService {
         // Communicate
         String content = JSON.toJSONString(rst, SerializerFeature.DisableCircularReferenceDetect);
         Session session = world.getSessionMap().get(userCode);
-        if (null == session || null == session.getBasicRemote()) {
+        if (null == session || !session.isOpen()) {
             logger.warn(ErrorUtil.ERROR_1003 + "userCode: " + userCode);
             return;
         }
         try {
-            session.getBasicRemote().sendText(content);
-        } catch (IOException | IllegalStateException e) {
-            logger.warn(ErrorUtil.ERROR_1010 + "userCode: " + userCode);
+            // Use async remote - if a previous send is still in progress, this will throw
+            // IllegalStateException which we silently ignore (next frame will deliver fresh state)
+            session.getAsyncRemote().sendText(content);
+        } catch (IllegalStateException e) {
+            // Another send is in progress - skip this frame (acceptable for real-time game)
+            logger.debug("Send skipped (endpoint busy) for userCode: " + userCode);
+        } catch (Exception e) {
+            logger.warn(ErrorUtil.ERROR_1010 + "userCode: " + userCode + ", exception: " + e.getClass().getSimpleName() + " - " + e.getMessage(), e);
             try {
                 session.close();
             } catch (IOException ex) {
-                throw new RuntimeException(ex);
+                logger.error("Failed to close session for userCode: " + userCode, ex);
             }
         }
     }

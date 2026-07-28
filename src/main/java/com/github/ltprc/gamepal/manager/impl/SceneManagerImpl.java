@@ -57,10 +57,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Queue;
-import java.util.Random;
 import java.util.Set;
 import java.util.Stack;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
 
@@ -68,7 +68,6 @@ import java.util.stream.Collectors;
 public class SceneManagerImpl implements SceneManager {
 
     private static final Log logger = LogFactory.getLog(SceneManagerImpl.class);
-    private static final Random random = new Random();
 
     @Autowired
     private UserService userService;
@@ -132,11 +131,6 @@ public class SceneManagerImpl implements SceneManager {
     }
 
     private Scene fillSceneTemplate(GameWorld world, final Region region, final Scene scene, final int blockCode) {
-        for (int i = 0; i <= region.getWidth(); i++) {
-            for (int j = 0; j <= region.getHeight(); j++) {
-                scene.getGrid()[i][j] = 1001;
-            }
-        }
         IntegerCoordinate sceneCoordinate = scene.getSceneCoordinate();
         Scene scene1;
         for (int l = 0; l <= region.getWidth(); l++) {
@@ -245,7 +239,7 @@ public class SceneManagerImpl implements SceneManager {
                 leftWeight = Math.max(0, leftWeight - region.getWidth() / 2);
                 rightWeight = Math.max(0, rightWeight - region.getWidth() / 2);
                 downWeight = Math.max(0, downWeight - region.getHeight() / 2);
-                int val = random.nextInt(upWeight + leftWeight + rightWeight + downWeight + 1);
+                int val = ThreadLocalRandom.current().nextInt(upWeight + leftWeight + rightWeight + downWeight + 1);
                 if (val < upWeight) {
                     scene.getGrid()[l][k] = upCode;
                     continue;
@@ -262,7 +256,7 @@ public class SceneManagerImpl implements SceneManager {
                     scene.getGrid()[l][k] = rightCode;
                     continue;
                 } else {
-                    val -= leftWeight;
+                    val -= rightWeight;
                 }
                 if (val < downWeight) {
                     scene.getGrid()[l][k] = downCode;
@@ -279,7 +273,7 @@ public class SceneManagerImpl implements SceneManager {
         for (int i = 0; i < regionInfo.getWidth() - 1; i++) {
             for (int j = 0; j < regionInfo.getHeight() - 1; j++) {
                 // TODO Last row/column may cause overlap issue with player 25/01/19
-                switch (random.nextInt(4)) {
+                switch (ThreadLocalRandom.current().nextInt(4)) {
                     case 0:
                         int upleftBlockCode = scene.getGrid()[i][j];
                         addSceneObject(world, regionInfo, scene, upleftBlockCode, BigDecimal.valueOf(i + 0.5D),
@@ -310,8 +304,8 @@ public class SceneManagerImpl implements SceneManager {
     private void addSceneObject(GameWorld world, RegionInfo regionInfo, Scene scene, int blockCode, BigDecimal x,
                                 BigDecimal y) {
         Coordinate coordinate = new Coordinate(
-                x.subtract(BigDecimal.valueOf(0.5D)).add(BigDecimal.valueOf(random.nextDouble())),
-                y.subtract(BigDecimal.valueOf(0.5D)).add(BigDecimal.valueOf(random.nextDouble())),
+                x.subtract(BigDecimal.valueOf(0.5D)).add(BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble())),
+                y.subtract(BigDecimal.valueOf(0.5D)).add(BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble())),
                 regionInfo.getAltitude());
         WorldCoordinate worldCoordinate = new WorldCoordinate(regionInfo.getRegionNo(), scene.getSceneCoordinate(),
                 coordinate);
@@ -347,7 +341,7 @@ public class SceneManagerImpl implements SceneManager {
                 weightMap = SceneConstants.OBJECT_WEIGHT_MAP_DEFAULT;
                 break;
         }
-        int randomInt = random.nextInt(weightMap.values().stream().mapToInt(Integer::intValue).sum());
+        int randomInt = ThreadLocalRandom.current().nextInt(weightMap.values().stream().mapToInt(Integer::intValue).sum());
         List<Map.Entry<Integer, Integer>> weightList = new ArrayList<>(weightMap.entrySet());
         for (int i = 0; i < weightList.size() && randomInt >= 0; i++) {
             if (randomInt < weightList.get(i).getValue()
@@ -363,7 +357,7 @@ public class SceneManagerImpl implements SceneManager {
         int blockCode = BlockConstants.BLOCK_CODE_BLACK;
         for (int i = 0; i < regionInfo.getWidth(); i++) {
             for (int j = 0; j < regionInfo.getHeight(); j++) {
-                switch (random.nextInt(4)) {
+                switch (ThreadLocalRandom.current().nextInt(4)) {
                     case 0:
                         blockCode = scene.getGrid()[i][j];
                         break;
@@ -416,7 +410,7 @@ public class SceneManagerImpl implements SceneManager {
                 weightMap = SceneConstants.ANIMAL_WEIGHT_MAP_DEFAULT;
                 break;
         }
-        int randomInt = random.nextInt(weightMap.values().stream().mapToInt(Integer::intValue).sum());
+        int randomInt = ThreadLocalRandom.current().nextInt(weightMap.values().stream().mapToInt(Integer::intValue).sum());
         List<Map.Entry<Integer, Integer>> weightList = new ArrayList<>(weightMap.entrySet());
         for (int i = 0; i < weightList.size() && randomInt >= 0; i++) {
             if (randomInt < weightList.get(i).getValue()
@@ -431,8 +425,8 @@ public class SceneManagerImpl implements SceneManager {
                 WorldCoordinate worldCoordinate = new WorldCoordinate(regionInfo.getRegionNo(),
                         scene.getSceneCoordinate(),
                         new Coordinate(
-                                x.add(BigDecimal.valueOf(random.nextDouble() * 0.49D)),
-                                y.add(BigDecimal.valueOf(random.nextDouble() * 0.49D)),
+                                x.add(BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 0.49D)),
+                                y.add(BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 0.49D)),
                                 regionInfo.getAltitude()));
                 npcManager.putCreature(world, animalUserCode, worldCoordinate);
                 break;
@@ -477,7 +471,7 @@ public class SceneManagerImpl implements SceneManager {
                                         : null, block))
                         .forEach(block -> {
                             rankingQueue.add(new StructuredBlock(block,
-                                    structureMap.getOrDefault(block.getBlockInfo().getCode(), new Structure())));
+                                    structureMap.getOrDefault(block.getBlockInfo().getCode(), Structure.EMPTY)));
                             collectTransformedBlocks(world, player.getBlockInfo().getId(), rankingQueue, block);
                         });
             }
@@ -505,7 +499,7 @@ public class SceneManagerImpl implements SceneManager {
                                 ? world.getPlayerInfoMap().get(player.getBlockInfo().getId()).getPerceptionInfo()
                                 : null, block))
                 .forEach(player1 -> rankingQueue.add(new StructuredBlock(player1,
-                        structureMap.getOrDefault(player1.getBlockInfo().getCode(), new Structure()))));
+                        structureMap.getOrDefault(player1.getBlockInfo().getCode(), Structure.EMPTY))));
         return rankingQueue;
     }
 
@@ -516,12 +510,12 @@ public class SceneManagerImpl implements SceneManager {
             case BlockConstants.BLOCK_TYPE_DROP:
                 rankingQueue.add(new StructuredBlock(new Block(block.getWorldCoordinate(),
                         BlockFactory.createBlockInfoByCode(BlockConstants.BLOCK_CODE_DROP_SHADOW), new MovementInfo()),
-                        structureMap.getOrDefault(block.getBlockInfo().getCode(), new Structure())));
+                        structureMap.getOrDefault(block.getBlockInfo().getCode(), Structure.EMPTY)));
                 break;
             case BlockConstants.BLOCK_TYPE_FARM:
                 Optional<Block> cropBlock = farmManager.generateCropByFarm(world, block);
                 cropBlock.ifPresent(cropBlock1 -> rankingQueue.add(new StructuredBlock(cropBlock1,
-                        structureMap.getOrDefault(cropBlock1.getBlockInfo().getCode(), new Structure()))));
+                        structureMap.getOrDefault(cropBlock1.getBlockInfo().getCode(), Structure.EMPTY))));
                 break;
             case BlockConstants.BLOCK_TYPE_TRAP:
                 switch (block.getBlockInfo().getCode()) {
@@ -531,7 +525,7 @@ public class SceneManagerImpl implements SceneManager {
                                     BlockFactory.createBlockInfoByCode(BlockConstants.BLOCK_CODE_MINE_FLAG),
                                     new MovementInfo());
                             rankingQueue.add(new StructuredBlock(mineBlock,
-                                    structureMap.getOrDefault(BlockConstants.BLOCK_CODE_MINE_FLAG, new Structure())));
+                                    structureMap.getOrDefault(BlockConstants.BLOCK_CODE_MINE_FLAG, Structure.EMPTY)));
                         }
                     break;
                 }
@@ -551,11 +545,11 @@ public class SceneManagerImpl implements SceneManager {
                             BlockFactory.createBlockInfoByCode(crackCode), new MovementInfo());
                     crackBlock.getWorldCoordinate().getCoordinate().setZ(
                             crackBlock.getWorldCoordinate().getCoordinate().getZ()
-                                    .add(structureMap.getOrDefault(block.getBlockInfo().getCode(), new Structure())
+                                    .add(structureMap.getOrDefault(block.getBlockInfo().getCode(), Structure.EMPTY)
                                             .getShape().getRadius().getZ())
                                     .subtract(BigDecimal.ONE));
                     rankingQueue.add(new StructuredBlock(crackBlock,
-                            structureMap.getOrDefault(crackCode, new Structure())));
+                            structureMap.getOrDefault(crackCode, Structure.EMPTY)));
                 }
                 break;
             default:
@@ -569,7 +563,7 @@ public class SceneManagerImpl implements SceneManager {
         BigDecimal planarDistance;
         BigDecimal verticalDistance;
         Map<Integer, Structure> structureMap = worldService.getStructureMap();
-        Structure structure1 = structureMap.getOrDefault(eventBlock.getBlockInfo().getCode(), new Structure());
+        Structure structure1 = structureMap.getOrDefault(eventBlock.getBlockInfo().getCode(), Structure.EMPTY);
         switch (eventBlock.getBlockInfo().getType()) {
             case BlockConstants.BLOCK_TYPE_SHOOT:
                 return preSelectedBlocks.stream()
@@ -783,9 +777,9 @@ public class SceneManagerImpl implements SceneManager {
         Block block = addOtherBlock(world, worldCoordinate, BlockConstants.BLOCK_CODE_DROP_DEFAULT);
         Region region = world.getRegionMap().get(block.getWorldCoordinate().getRegionNo());
         world.getDropMap().put(block.getBlockInfo().getId(), drop);
-        BigDecimal direction = BigDecimal.valueOf(random.nextDouble() * 360);
+        BigDecimal direction = BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 360);
         Coordinate dropSpeed = new Coordinate(BigDecimal.ZERO, BigDecimal.ZERO,
-                BigDecimal.valueOf(random.nextDouble() * BlockConstants.DROP_THROW_VERTICAL_SPEED_MAX.doubleValue()));
+                BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * BlockConstants.DROP_THROW_VERTICAL_SPEED_MAX.doubleValue()));
         WorldCoordinate destination = BlockUtil.locateCoordinateWithDirectionAndDistance(region,
                 block.getWorldCoordinate(), direction, BlockConstants.DROP_THROW_PLANAR_DISTANCE_DEFAULT);
         movementManager.settleCoordinate(world, block, destination, false);
@@ -811,7 +805,7 @@ public class SceneManagerImpl implements SceneManager {
         }
         WorldCoordinate textBlockCoordinate = BlockUtil.locateCoordinateWithDirectionAndDistance(
                 world.getRegionMap().get(worldCoordinate.getRegionNo()), worldCoordinate,
-                BigDecimal.valueOf(random.nextDouble() * 360),
+                BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 360),
                 BlockConstants.TEXT_DISPLAY_PLANAR_DISTANCE);
         textBlockCoordinate.getCoordinate().setZ(textBlockCoordinate.getCoordinate().getZ()
                 .add(BlockConstants.TEXT_DISPLAY_VERTICAL_DISTANCE));
@@ -853,7 +847,7 @@ public class SceneManagerImpl implements SceneManager {
             case BlockConstants.BLOCK_TYPE_WALL_DECORATION:
                 Map<Integer, Structure> structureMap = worldService.getStructureMap();
                 block.getWorldCoordinate().getCoordinate().setZ(block.getWorldCoordinate().getCoordinate().getZ()
-                        .subtract(structureMap.getOrDefault(block.getBlockInfo().getCode(), new Structure())
+                        .subtract(structureMap.getOrDefault(block.getBlockInfo().getCode(), Structure.EMPTY)
                                 .getShape().getRadius().getZ()));
                 break;
             default:
@@ -952,7 +946,7 @@ public class SceneManagerImpl implements SceneManager {
             case BlockConstants.BLOCK_TYPE_BED:
             case BlockConstants.BLOCK_TYPE_DRESSER:
             case BlockConstants.BLOCK_TYPE_STORAGE:
-                for (int i = 0; i < 1 + random.nextInt(3); i++) {
+                for (int i = 0; i < 1 + ThreadLocalRandom.current().nextInt(3); i++) {
                     drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m031", 1));
                 }
                 break;
@@ -964,7 +958,7 @@ public class SceneManagerImpl implements SceneManager {
                         .forEach(entry -> addDropBlock(world, block.getWorldCoordinate(), entry));
                 switch (block.getBlockInfo().getType()) {
                     case BlockConstants.BLOCK_TYPE_CONTAINER:
-                        for (int i = 0; i < 1 + random.nextInt(3); i++) {
+                        for (int i = 0; i < 1 + ThreadLocalRandom.current().nextInt(3); i++) {
                             drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m031", 1));
                         }
                         break;
@@ -977,18 +971,18 @@ public class SceneManagerImpl implements SceneManager {
                 }
                 break;
             case BlockConstants.BLOCK_TYPE_TOILET:
-                for (int i = 0; i < 3 + random.nextInt(3); i++) {
+                for (int i = 0; i < 3 + ThreadLocalRandom.current().nextInt(3); i++) {
                     drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m007", 1));
                 }
                 break;
             case BlockConstants.BLOCK_TYPE_COOKER:
             case BlockConstants.BLOCK_TYPE_BUILDING:
-                for (int i = 0; i < 1 + random.nextInt(3); i++) {
+                for (int i = 0; i < 1 + ThreadLocalRandom.current().nextInt(3); i++) {
                     drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m002", 1));
                 }
                 break;
             case BlockConstants.BLOCK_TYPE_FARM:
-                for (int i = 0; i < random.nextInt(2); i++) {
+                for (int i = 0; i < ThreadLocalRandom.current().nextInt(2); i++) {
                     drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m018", 1));
                 }
                 break;
@@ -999,45 +993,45 @@ public class SceneManagerImpl implements SceneManager {
             case BlockConstants.BLOCK_TYPE_WORKSHOP_OUTFIT:
             case BlockConstants.BLOCK_TYPE_WORKSHOP_CHEM:
             case BlockConstants.BLOCK_TYPE_WORKSHOP_RECYCLE:
-                for (int i = 0; i < 1 + random.nextInt(3); i++) {
+                for (int i = 0; i < 1 + ThreadLocalRandom.current().nextInt(3); i++) {
                     drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m001", 1));
                 }
                 break;
             case BlockConstants.BLOCK_TYPE_SPEAKER:
-                for (int i = 0; i < 1 + random.nextInt(3); i++) {
+                for (int i = 0; i < 1 + ThreadLocalRandom.current().nextInt(3); i++) {
                     drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m003", 1));
                 }
                 break;
             case BlockConstants.BLOCK_TYPE_TREE:
-                for (int i = 0; i < 1 + random.nextInt(10); i++) {
+                for (int i = 0; i < 1 + ThreadLocalRandom.current().nextInt(10); i++) {
                     drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m031", 1));
                 }
                 break;
             case BlockConstants.BLOCK_TYPE_ROCK:
-                for (int i = 0; i < 1 + random.nextInt(3); i++) {
+                for (int i = 0; i < 1 + ThreadLocalRandom.current().nextInt(3); i++) {
                     drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m002", 1));
                 }
-                int randomValue = random.nextInt(100);
+                int randomValue = ThreadLocalRandom.current().nextInt(100);
                 if (randomValue < 2) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m013", 1 + random.nextInt(2)));
+                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m013", 1 + ThreadLocalRandom.current().nextInt(2)));
                 } else if (randomValue < 5) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m025", 1 + random.nextInt(2)));
+                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m025", 1 + ThreadLocalRandom.current().nextInt(2)));
                 } else if (randomValue < 8) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m027", 1 + random.nextInt(2)));
+                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m027", 1 + ThreadLocalRandom.current().nextInt(2)));
                 } else if (randomValue < 12) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m011", 1 + random.nextInt(2)));
+                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m011", 1 + ThreadLocalRandom.current().nextInt(2)));
                 } else if (randomValue < 16) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m028", 1 + random.nextInt(2)));
+                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m028", 1 + ThreadLocalRandom.current().nextInt(2)));
                 } else if (randomValue < 20) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m015", 1 + random.nextInt(2)));
+                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m015", 1 + ThreadLocalRandom.current().nextInt(2)));
                 } else if (randomValue < 25) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m021", 1 + random.nextInt(2)));
+                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m021", 1 + ThreadLocalRandom.current().nextInt(2)));
                 } else if (randomValue < 27) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m006", 1 + random.nextInt(2)));
+                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m006", 1 + ThreadLocalRandom.current().nextInt(2)));
                 } else if (randomValue < 35) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m023", 1 + random.nextInt(2)));
+                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m023", 1 + ThreadLocalRandom.current().nextInt(2)));
                 } else if (randomValue < 45) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m001", 1 + random.nextInt(2)));
+                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m001", 1 + ThreadLocalRandom.current().nextInt(2)));
                 }
                 break;
             default:
@@ -1133,7 +1127,7 @@ public class SceneManagerImpl implements SceneManager {
             block.getWorldCoordinate().getCoordinate()
                     .setZ(BigDecimal.valueOf(gravitatedStack.getMaxAltitude().intValue()));
             Map<Integer, Structure> structureMap = worldService.getStructureMap();
-            BigDecimal height = structureMap.getOrDefault(block.getBlockInfo().getCode(), new Structure())
+            BigDecimal height = structureMap.getOrDefault(block.getBlockInfo().getCode(), Structure.EMPTY)
                     .getShape().getRadius().getZ();
             gravitatedStack.setMaxAltitude(block.getWorldCoordinate().getCoordinate().getZ().add(height));
         }
@@ -1145,7 +1139,7 @@ public class SceneManagerImpl implements SceneManager {
         Stack<Block> tempStack = new Stack<>();
         Block topBlock = null;
         Map<Integer, Structure> structureMap = worldService.getStructureMap();
-        BigDecimal height = structureMap.getOrDefault(block.getBlockInfo().getCode(), new Structure())
+        BigDecimal height = structureMap.getOrDefault(block.getBlockInfo().getCode(), Structure.EMPTY)
                 .getShape().getRadius().getZ();
         while (!gravitatedStack.getStack().empty()) {
             topBlock = gravitatedStack.getStack().pop();
@@ -1188,7 +1182,7 @@ public class SceneManagerImpl implements SceneManager {
         }
         return gravitatedStack.getStack().stream()
                 .filter(block -> {
-                    Structure structure = structureMap.getOrDefault(block.getBlockInfo().getCode(), new Structure());
+                    Structure structure = structureMap.getOrDefault(block.getBlockInfo().getCode(), Structure.EMPTY);
                     return block.getWorldCoordinate().getCoordinate().getZ()
                             .compareTo(worldCoordinate.getCoordinate().getZ()) <= 0
                             && block.getWorldCoordinate().getCoordinate().getZ()

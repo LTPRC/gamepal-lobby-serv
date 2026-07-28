@@ -30,15 +30,12 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.util.Map;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.UUID;
 
 
 @Component
 public class CommandManagerImpl implements CommandManager {
-
-    private static final Random random = new Random();
-
     @Autowired
     private PlayerService playerService;
 
@@ -208,8 +205,8 @@ public class CommandManagerImpl implements CommandManager {
                 for (int i = 0; i < 10; i++) {
                     WorldCoordinate timedBombWc = BlockUtil.locateCoordinateWithDirectionAndDistance(region,
                             player.getWorldCoordinate(),
-                            BigDecimal.valueOf(random.nextDouble() * 360),
-                            BigDecimal.valueOf(random.nextDouble() * 10));
+                            BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 360),
+                            BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 10));
                     eventManager.addEvent(world, BlockConstants.BLOCK_CODE_TIMED_BOMB, userCode, timedBombWc);
 
                 }

@@ -13,6 +13,8 @@ public class ContentUtil {
 
     private ContentUtil() {}
 
+    private static final Pattern INTEGER_PATTERN = Pattern.compile("^-?\\d+$");
+
     public static JSONObject generateRst() {
         JSONObject rst = new JSONObject();
         rst.put("code", ErrorUtil.CODE_SUCCESS);
@@ -50,7 +52,6 @@ public class ContentUtil {
     }
 
     public static boolean isInteger(String str) {
-        Pattern pattern = Pattern.compile("^-?\\d+$");
-        return pattern.matcher(str).matches();
+        return INTEGER_PATTERN.matcher(str).matches();
     }
 }

@@ -11,14 +11,12 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 public class CreatureFactory {
 
     private CreatureFactory() {}
-
-    private static final Random random = new Random();
 
     public static PlayerInfo createCreatureInstance(final int playerType, final int creatureType) {
         PlayerInfo playerInfo = new PlayerInfo();
@@ -56,7 +54,7 @@ public class CreatureFactory {
     public static void randomlyPersonalizePlayerInfo(PlayerInfo playerInfo, int gender) {
         String origin = PlayerInfoUtil.generateOrigin();
         String[] names = PlayerInfoUtil.generateNames(origin, gender);
-        playerInfo.setAvatar(String.valueOf(random.nextInt(CreatureConstants.AVATARS_LENGTH)));
+        playerInfo.setAvatar(String.valueOf(ThreadLocalRandom.current().nextInt(CreatureConstants.AVATARS_LENGTH)));
         playerInfo.setGender(gender);
         playerInfo.setFirstName(names[0]);
         playerInfo.setLastName(names[1]);
@@ -67,15 +65,15 @@ public class CreatureFactory {
         playerInfo.setAccessories(PlayerInfoUtil.generateAccessoriesByGender(gender));
         playerInfo.setHairstyle(PlayerInfoUtil.generateHairStyleByGender(gender));
         playerInfo.setHairColor(PlayerInfoUtil.generateHairColorByOrigin(origin));
-        playerInfo.setEyes(random.nextInt(CreatureConstants.EYES_LENGTH));
-        playerInfo.setNose(random.nextInt(CreatureConstants.NOSE_LENGTH));
-        playerInfo.setMouth(random.nextInt(CreatureConstants.MOUTH_LENGTH));
-        playerInfo.setTongue(random.nextInt(CreatureConstants.TONGUE_LENGTH));
-        playerInfo.setEyebrows(random.nextInt(CreatureConstants.EYEBROWS_LENGTH));
+        playerInfo.setEyes(ThreadLocalRandom.current().nextInt(CreatureConstants.EYES_LENGTH));
+        playerInfo.setNose(ThreadLocalRandom.current().nextInt(CreatureConstants.NOSE_LENGTH));
+        playerInfo.setMouth(ThreadLocalRandom.current().nextInt(CreatureConstants.MOUTH_LENGTH));
+        playerInfo.setTongue(ThreadLocalRandom.current().nextInt(CreatureConstants.TONGUE_LENGTH));
+        playerInfo.setEyebrows(ThreadLocalRandom.current().nextInt(CreatureConstants.EYEBROWS_LENGTH));
         playerInfo.setMoustache(PlayerInfoUtil.generateMoustacheByGender(gender));
         playerInfo.setBeard(PlayerInfoUtil.generateBeardByGender(gender));
         playerInfo.setFaceCoefs(Arrays.stream(new int[CreatureConstants.FACE_COEFS_LENGTH])
-                .map(faceCoef -> random.nextInt(100)).toArray());
+                .map(faceCoef -> ThreadLocalRandom.current().nextInt(100)).toArray());
     }
 
     public static void randomlyPersonalizeAnimalInfo(PlayerInfo animalInfo, int gender) {
@@ -84,7 +82,7 @@ public class CreatureFactory {
     }
 
     private static int generateAnimalSkinColor() {
-        return random.nextInt(14) + 1;
+        return ThreadLocalRandom.current().nextInt(14) + 1;
     }
 
     public static void copyPersonalizedPlayerInfo(PlayerInfo fromPlayerInfo, PlayerInfo toPlayerInfo) {

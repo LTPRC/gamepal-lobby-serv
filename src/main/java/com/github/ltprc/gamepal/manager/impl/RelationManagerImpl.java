@@ -17,15 +17,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 public class RelationManagerImpl implements RelationManager {
 
     private static final Log logger = LogFactory.getLog(RelationManagerImpl.class);
-    private static final Random random = new Random();
-
     @Autowired
     private UserService userService;
 
@@ -135,7 +133,7 @@ public class RelationManagerImpl implements RelationManager {
                 nextUserCodeBossId = playerInfoMap.get(nextUserCodeBossId).getBossId();
             }
             // Check relation
-            if (random.nextInt(CreatureConstants.RELATION_MAX) > getRelationMap(world, userCode).getOrDefault(userCode2, 0)) {
+            if (ThreadLocalRandom.current().nextInt(CreatureConstants.RELATION_MAX) > getRelationMap(world, userCode).getOrDefault(userCode2, 0)) {
                 return 3; // relation rejected
             }
             // Submit to target

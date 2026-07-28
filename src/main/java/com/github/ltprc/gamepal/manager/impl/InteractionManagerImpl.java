@@ -31,14 +31,12 @@ import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 public class InteractionManagerImpl implements InteractionManager {
 
     private static final Log logger = LogFactory.getLog(InteractionManagerImpl.class);
-    private static final Random random = new Random();
-
     @Autowired
     private PlayerService playerService;
 

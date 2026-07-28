@@ -10,11 +10,9 @@ import com.github.ltprc.gamepal.model.map.region.Region;
 
 import java.math.BigDecimal;
 import java.util.Map;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 public class RegionFactory {
-
-    private static final Random random = new Random();
 
     private RegionFactory() {}
 
@@ -99,9 +97,9 @@ public class RegionFactory {
                 break;
             case RegionConstants.REGION_TYPE_CHANNEL:
                 // Step 1: Generate a random angle for the line passing through the origin
-                double theta = Math.random() * 2 * Math.PI; // Random angle in radians
+                double theta = ThreadLocalRandom.current().nextDouble() * 2 * Math.PI; // Random angle in radians
                 // Step 2: Generate a random width between 1 and radius/2
-                double width = random.nextDouble() * radius / 2 + 1;
+                double width = ThreadLocalRandom.current().nextDouble() * radius / 2 + 1;
                 // Step 3: Calculate the distance from the point to the line
                 double distance = Math.abs(coordinate.getX() * Math.cos(theta) + coordinate.getY() * Math.sin(theta));
                 // Step 4: Check if the point is within the width of the line
@@ -113,20 +111,20 @@ public class RegionFactory {
                 }
                 break;
             case RegionConstants.REGION_TYPE_ISLANDS:
-                int numOfIslands = random.nextInt(10);
+                int numOfIslands = ThreadLocalRandom.current().nextInt(10);
                 // 如果不在任何岛上，返回 [-1, -0.25] 区间内的随机值
                 double range = 1.0 - 0.25; // 0.75
-                rst = - (0.25 + random.nextDouble() * range);
+                rst = - (0.25 + ThreadLocalRandom.current().nextDouble() * range);
                 // 地图边界
                 int min = -radius;
                 // 遍历每个岛屿
                 for (int i = 0; i < numOfIslands; i++) {
                     // 随机生成岛屿中心坐标，在 [-radius, radius] 范围内
-                    int centerX = random.nextInt(radius - min + 1) + min;
-                    int centerY = random.nextInt(radius - min + 1) + min;
+                    int centerX = ThreadLocalRandom.current().nextInt(radius - min + 1) + min;
+                    int centerY = ThreadLocalRandom.current().nextInt(radius - min + 1) + min;
                     // 随机生成岛屿半径：1 到 radius / numOfIslands / 5
                     int maxIslandRadius = Math.max(1, radius / numOfIslands / 5); // 确保最小为1
-                    int islandRadius = random.nextInt(maxIslandRadius) + 1;
+                    int islandRadius = ThreadLocalRandom.current().nextInt(maxIslandRadius) + 1;
                     // 计算点到岛屿中心的距离（平方）避免开方提高性能
                     int dx = coordinate.getX() - centerX;
                     int dy = coordinate.getY() - centerY;
@@ -179,7 +177,7 @@ public class RegionFactory {
             default:
                 return BlockConstants.BLOCK_CODE_BLACK;
         }
-        double d = random.nextDouble();
+        double d = ThreadLocalRandom.current().nextDouble();
         int blockCode;
         if (altitudeMap.get(sceneCoordinate).compareTo(BigDecimal.valueOf(0.65D)) >= 0) {
             blockCode = BlockConstants.BLOCK_CODE_SNOW;

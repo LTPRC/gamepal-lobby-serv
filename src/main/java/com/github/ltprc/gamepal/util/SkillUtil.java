@@ -14,13 +14,10 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 public class SkillUtil {
-
-    private static final Random random = new Random();
-
     private SkillUtil() {}
 
     public static void updateHumanSkills(PlayerInfo playerInfo) {
@@ -150,60 +147,60 @@ public class SkillUtil {
                 }
                 break;
             case BlockConstants.BLOCK_CODE_MELEE_HIT:
-                hp = -10 - random.nextInt(10);
+                hp = -10 - ThreadLocalRandom.current().nextInt(10);
                 break;
             case BlockConstants.BLOCK_CODE_MELEE_KICK:
-                hp = -10 - random.nextInt(20);
+                hp = -10 - ThreadLocalRandom.current().nextInt(20);
                 break;
             case BlockConstants.BLOCK_CODE_MELEE_SCRATCH:
-                hp = -20 - random.nextInt(60);
+                hp = -20 - ThreadLocalRandom.current().nextInt(60);
                 break;
             case BlockConstants.BLOCK_CODE_MELEE_SMASH:
-                hp = -50 - random.nextInt(100);
+                hp = -50 - ThreadLocalRandom.current().nextInt(100);
                 break;
             case BlockConstants.BLOCK_CODE_MELEE_CLEAVE:
-                hp = -75 - random.nextInt(50);
+                hp = -75 - ThreadLocalRandom.current().nextInt(50);
                 if (targetType == BlockConstants.BLOCK_TYPE_TREE) {
                     hp *= 2;
                 }
                 break;
             case BlockConstants.BLOCK_CODE_MELEE_CHOP:
-                hp = -75 - random.nextInt(50);
+                hp = -75 - ThreadLocalRandom.current().nextInt(50);
                 if (targetType == BlockConstants.BLOCK_TYPE_TREE) {
                     hp *= 10;
                 }
                 break;
             case BlockConstants.BLOCK_CODE_MELEE_PICK:
-                hp = -75 - random.nextInt(50);
+                hp = -75 - ThreadLocalRandom.current().nextInt(50);
                 if (targetType == BlockConstants.BLOCK_TYPE_ROCK) {
                     hp *= 10;
                 }
                 break;
             case BlockConstants.BLOCK_CODE_MELEE_STAB:
-                hp = -100 - random.nextInt(100);
+                hp = -100 - ThreadLocalRandom.current().nextInt(100);
                 break;
             case BlockConstants.BLOCK_CODE_SHOOT_HIT:
             case BlockConstants.BLOCK_CODE_SHOOT_THROW_JUNK:
-                hp = -110 - random.nextInt(20);
+                hp = -110 - ThreadLocalRandom.current().nextInt(20);
                 break;
             case BlockConstants.BLOCK_CODE_SHOOT_ARROW:
-                hp = -250 - random.nextInt(200);
+                hp = -250 - ThreadLocalRandom.current().nextInt(200);
                 break;
             case BlockConstants.BLOCK_CODE_SHOOT_SLUG:
             case BlockConstants.BLOCK_CODE_SHOOT_MAGNUM:
-                hp = -250 - random.nextInt(100);
+                hp = -250 - ThreadLocalRandom.current().nextInt(100);
                 break;
             case BlockConstants.BLOCK_CODE_EXPLODE:
-                hp = -600 - random.nextInt(400);
+                hp = -600 - ThreadLocalRandom.current().nextInt(400);
                 break;
             case BlockConstants.BLOCK_CODE_FIRE:
-                hp = -2 - random.nextInt(3);
+                hp = -2 - ThreadLocalRandom.current().nextInt(3);
                 break;
             case BlockConstants.BLOCK_CODE_CACTUS_1:
             case BlockConstants.BLOCK_CODE_CACTUS_2:
             case BlockConstants.BLOCK_CODE_CACTUS_3:
             case BlockConstants.BLOCK_CODE_WIRE_NETTING:
-                hp = -5 - random.nextInt(5);
+                hp = -5 - ThreadLocalRandom.current().nextInt(5);
                 break;
             default:
                 break;

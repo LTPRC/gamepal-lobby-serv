@@ -14,6 +14,7 @@ import com.github.ltprc.gamepal.dto.SendMessageRequest;
 import com.github.ltprc.gamepal.manager.CommandManager;
 import com.github.ltprc.gamepal.manager.SceneManager;
 import com.github.ltprc.gamepal.model.external.QwenResponse;
+import com.github.ltprc.gamepal.model.creature.PlayerInfo;
 import com.github.ltprc.gamepal.model.map.block.Block;
 import com.github.ltprc.gamepal.model.map.coordinate.WorldCoordinate;
 import com.github.ltprc.gamepal.model.map.region.Region;
@@ -37,8 +38,6 @@ import com.github.ltprc.gamepal.util.ErrorUtil;
 public class MessageServiceImpl implements MessageService {
 
     private static final Log logger = LogFactory.getLog(MessageServiceImpl.class);
-    private static final Random random = new Random();
-
     @Autowired
     private UserService userService;
 
@@ -139,7 +138,12 @@ public class MessageServiceImpl implements MessageService {
             logger.error(ErrorUtil.ERROR_1019 + "userCode: " + userCode);
             return;
         }
-        if (GamePalConstants.PLAYER_TYPE_HUMAN == world.getPlayerInfoMap().get(userCode).getPlayerType()) {
+        PlayerInfo senderPlayerInfo = world.getPlayerInfoMap().get(userCode);
+        if (null == senderPlayerInfo) {
+            logger.error(ErrorUtil.ERROR_1007 + "userCode: " + userCode);
+            return;
+        }
+        if (GamePalConstants.PLAYER_TYPE_HUMAN == senderPlayerInfo.getPlayerType()) {
             Map<String, Queue<Message>> messageMap = world.getMessageMap();
             messageMap.putIfAbsent(userCode, new LinkedBlockingDeque<>());
             Map<String, Block> creatureMap = world.getCreatureMap();
@@ -167,8 +171,8 @@ public class MessageServiceImpl implements MessageService {
                                     msg1.getContent());
                         }
                     });
-        } else if (GamePalConstants.PLAYER_TYPE_NPC == world.getPlayerInfoMap().get(userCode).getPlayerType()
-                && CreatureConstants.CREATURE_TYPE_HUMAN == world.getPlayerInfoMap().get(userCode).getCreatureType()
+        } else if (GamePalConstants.PLAYER_TYPE_NPC == senderPlayerInfo.getPlayerType()
+                && CreatureConstants.CREATURE_TYPE_HUMAN == senderPlayerInfo.getCreatureType()
                 && !StringUtils.equals(userCode, msg.getFromUserCode())) {
             npcReactMessage(userCode, msg);
         }

@@ -70,7 +70,11 @@ public class GameServiceImpl implements GameService {
             logger.error(ErrorUtil.ERROR_1103);
             return false;
         }
-        int playerStatus = game.getPlayerMap().get(userCode);
+        Integer playerStatus = game.getPlayerMap().get(userCode);
+        if (null == playerStatus) {
+            logger.error(ErrorUtil.ERROR_1104);
+            return false;
+        }
         if (playerStatus == GameConstants.GAME_PLAYER_STATUS_STANDBY) {
             game.getPlayerMap().remove(userCode, GameConstants.GAME_PLAYER_STATUS_PREPARED);
         } else if (playerStatus == GameConstants.GAME_PLAYER_STATUS_PREPARED) {

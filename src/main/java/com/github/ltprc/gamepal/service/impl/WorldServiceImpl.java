@@ -42,7 +42,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.util.AbstractMap;
 import java.util.Map;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentSkipListMap;
 
@@ -119,11 +119,10 @@ public class WorldServiceImpl implements WorldService {
     }
 
     private void initiateWorld(GameWorld world) {
-        Random random = new Random();
         world.setName("默认世界");
-        world.setWorldTime(random.nextInt(GamePalConstants.MAX_WORLD_TIME));
-        world.setWindDirection(BigDecimal.valueOf(random.nextDouble() * 360));
-        world.setWindSpeed(BigDecimal.valueOf(random.nextDouble()).multiply(GamePalConstants.MAX_WIND_SPEED));
+        world.setWorldTime(ThreadLocalRandom.current().nextInt(GamePalConstants.MAX_WORLD_TIME));
+        world.setWindDirection(BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 360));
+        world.setWindSpeed(BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble()).multiply(GamePalConstants.MAX_WIND_SPEED));
 
         world.setRegionMap(new ConcurrentHashMap<>());
         world.setGameMap(new ConcurrentHashMap<>());
@@ -326,7 +325,7 @@ public class WorldServiceImpl implements WorldService {
             Region region = RegionFactory.generateRegion(regionNo, RegionConstants.REGION_TYPE_ISLAND,
                     "Auto Region " + regionNo, RegionConstants.SCENE_WIDTH_DEFAULT,
                     RegionConstants.SCENE_HEIGHT_DEFAULT, RegionConstants.REGION_RADIUS_DEFAULT,
-                    BlockConstants.Z_DEFAULT);
+                    RegionConstants.SCENE_ALTITUDE_DEFAULT);
             world.getRegionMap().put(regionNo, region);
         }
     }

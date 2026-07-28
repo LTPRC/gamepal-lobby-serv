@@ -9,14 +9,11 @@ import com.github.ltprc.gamepal.model.map.block.Block;
 import org.apache.commons.lang3.StringUtils;
 
 import java.math.BigDecimal;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 public class PlayerInfoUtil {
 
     private PlayerInfoUtil() {}
-
-    private static final Random random = new Random();
-
     public static void updatePerceptionInfo(PerceptionInfo perceptionInfo, int worldTime) {
         BigDecimal visionRadius = CreatureConstants.DEFAULT_NIGHT_VISION_RADIUS;
         if (worldTime >= GamePalConstants.WORLD_TIME_SUNRISE_BEGIN
@@ -175,7 +172,7 @@ public class PlayerInfoUtil {
     }
 
     public static String generateOrigin() {
-        double r = Math.random();
+        double r = ThreadLocalRandom.current().nextDouble();
         String origin;
         if (r < 0.9D) {
             origin = CreatureConstants.ORIGIN_CHINESE;
@@ -189,7 +186,7 @@ public class PlayerInfoUtil {
 
     public static int generateGender() {
         int gender;
-        double r = Math.random();
+        double r = ThreadLocalRandom.current().nextDouble();
         if (r < 0.5D) {
             gender = CreatureConstants.GENDER_MALE;
         } else {
@@ -201,7 +198,7 @@ public class PlayerInfoUtil {
     public static String[] generateChineseNames(int gender) {
         String lastName = generateChineseLastname();
         String firstName = generateChineseFirstname(gender);
-        double r = Math.random();
+        double r = ThreadLocalRandom.current().nextDouble();
         if (r < 0.01D) {
             return new String[] { firstName + firstName, lastName, lastName + firstName + firstName };
         } else if (r < 0.5D) {
@@ -213,7 +210,7 @@ public class PlayerInfoUtil {
     }
 
     public static String generateChineseLastname() {
-        int num = random.nextInt(10000);
+        int num = ThreadLocalRandom.current().nextInt(10000);
         for (int i = 0; i < chineseLastnames.length; i++) {
             if (num < chineseLastnameWeights[i]) {
                 return chineseLastnames[i];
@@ -221,11 +218,11 @@ public class PlayerInfoUtil {
                 num -= chineseLastnameWeights[i];
             }
         }
-        return chineseLastnames[random.nextInt(100)];
+        return chineseLastnames[ThreadLocalRandom.current().nextInt(100)];
     }
 
     public static String generateChineseFirstname(int gender) {
-        int num = random.nextInt(100);
+        int num = ThreadLocalRandom.current().nextInt(100);
         if (gender == CreatureConstants.GENDER_FEMALE) {
             return chineseFemaleFirstnames[num];
         } else {
@@ -240,12 +237,12 @@ public class PlayerInfoUtil {
     }
 
     public static String generateJapaneseLastname() {
-        int num = random.nextInt(100);
+        int num = ThreadLocalRandom.current().nextInt(100);
         return japaneseLastnames[num];
     }
 
     public static String generateJapaneseFirstname(int gender) {
-        int num = random.nextInt(100);
+        int num = ThreadLocalRandom.current().nextInt(100);
         if (gender == CreatureConstants.GENDER_FEMALE) {
             return japaneseFemaleFirstnames[num];
         } else {
@@ -260,12 +257,12 @@ public class PlayerInfoUtil {
     }
 
     public static String generateInternationalLastname() {
-        int num = random.nextInt(100);
+        int num = ThreadLocalRandom.current().nextInt(100);
         return internationalLastnames[num];
     }
 
     public static String generateInternationalFirstname(int gender) {
-        int num = random.nextInt(100);
+        int num = ThreadLocalRandom.current().nextInt(100);
         if (gender == CreatureConstants.GENDER_FEMALE) {
             return internationalFemaleFirstnames[num];
         } else {
@@ -274,9 +271,9 @@ public class PlayerInfoUtil {
     }
 
     public static String generateNameColor() {
-        int r = random.nextInt(200);
-        int g = random.nextInt(200);
-        int b = random.nextInt(200);
+        int r = ThreadLocalRandom.current().nextInt(200);
+        int g = ThreadLocalRandom.current().nextInt(200);
+        int b = ThreadLocalRandom.current().nextInt(200);
         // Convert each integer to a two-digit hexadecimal string.
         return String.format("#%02x%02x%02x", r, g, b);
     }
@@ -286,7 +283,7 @@ public class PlayerInfoUtil {
         int rst;
         switch (origin) {
             case CreatureConstants.ORIGIN_CHINESE:
-                r = random.nextGaussian() * 4;
+                r = ThreadLocalRandom.current().nextGaussian() * 4;
                 if (r > 0) {
                     r *= 3;
                 }
@@ -294,7 +291,7 @@ public class PlayerInfoUtil {
                 rst = Math.toIntExact(Math.round(r));
                 break;
             case CreatureConstants.ORIGIN_JAPANESE:
-                r = random.nextGaussian() * 8;
+                r = ThreadLocalRandom.current().nextGaussian() * 8;
                 if (r > 0) {
                     r *= 3;
                 }
@@ -303,7 +300,7 @@ public class PlayerInfoUtil {
                 break;
             case CreatureConstants.ORIGIN_INTERNATIONAL:
             default:
-                rst = random.nextInt(101);
+                rst = ThreadLocalRandom.current().nextInt(101);
                 break;
         }
         return rst;
@@ -313,7 +310,7 @@ public class PlayerInfoUtil {
         int rst;
         switch (gender) {
             case CreatureConstants.GENDER_FEMALE:
-                rst = random.nextInt(CreatureConstants.BREAST_TYPE_FEMALE_LENGTH);
+                rst = ThreadLocalRandom.current().nextInt(CreatureConstants.BREAST_TYPE_FEMALE_LENGTH);
                 break;
             case CreatureConstants.GENDER_MALE:
             default:
@@ -327,7 +324,7 @@ public class PlayerInfoUtil {
         int rst;
         switch (gender) {
             case CreatureConstants.GENDER_FEMALE:
-                rst = random.nextInt(CreatureConstants.ACCESSORY_TYPE_FEMALE_LENGTH);
+                rst = ThreadLocalRandom.current().nextInt(CreatureConstants.ACCESSORY_TYPE_FEMALE_LENGTH);
                 break;
             case CreatureConstants.GENDER_MALE:
             default:
@@ -341,13 +338,13 @@ public class PlayerInfoUtil {
         int rst;
         switch (gender) {
             case CreatureConstants.GENDER_MALE:
-                rst = random.nextInt(11) - 1;
+                rst = ThreadLocalRandom.current().nextInt(11) - 1;
                 break;
             case CreatureConstants.GENDER_FEMALE:
-                rst = random.nextInt(10) + 10;
+                rst = ThreadLocalRandom.current().nextInt(10) + 10;
                 break;
             default:
-                rst = random.nextInt(21) - 1;
+                rst = ThreadLocalRandom.current().nextInt(21) - 1;
                 break;
         }
         return rst;
@@ -358,30 +355,30 @@ public class PlayerInfoUtil {
         String rst;
         switch (origin) {
             case CreatureConstants.ORIGIN_CHINESE:
-                r = random.nextDouble();
+                r = ThreadLocalRandom.current().nextDouble();
                 if (r < 0.1D) {
-                    int grayScale = random.nextInt(256);
+                    int grayScale = ThreadLocalRandom.current().nextInt(256);
                     rst = String.format("#%02x%02x%02x", grayScale, grayScale, grayScale);
                 } else if (r < 0.95D) {
                     rst = String.format("#%02x%02x%02x", 0, 0, 0);
                 } else {
-                    rst = String.format("#%02x%02x%02x", random.nextInt(256), random.nextInt(256), random.nextInt(256));
+                    rst = String.format("#%02x%02x%02x", ThreadLocalRandom.current().nextInt(256), ThreadLocalRandom.current().nextInt(256), ThreadLocalRandom.current().nextInt(256));
                 }
                 break;
             case CreatureConstants.ORIGIN_JAPANESE:
-                r = random.nextDouble();
+                r = ThreadLocalRandom.current().nextDouble();
                 if (r < 0.15D) {
-                    int grayScale = random.nextInt(256);
+                    int grayScale = ThreadLocalRandom.current().nextInt(256);
                     rst = String.format("#%02x%02x%02x", grayScale, grayScale, grayScale);
                 } else if (r < 0.9D) {
                     rst = String.format("#%02x%02x%02x", 0, 0, 0);
                 } else {
-                    rst = String.format("#%02x%02x%02x", random.nextInt(256), random.nextInt(256), random.nextInt(256));
+                    rst = String.format("#%02x%02x%02x", ThreadLocalRandom.current().nextInt(256), ThreadLocalRandom.current().nextInt(256), ThreadLocalRandom.current().nextInt(256));
                 }
                 break;
             case CreatureConstants.ORIGIN_INTERNATIONAL:
             default:
-                rst = String.format("#%02x%02x%02x", random.nextInt(256), random.nextInt(256), random.nextInt(256));
+                rst = String.format("#%02x%02x%02x", ThreadLocalRandom.current().nextInt(256), ThreadLocalRandom.current().nextInt(256), ThreadLocalRandom.current().nextInt(256));
                 break;
         }
         return rst;
@@ -392,7 +389,7 @@ public class PlayerInfoUtil {
         double r;
         switch (gender) {
             case CreatureConstants.GENDER_MALE:
-                r = random.nextGaussian() * 5;
+                r = ThreadLocalRandom.current().nextGaussian() * 5;
                 rst = Math.min(CreatureConstants.MOUSTACHE_LENGTH - 1, (int) Math.floor(r));
                 break;
             case CreatureConstants.GENDER_FEMALE:
@@ -408,7 +405,7 @@ public class PlayerInfoUtil {
         double r;
         switch (gender) {
             case CreatureConstants.GENDER_MALE:
-                r = random.nextGaussian() * 3;
+                r = ThreadLocalRandom.current().nextGaussian() * 3;
                 rst = Math.min(CreatureConstants.BEARD_LENGTH - 1, (int) Math.floor(r));
                 break;
             case CreatureConstants.GENDER_FEMALE:

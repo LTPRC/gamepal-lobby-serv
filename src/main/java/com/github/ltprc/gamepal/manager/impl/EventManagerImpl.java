@@ -29,7 +29,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
 
@@ -37,8 +37,6 @@ import java.util.stream.Collectors;
 public class EventManagerImpl implements EventManager {
 
     private static final Log logger = LogFactory.getLog(EventManagerImpl.class);
-    private static final Random random = new Random();
-
     @Autowired
     private PlayerService playerService;
 
@@ -116,7 +114,7 @@ public class EventManagerImpl implements EventManager {
                             fromCreature.getWorldCoordinate(),
                             BlockUtil.changeAngle(fromCreature.getMovementInfo().getFaceDirection(), BigDecimal.valueOf(
                                     SkillConstants.SKILL_ANGLE_SHOOT_MAX.doubleValue() * 2
-                                            * (random.nextDouble() - 0.5D))), SkillConstants.SKILL_RANGE_SPARK_SHORT);
+                                            * (ThreadLocalRandom.current().nextDouble() - 0.5D))), SkillConstants.SKILL_RANGE_SPARK_SHORT);
                     addEvent(world, BlockConstants.BLOCK_CODE_SPARK_SHORT, fromCreature.getBlockInfo().getId(), sparkWc);
                 }
                 break;
@@ -376,9 +374,9 @@ public class EventManagerImpl implements EventManager {
                 addEvent(world, BlockConstants.BLOCK_CODE_BLEED, block.getBlockInfo().getId(),
                         BlockUtil.locateCoordinateWithDirectionAndDistance(
                                 region, block.getWorldCoordinate(),
-                                BigDecimal.valueOf(random.nextDouble() * 360),
+                                BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 360),
                                 BlockConstants.BLEED_RADIUS_MAX.multiply(
-                                        BigDecimal.valueOf(random.nextDouble()))));
+                                        BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble()))));
             } else if (newHp > oldHp) {
                 if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_DEAD] != 0
                         || playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] != 0) {

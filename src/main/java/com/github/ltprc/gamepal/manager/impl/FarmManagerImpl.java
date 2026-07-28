@@ -18,7 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 public class FarmManagerImpl implements FarmManager {
@@ -69,8 +69,7 @@ public class FarmManagerImpl implements FarmManager {
         playerService.generateNotificationMessage(userCode, "种植成功。");
         itemManager.getItem(world, userCode, cropCode, -1, true);
         farmInfo.setCropStatus(BlockConstants.CROP_STATUS_PLANTED);
-        Random random = new Random();
-        farmInfo.setCropAmount(random.nextInt(3) + 3);
+        farmInfo.setCropAmount(ThreadLocalRandom.current().nextInt(3) + 3);
         farmInfo.setCropCode(ItemConstants.ITEM_PLANT_MAP.get(cropCode));
     }
 

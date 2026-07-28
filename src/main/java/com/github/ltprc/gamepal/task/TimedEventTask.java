@@ -26,6 +26,7 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 public class TimedEventTask {
@@ -96,7 +97,7 @@ public class TimedEventTask {
                         if (playerService.validateActiveness(world, id)
                                 && playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] == 0) {
                             MovementInfo movementInfo = player.getMovementInfo();
-                            double randomNumber = Math.random();;
+                            double randomNumber;
 
                             // Change hp
                             int changedHp = 0;
@@ -129,7 +130,7 @@ public class TimedEventTask {
 
                             // Change hunger
                             if (playerInfo.getPlayerType() == GamePalConstants.PLAYER_TYPE_HUMAN) {
-                                randomNumber = Math.random();
+                                randomNumber = ThreadLocalRandom.current().nextDouble();
                                 if (Math.abs(movementInfo.getSpeed().getX().doubleValue()) > 0
                                         || Math.abs(movementInfo.getSpeed().getY().doubleValue()) > 0
                                         || Math.abs(movementInfo.getSpeed().getZ().doubleValue()) > 0) {
@@ -142,7 +143,7 @@ public class TimedEventTask {
 
                             // Change thirst
                             if (playerInfo.getPlayerType() == GamePalConstants.PLAYER_TYPE_HUMAN) {
-                                randomNumber = Math.random();
+                                randomNumber = ThreadLocalRandom.current().nextDouble();
                                 if (Math.abs(movementInfo.getSpeed().getX().doubleValue()) > 0
                                         || Math.abs(movementInfo.getSpeed().getY().doubleValue()) > 0
                                         || Math.abs(movementInfo.getSpeed().getZ().doubleValue()) > 0) {
@@ -189,20 +190,20 @@ public class TimedEventTask {
                             Map<Integer, Region> regionMap = world.getRegionMap();
                             Region region = regionMap.get(player.getWorldCoordinate().getRegionNo());
                             if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_DIVING] != 0) {
-                                if (Math.random() < 0.01D) {
+                                if (ThreadLocalRandom.current().nextDouble() < 0.01D) {
                                     eventManager.addEvent(world, BlockConstants.BLOCK_CODE_BUBBLE, id,
                                             BlockUtil.locateCoordinateWithDirectionAndDistance(region,
-                                                    player.getWorldCoordinate(), BigDecimal.valueOf(Math.random() * 360),
-                                                    BigDecimal.valueOf(Math.random()
+                                                    player.getWorldCoordinate(), BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 360),
+                                                    BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble()
                                                             * BlockConstants.BUBBLE_THROW_RADIUS.doubleValue())));
                                 }
                             }
                             if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_DROWNING] != 0) {
-                                if (Math.random() < 0.5D) {
+                                if (ThreadLocalRandom.current().nextDouble() < 0.5D) {
                                     eventManager.addEvent(world, BlockConstants.BLOCK_CODE_BUBBLE, id,
                                             BlockUtil.locateCoordinateWithDirectionAndDistance(region,
-                                                    player.getWorldCoordinate(), BigDecimal.valueOf(Math.random() * 360),
-                                                    BigDecimal.valueOf(Math.random()
+                                                    player.getWorldCoordinate(), BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 360),
+                                                    BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble()
                                                             * BlockConstants.BUBBLE_THROW_RADIUS.doubleValue())));
                                 }
                             }

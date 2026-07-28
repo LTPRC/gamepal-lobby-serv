@@ -10,6 +10,9 @@ import java.math.BigDecimal;
 @Data
 @NoArgsConstructor
 public class Structure {
+    /** Shared empty instance for use as default in getOrDefault() to avoid allocations */
+    public static final Structure EMPTY = new Structure();
+
     private Integer material = BlockConstants.STRUCTURE_MATERIAL_ALL;
     private Integer layer = BlockConstants.STRUCTURE_LAYER_MIDDLE;
     private Shape shape = new Shape();

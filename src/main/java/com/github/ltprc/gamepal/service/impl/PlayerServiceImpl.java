@@ -62,7 +62,7 @@ import java.util.AbstractMap;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -70,8 +70,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public class PlayerServiceImpl implements PlayerService {
 
     private static final Log logger = LogFactory.getLog(PlayerServiceImpl.class);
-    private static final Random random = new Random();
-
     @Autowired
     private UserService userService;
 
@@ -671,7 +669,7 @@ public class PlayerServiceImpl implements PlayerService {
                 rst.put("玩家状态", "未初始化");
                 break;
             case GamePalConstants.PLAYER_STATUS_RUNNING:
-                rst.put("玩家类型", "正常");
+                rst.put("玩家状态", "正常");
                 break;
         }
         // TODO 头像
