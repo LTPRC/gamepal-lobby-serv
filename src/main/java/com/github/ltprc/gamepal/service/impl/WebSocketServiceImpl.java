@@ -467,13 +467,18 @@ public class WebSocketServiceImpl implements WebSocketService {
                 interactionManager.focusOnBlock(world, userCode, block);
             }
 
-            // Filter blocks to be updated and transmitted
+            // Skip unchanged static blocks - check timestamp before expensive conversion
+            int blockType = block.getBlockInfo().getType();
+            boolean alwaysSend = blockType == BlockConstants.BLOCK_TYPE_PLAYER
+                    || blockType == BlockConstants.BLOCK_TYPE_HUMAN_REMAIN_CONTAINER;
+            long lastSentTime = userPlayerBlockMap.getOrDefault(block.getBlockInfo().getId(), 0L);
+            if (!alwaysSend && lastSentTime == block.getBlockInfo().getTimeUpdated()) {
+                continue;
+            }
+
+            // Convert and transmit only changed or always-sent blocks
             JSONObject convertedBlock = sceneManager.convertBlock2OldBlockInstance(world, userCode, block, false, timestamp);
-            if (null != convertedBlock
-                    && (BlockConstants.BLOCK_TYPE_PLAYER == block.getBlockInfo().getType()
-                    || BlockConstants.BLOCK_TYPE_HUMAN_REMAIN_CONTAINER == block.getBlockInfo().getType()
-                    || userPlayerBlockMap.getOrDefault(block.getBlockInfo().getId(), 0L)
-                    != block.getBlockInfo().getTimeUpdated())) {
+            if (null != convertedBlock) {
                 blocks.add(convertedBlock);
                 userPlayerBlockMap.put(block.getBlockInfo().getId(), block.getBlockInfo().getTimeUpdated());
             }
