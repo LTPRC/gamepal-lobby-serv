@@ -61,11 +61,9 @@ public class MovementManagerImpl implements MovementManager {
     public void settleCreatureAcceleration(GameWorld world, Block player, PlanarCoordinate accelerationCoordinate,
                                            int movementMode) {
         BigDecimal altitude = sceneManager.getAltitude(world, player.getWorldCoordinate(), true);
-        if (player.getWorldCoordinate().getCoordinate().getZ().compareTo(altitude) > 0) {
-            return;
-        }
-        if (accelerationCoordinate.getX().equals(BigDecimal.ZERO)
-                && accelerationCoordinate.getY().equals(BigDecimal.ZERO)) {
+        if (player.getWorldCoordinate().getCoordinate().getZ().compareTo(altitude) > 0
+                || (accelerationCoordinate.getX().equals(BigDecimal.ZERO)
+                && accelerationCoordinate.getY().equals(BigDecimal.ZERO))) {
             BlockUtil.limitSpeed(player.getMovementInfo().getSpeed(), BigDecimal.ZERO, BigDecimal.ZERO, null);
         } else {
             BigDecimal maxPlanarSpeed;
@@ -85,7 +83,6 @@ public class MovementManagerImpl implements MovementManager {
             }
             settleAcceleration(world, player, new Coordinate(accelerationCoordinate.getX(),
                     accelerationCoordinate.getY(), BigDecimal.ZERO), maxPlanarSpeed, null);
-//            settleSpeed(world, player, true, false);
         }
     }
 
@@ -114,47 +111,39 @@ public class MovementManagerImpl implements MovementManager {
                                    BigDecimal maxVerticalSpeed) {
         BigDecimal speedX = block.getMovementInfo().getSpeed().getX().add(acceleration.getX());
         BigDecimal speedY = block.getMovementInfo().getSpeed().getY().add(acceleration.getY());
-
-        // 更新方向
-        block.getMovementInfo().setFaceDirection(BlockUtil.calculateAngle(new PlanarCoordinate(),
-                new PlanarCoordinate(speedX, speedY)));
-        
-        // 计算最大速度分量
-        BigDecimal maxSpeedXAbs = null == maxPlanarSpeed ? null : maxPlanarSpeed.multiply(BigDecimal.valueOf(
-                Math.cos(block.getMovementInfo().getFaceDirection().doubleValue() / 180 * Math.PI))).abs();
-        BigDecimal maxSpeedYAbs = null == maxPlanarSpeed ? null : maxPlanarSpeed.multiply(BigDecimal.valueOf(
-                Math.sin(block.getMovementInfo().getFaceDirection().doubleValue() / 180 * Math.PI)).negate()).abs();
-        
-        // 限制speedX和speedY使其绝对值不超过对应的最大值
-        if (maxSpeedXAbs != null && speedX.abs().compareTo(maxSpeedXAbs) > 0) {
-            speedX = speedX.compareTo(BigDecimal.ZERO) >= 0 ? maxSpeedXAbs : maxSpeedXAbs.negate();
+        if (!speedX.equals(BigDecimal.ZERO) || !speedY.equals(BigDecimal.ZERO)) {
+            // 更新方向
+            block.getMovementInfo().setFaceDirection(BlockUtil.calculateAngle(new PlanarCoordinate(),
+                    new PlanarCoordinate(speedX, speedY)));
+            // 计算最大速度分量
+            BigDecimal maxSpeedXAbs = null == maxPlanarSpeed ? null : maxPlanarSpeed.multiply(BigDecimal.valueOf(
+                    Math.cos(block.getMovementInfo().getFaceDirection().doubleValue() / 180 * Math.PI))).abs();
+            BigDecimal maxSpeedYAbs = null == maxPlanarSpeed ? null : maxPlanarSpeed.multiply(BigDecimal.valueOf(
+                    Math.sin(block.getMovementInfo().getFaceDirection().doubleValue() / 180 * Math.PI)).negate()).abs();
+            // 限制speedX和speedY使其绝对值不超过对应的最大值
+            if (maxSpeedXAbs != null && speedX.abs().compareTo(maxSpeedXAbs) > 0) {
+                speedX = speedX.compareTo(BigDecimal.ZERO) >= 0 ? maxSpeedXAbs : maxSpeedXAbs.negate();
+            }
+            if (maxSpeedYAbs != null && speedY.abs().compareTo(maxSpeedYAbs) > 0) {
+                speedY = speedY.compareTo(BigDecimal.ZERO) >= 0 ? maxSpeedYAbs : maxSpeedYAbs.negate();
+            }
         }
-        if (maxSpeedYAbs != null && speedY.abs().compareTo(maxSpeedYAbs) > 0) {
-            speedY = speedY.compareTo(BigDecimal.ZERO) >= 0 ? maxSpeedYAbs : maxSpeedYAbs.negate();
-        }
-
         BigDecimal speedZ = block.getMovementInfo().getSpeed().getZ().add(acceleration.getZ());
-        if (maxVerticalSpeed != null && speedZ.abs().compareTo(maxVerticalSpeed) > 0) {
+        if (!speedZ.equals(BigDecimal.ZERO) && maxVerticalSpeed != null && speedZ.abs().compareTo(maxVerticalSpeed) > 0) {
             speedZ = speedZ.compareTo(BigDecimal.ZERO) >= 0 ? maxVerticalSpeed : maxVerticalSpeed.negate();
         }
-        
         // 更新速度分量
         block.getMovementInfo().setSpeed(new Coordinate(speedX, speedY, speedZ));
     }
 
     @Override
     public void settleSpeed(GameWorld world, Block worldMovingBlock) {
-        if (BigDecimal.ZERO.equals(worldMovingBlock.getMovementInfo().getSpeed().getX())
-                && BigDecimal.ZERO.equals(worldMovingBlock.getMovementInfo().getSpeed().getY())
-                && BigDecimal.ZERO.equals(worldMovingBlock.getMovementInfo().getSpeed().getZ())) {
-            return;
-        }
         if (!BigDecimal.ZERO.equals(worldMovingBlock.getMovementInfo().getSpeed().getX())
                 || !BigDecimal.ZERO.equals(worldMovingBlock.getMovementInfo().getSpeed().getY())) {
             applyFriction(worldMovingBlock);
             settlePlanarSpeed(world, worldMovingBlock);
         }
-        if (!BigDecimal.ZERO.equals(worldMovingBlock.getMovementInfo().getSpeed().getY())) {
+        if (!BigDecimal.ZERO.equals(worldMovingBlock.getMovementInfo().getSpeed().getZ())) {
             settleVerticalSpeed(world, worldMovingBlock);
         }
     }
