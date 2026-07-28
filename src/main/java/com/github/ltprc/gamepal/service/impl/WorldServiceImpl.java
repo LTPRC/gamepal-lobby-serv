@@ -7,6 +7,7 @@ import com.github.ltprc.gamepal.config.BlockConstants;
 import com.github.ltprc.gamepal.config.GamePalConstants;
 import com.github.ltprc.gamepal.config.ItemConstants;
 import com.github.ltprc.gamepal.config.RegionConstants;
+import com.github.ltprc.gamepal.dto.GameResponse;
 import com.github.ltprc.gamepal.factory.BlockFactory;
 import com.github.ltprc.gamepal.factory.RegionFactory;
 import com.github.ltprc.gamepal.factory.SceneFactory;
@@ -36,7 +37,6 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -79,28 +79,28 @@ public class WorldServiceImpl implements WorldService {
     }
 
     @Override
-    public ResponseEntity<String> addWorld(String worldId) {
-        JSONObject rst = ContentUtil.generateRst();
+    public GameResponse addWorld(String worldId) {
+        GameResponse rst = GameResponse.success();
         if (worldMap.containsKey(worldId)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1015));
+            return GameResponse.error(ErrorUtil.ERROR_1015);
         }
         GameWorld world = new GameWorld();
         world.setId(worldId);
         initiateWorld(world);
         worldMap.put(worldId, world);
-        return ResponseEntity.ok().body(rst.toString());
+        return rst;
     }
 
     @Override
-    public ResponseEntity<String> removeWorld(String worldId) {
-        JSONObject rst = ContentUtil.generateRst();
+    public GameResponse removeWorld(String worldId) {
+        GameResponse rst = GameResponse.success();
         GameWorld world = worldMap.get(worldId);
         if (null == world) {
-            return ResponseEntity.ok().body(JSON.toJSONString(ErrorUtil.ERROR_1019));
+            return GameResponse.error(ErrorUtil.ERROR_1019);
         }
         world.getOnlineMap().forEach((key, value) -> userService.logoff(key, "", false));
         worldMap.remove(worldId);
-        return ResponseEntity.ok().body(rst.toString());
+        return rst;
     }
 
     @Override

@@ -1,24 +1,24 @@
 package com.github.ltprc.gamepal.service;
 
-import javax.servlet.http.HttpServletRequest;
-
+import com.github.ltprc.gamepal.dto.GameResponse;
+import com.github.ltprc.gamepal.dto.LoginRequest;
+import com.github.ltprc.gamepal.dto.LogoffRequest;
+import com.github.ltprc.gamepal.dto.RegisterRequest;
+import com.github.ltprc.gamepal.dto.CancelAccountRequest;
 import com.github.ltprc.gamepal.model.map.world.GameWorld;
-import org.springframework.http.ResponseEntity;
-
-import java.util.List;
 
 public interface UserService {
-    ResponseEntity<String> registerAccount(HttpServletRequest request);
+    GameResponse registerAccount(RegisterRequest request);
 
-    ResponseEntity<String> cancelAccount(HttpServletRequest request);
+    GameResponse cancelAccount(CancelAccountRequest request);
 
-    ResponseEntity<String> login(HttpServletRequest request);
+    GameResponse login(LoginRequest request);
 
-    ResponseEntity<String> logoff(HttpServletRequest request);
+    GameResponse logoff(LogoffRequest request);
 
-    ResponseEntity<String> logoff(String userCode, String token, boolean needToken);
+    GameResponse logoff(String userCode, String token, boolean needToken);
 
-    ResponseEntity<String> getWorldNames(HttpServletRequest request);
+    GameResponse getWorldNames();
 
     GameWorld getWorldByUserCode(String userCode);
 

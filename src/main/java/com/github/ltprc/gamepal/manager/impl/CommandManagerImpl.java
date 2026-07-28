@@ -6,6 +6,7 @@ import com.github.ltprc.gamepal.config.BlockConstants;
 import com.github.ltprc.gamepal.config.BuffConstants;
 import com.github.ltprc.gamepal.config.CreatureConstants;
 import com.github.ltprc.gamepal.config.GamePalConstants;
+import com.github.ltprc.gamepal.dto.GameResponse;
 import com.github.ltprc.gamepal.factory.CreatureFactory;
 import com.github.ltprc.gamepal.manager.BuffManager;
 import com.github.ltprc.gamepal.manager.CommandManager;
@@ -22,11 +23,9 @@ import com.github.ltprc.gamepal.model.map.coordinate.WorldCoordinate;
 import com.github.ltprc.gamepal.service.PlayerService;
 import com.github.ltprc.gamepal.service.UserService;
 import com.github.ltprc.gamepal.util.BlockUtil;
-import com.github.ltprc.gamepal.util.ContentUtil;
 import com.github.ltprc.gamepal.util.ErrorUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -62,15 +61,15 @@ public class CommandManagerImpl implements CommandManager {
     private ItemManager itemManager;
 
     @Override
-    public ResponseEntity<String> useCommand(String userCode, String commandContent) {
-        JSONObject rst = ContentUtil.generateRst();
+    public GameResponse useCommand(String userCode, String commandContent) {
+        GameResponse rst = GameResponse.success();
         GameWorld world = userService.getWorldByUserCode(userCode);
         if (null == world) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
+            return GameResponse.error(ErrorUtil.ERROR_1016);
         }
         Map<String, Block> creatureMap = world.getCreatureMap();
         if (!creatureMap.containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
+            return GameResponse.error(ErrorUtil.ERROR_1007);
         }
         Block player = creatureMap.get(userCode);
         Region region = world.getRegionMap().get(player.getWorldCoordinate().getRegionNo());
@@ -244,8 +243,8 @@ public class CommandManagerImpl implements CommandManager {
                 break;
             default:
                 playerService.generateNotificationMessage(userCode, "无效指令。");
-                return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1045));
+                return GameResponse.error(ErrorUtil.ERROR_1045);
         }
-        return ResponseEntity.ok().body(rst.toString());
+        return rst;
     }
 }

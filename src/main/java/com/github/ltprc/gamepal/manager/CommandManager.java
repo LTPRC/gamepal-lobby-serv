@@ -1,8 +1,8 @@
 package com.github.ltprc.gamepal.manager;
 
-import org.springframework.http.ResponseEntity;
+import com.github.ltprc.gamepal.dto.GameResponse;
 
 public interface CommandManager {
 
-    ResponseEntity<String> useCommand(String userCode, String commandContent);
+    GameResponse useCommand(String userCode, String commandContent);
 }

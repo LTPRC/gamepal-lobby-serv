@@ -1,53 +1,53 @@
 package com.github.ltprc.gamepal.service;
 
 import com.alibaba.fastjson.JSONObject;
+import com.github.ltprc.gamepal.dto.GameResponse;
 import com.github.ltprc.gamepal.model.creature.PlayerInfo;
 import com.github.ltprc.gamepal.model.map.block.Block;
 import com.github.ltprc.gamepal.model.map.world.GameWorld;
-import org.springframework.http.ResponseEntity;
 
 import java.util.Map;
 
 public interface PlayerService {
 
-    ResponseEntity<String> updatePlayerInfoCharacter(String userCode, JSONObject req);
+    GameResponse updatePlayerInfoCharacter(String userCode, JSONObject req);
 
-    ResponseEntity<String> generateNotificationMessage(String userCode, String content);
+    GameResponse generateNotificationMessage(String userCode, String content);
 
-    ResponseEntity<String> setRelation(String userCode, String nextUserCode, int newRelation, boolean isAbsolute,
-                                       boolean isNotified);
+    GameResponse setRelation(String userCode, String nextUserCode, int newRelation, boolean isAbsolute,
+                             boolean isNotified);
 
     Map<String, Integer> getRelationMapByUserCode(String userCode);
 
-    ResponseEntity<String> changeVp(String userCode, int value, boolean isAbsolute);
+    GameResponse changeVp(String userCode, int value, boolean isAbsolute);
 
-    ResponseEntity<String> changeHunger(String userCode, int value, boolean isAbsolute);
+    GameResponse changeHunger(String userCode, int value, boolean isAbsolute);
 
-    ResponseEntity<String> changeThirst(String userCode, int value, boolean isAbsolute);
+    GameResponse changeThirst(String userCode, int value, boolean isAbsolute);
 
-    ResponseEntity<String> changePrecision(String userCode, int value, boolean isAbsolute);
+    GameResponse changePrecision(String userCode, int value, boolean isAbsolute);
 
-    ResponseEntity<String> useSkill(String userCode, int skillNo, boolean isDown);
+    GameResponse useSkill(String userCode, int skillNo, boolean isDown);
 
-    ResponseEntity<String> setMember(String userCode, String userCode1, String userCode2, boolean isNotified);
+    GameResponse setMember(String userCode, String userCode1, String userCode2, boolean isNotified);
 
     String findTopBossId(final String userCode);
 
-    ResponseEntity<String> addDrop(String userCode, String itemNo, int amount);
+    GameResponse addDrop(String userCode, String itemNo, int amount);
 
-    ResponseEntity<String> useDrop(String userCode, String dropId);
+    GameResponse useDrop(String userCode, String dropId);
 
-    ResponseEntity<String> knockPlayer(String userCode);
+    GameResponse knockPlayer(String userCode);
 
-    ResponseEntity<String> killPlayer(String userCode);
+    GameResponse killPlayer(String userCode);
 
-    ResponseEntity<String> pullPlayer(String fromUserCode, String toUserCode);
+    GameResponse pullPlayer(String fromUserCode, String toUserCode);
 
-    ResponseEntity<String> revivePlayer(String userCode);
+    GameResponse revivePlayer(String userCode);
 
-    ResponseEntity<String> destroyPlayer(String userCode);
+    GameResponse destroyPlayer(String userCode);
 
-    ResponseEntity<String> updateSkillsByTool(String userCode);
+    GameResponse updateSkillsByTool(String userCode);
 
     boolean validateActiveness(final GameWorld world, final String id);
 

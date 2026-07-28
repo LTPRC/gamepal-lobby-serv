@@ -12,6 +12,7 @@ import com.github.ltprc.gamepal.config.MessageConstants;
 import com.github.ltprc.gamepal.config.MissionConstants;
 import com.github.ltprc.gamepal.config.MovementConstants;
 import com.github.ltprc.gamepal.config.SkillConstants;
+import com.github.ltprc.gamepal.dto.GameResponse;
 import com.github.ltprc.gamepal.factory.BlockFactory;
 import com.github.ltprc.gamepal.factory.CreatureFactory;
 import com.github.ltprc.gamepal.manager.BuffManager;
@@ -48,14 +49,12 @@ import com.github.ltprc.gamepal.service.PlayerService;
 import com.github.ltprc.gamepal.service.UserService;
 import com.github.ltprc.gamepal.service.WorldService;
 import com.github.ltprc.gamepal.util.BlockUtil;
-import com.github.ltprc.gamepal.util.ContentUtil;
 import com.github.ltprc.gamepal.util.ErrorUtil;
 import com.github.ltprc.gamepal.util.SkillUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -113,19 +112,19 @@ public class PlayerServiceImpl implements PlayerService {
     private CombatManager combatManager;
 
     @Override
-    public ResponseEntity<String> updatePlayerInfoCharacter(String userCode, JSONObject req) {
-        JSONObject rst = ContentUtil.generateRst();
+    public GameResponse updatePlayerInfoCharacter(String userCode, JSONObject req) {
+        GameResponse rst = GameResponse.success();
         GameWorld world = userService.getWorldByUserCode(userCode);
         if (null == world) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
+            return GameResponse.error(ErrorUtil.ERROR_1016);
         }
         Map<String, Block> creatureMap = world.getCreatureMap();
         if (!creatureMap.containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
+            return GameResponse.error(ErrorUtil.ERROR_1007);
         }
         Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
         if (!playerInfoMap.containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
+            return GameResponse.error(ErrorUtil.ERROR_1007);
         }
         Block player = creatureMap.get(userCode);
         PlayerInfo playerInfo = playerInfoMap.get(userCode);
@@ -244,28 +243,28 @@ public class PlayerServiceImpl implements PlayerService {
             long timestamp = System.currentTimeMillis();
             player.getBlockInfo().setTimeUpdated(timestamp);
         }
-        return ResponseEntity.ok().body(rst.toString());
+        return rst;
     }
 
     @Override
-    public ResponseEntity<String> generateNotificationMessage(String userCode, String content) {
+    public GameResponse generateNotificationMessage(String userCode, String content) {
         GameWorld world = userService.getWorldByUserCode(userCode);
         if (null == world) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
+            return GameResponse.error(ErrorUtil.ERROR_1016);
         }
         Map<String, Block> creatureMap = world.getCreatureMap();
         if (!creatureMap.containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
+            return GameResponse.error(ErrorUtil.ERROR_1007);
         }
         Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
         if (!playerInfoMap.containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
+            return GameResponse.error(ErrorUtil.ERROR_1007);
         }
         Block player = creatureMap.get(userCode);
         PlayerInfo playerInfo = playerInfoMap.get(userCode);
         // Only human can receive message 24/09/30
         if (playerInfo.getPlayerType() != GamePalConstants.PLAYER_TYPE_HUMAN) {
-            return ResponseEntity.ok().body(JSON.toJSONString(ErrorUtil.ERROR_1039));
+            return GameResponse.error(ErrorUtil.ERROR_1039);
         }
         Message message = new Message();
         message.setType(MessageConstants.MESSAGE_TYPE_PRINTED);
@@ -295,114 +294,114 @@ public class PlayerServiceImpl implements PlayerService {
      * @return :
      */
     @Override
-    public ResponseEntity<String> setRelation(String userCode, String nextUserCode, int newRelation, boolean isAbsolute,
-                                              boolean isNotified) {
-        JSONObject rst = ContentUtil.generateRst();
+    public GameResponse setRelation(String userCode, String nextUserCode, int newRelation, boolean isAbsolute,
+                                    boolean isNotified) {
+        GameResponse rst = GameResponse.success();
         if (userService.getWorldByUserCode(userCode) != userService.getWorldByUserCode(nextUserCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1017));
+            return GameResponse.error(ErrorUtil.ERROR_1017);
         }
         GameWorld world = userService.getWorldByUserCode(userCode);
         if (null == world || !world.getCreatureMap().containsKey(userCode)
                 || !world.getCreatureMap().containsKey(nextUserCode)
                 || !world.getPlayerInfoMap().containsKey(userCode)
                 || !world.getPlayerInfoMap().containsKey(nextUserCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
+            return GameResponse.error(ErrorUtil.ERROR_1007);
         }
         Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
         if ((GamePalConstants.PLAYER_TYPE_HUMAN != playerInfoMap.get(userCode).getPlayerType()
                 && CreatureConstants.CREATURE_TYPE_HUMAN != playerInfoMap.get(userCode).getCreatureType())
                 || (GamePalConstants.PLAYER_TYPE_HUMAN != playerInfoMap.get(nextUserCode).getPlayerType()
                 && CreatureConstants.CREATURE_TYPE_HUMAN != playerInfoMap.get(nextUserCode).getCreatureType())) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1037));
+            return GameResponse.error(ErrorUtil.ERROR_1037);
         }
         int result = relationManager.setRelation(world, userCode, nextUserCode, newRelation, isAbsolute);
         rst.put("userCode", userCode);
         rst.put("nextUserCode", nextUserCode);
         rst.put("relation", result);
-        return ResponseEntity.ok().body(rst.toString());
+        return rst;
     }
 
     @Override
-    public ResponseEntity<String> changeVp(String userCode, int value, boolean isAbsolute) {
-        JSONObject rst = ContentUtil.generateRst();
+    public GameResponse changeVp(String userCode, int value, boolean isAbsolute) {
+        GameResponse rst = GameResponse.success();
         GameWorld world = userService.getWorldByUserCode(userCode);
         if (null == world || !world.getCreatureMap().containsKey(userCode)
                 || !world.getPlayerInfoMap().containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
+            return GameResponse.error(ErrorUtil.ERROR_1016);
         }
         characterManager.changeVp(world, userCode, value, isAbsolute);
-        return ResponseEntity.ok().body(rst.toString());
+        return rst;
     }
 
     @Override
-    public ResponseEntity<String> changeHunger(String userCode, int value, boolean isAbsolute) {
-        JSONObject rst = ContentUtil.generateRst();
+    public GameResponse changeHunger(String userCode, int value, boolean isAbsolute) {
+        GameResponse rst = GameResponse.success();
         GameWorld world = userService.getWorldByUserCode(userCode);
         if (null == world || !world.getCreatureMap().containsKey(userCode)
                 || !world.getPlayerInfoMap().containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
+            return GameResponse.error(ErrorUtil.ERROR_1016);
         }
         characterManager.changeHunger(world, userCode, value, isAbsolute);
-        return ResponseEntity.ok().body(rst.toString());
+        return rst;
     }
 
     @Override
-    public ResponseEntity<String> changeThirst(String userCode, int value, boolean isAbsolute) {
-        JSONObject rst = ContentUtil.generateRst();
+    public GameResponse changeThirst(String userCode, int value, boolean isAbsolute) {
+        GameResponse rst = GameResponse.success();
         GameWorld world = userService.getWorldByUserCode(userCode);
         if (null == world || !world.getCreatureMap().containsKey(userCode)
                 || !world.getPlayerInfoMap().containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
+            return GameResponse.error(ErrorUtil.ERROR_1016);
         }
         characterManager.changeThirst(world, userCode, value, isAbsolute);
-        return ResponseEntity.ok().body(rst.toString());
+        return rst;
     }
 
     @Override
-    public ResponseEntity<String> changePrecision(String userCode, int value, boolean isAbsolute) {
-        JSONObject rst = ContentUtil.generateRst();
+    public GameResponse changePrecision(String userCode, int value, boolean isAbsolute) {
+        GameResponse rst = GameResponse.success();
         GameWorld world = userService.getWorldByUserCode(userCode);
         if (null == world || !world.getCreatureMap().containsKey(userCode)
                 || !world.getPlayerInfoMap().containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
+            return GameResponse.error(ErrorUtil.ERROR_1016);
         }
         characterManager.changePrecision(world, userCode, value, isAbsolute);
-        return ResponseEntity.ok().body(rst.toString());
+        return rst;
     }
 
     @Override
-    public ResponseEntity<String> useSkill(String userCode, int skillNo, boolean isDown) {
-        JSONObject rst = ContentUtil.generateRst();
+    public GameResponse useSkill(String userCode, int skillNo, boolean isDown) {
+        GameResponse rst = GameResponse.success();
         GameWorld world = userService.getWorldByUserCode(userCode);
         if (null == world) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
+            return GameResponse.error(ErrorUtil.ERROR_1016);
         }
         Map<String, Block> creatureMap = world.getCreatureMap();
         if (!creatureMap.containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
+            return GameResponse.error(ErrorUtil.ERROR_1007);
         }
         Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
         if (!playerInfoMap.containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
+            return GameResponse.error(ErrorUtil.ERROR_1007);
         }
         PlayerInfo playerInfo = playerInfoMap.get(userCode);
         if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_DEAD] != 0
                 || playerInfo.getBuff()[BuffConstants.BUFF_CODE_STUNNED] != 0
                 || playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] != 0) {
-            return ResponseEntity.ok().body(JSON.toJSONString(ErrorUtil.ERROR_1043));
+            return GameResponse.error(ErrorUtil.ERROR_1043);
         }
         if (null == playerInfo.getSkills() || playerInfo.getSkills().size() <= skillNo) {
             logger.error(ErrorUtil.ERROR_1028 + " skillNo: " + skillNo);
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1028));
+            return GameResponse.error(ErrorUtil.ERROR_1028);
         }
         BagInfo bagInfo = world.getBagInfoMap().get(userCode);
         String ammoCode = playerInfo.getSkills().get(skillNo).getAmmoCode();
         if (StringUtils.isNotBlank(ammoCode) && bagInfo.getItems().getOrDefault(ammoCode, 0) == 0) {
-            return ResponseEntity.ok().body(JSON.toJSONString(ErrorUtil.ERROR_1040));
+            return GameResponse.error(ErrorUtil.ERROR_1040);
         }
         if (SkillConstants.SKILL_CODE_SHOOT_THROW_JUNK == skillNo
                 && !itemManager.peekRandomJunk(world, userCode).isPresent()) {
-            return ResponseEntity.ok().body(JSON.toJSONString(ErrorUtil.ERROR_1040));
+            return GameResponse.error(ErrorUtil.ERROR_1040);
         }
         if (isDown) {
             // Skill button is pushed down
@@ -443,7 +442,7 @@ public class PlayerServiceImpl implements PlayerService {
             }
 
         }
-        return ResponseEntity.ok().body(rst.toString());
+        return rst;
     }
 
     @Override
@@ -457,17 +456,17 @@ public class PlayerServiceImpl implements PlayerService {
     }
 
     @Override
-    public ResponseEntity<String> setMember(String userCode, String userCode1, String userCode2, boolean isNotified) {
-        JSONObject rst = ContentUtil.generateRst();
+    public GameResponse setMember(String userCode, String userCode1, String userCode2, boolean isNotified) {
+        GameResponse rst = GameResponse.success();
         GameWorld world = userService.getWorldByUserCode(userCode1);
         if (null == world || !world.getCreatureMap().containsKey(userCode)
                 || !world.getPlayerInfoMap().containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
+            return GameResponse.error(ErrorUtil.ERROR_1007);
         }
         Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
         if (userCode.equals(userCode1) && !StringUtils.isBlank(userCode2)
                 && !world.getCreatureMap().containsKey(userCode2)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
+            return GameResponse.error(ErrorUtil.ERROR_1007);
         }
         int result = relationManager.setMember(world, userCode, userCode1, userCode2);
         if (isNotified) {
@@ -498,128 +497,128 @@ public class PlayerServiceImpl implements PlayerService {
             }
         }
         if (result == 2 || result == 3 || result == 4) {
-            return ResponseEntity.ok().body(JSON.toJSONString(ErrorUtil.ERROR_1033));
+            return GameResponse.error(ErrorUtil.ERROR_1033);
         }
-        return ResponseEntity.ok().body(rst.toString());
+        return rst;
     }
 
     @Override
-    public ResponseEntity<String> addDrop(String userCode, String itemNo, int amount) {
-        JSONObject rst = ContentUtil.generateRst();
+    public GameResponse addDrop(String userCode, String itemNo, int amount) {
+        GameResponse rst = GameResponse.success();
         GameWorld world = userService.getWorldByUserCode(userCode);
         if (null == world) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
+            return GameResponse.error(ErrorUtil.ERROR_1016);
         }
         Map<String, Block> creatureMap = world.getCreatureMap();
         if (!creatureMap.containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
+            return GameResponse.error(ErrorUtil.ERROR_1007);
         }
         Block player = creatureMap.get(userCode);
         sceneManager.addDropBlock(world, player.getWorldCoordinate(), new AbstractMap.SimpleEntry<>(itemNo, amount));
-        return ResponseEntity.ok().body(rst.toString());
+        return rst;
     }
 
     @Override
-    public ResponseEntity<String> useDrop(String userCode, String dropId) {
-        JSONObject rst = ContentUtil.generateRst();
+    public GameResponse useDrop(String userCode, String dropId) {
+        GameResponse rst = GameResponse.success();
         GameWorld world = userService.getWorldByUserCode(userCode);
         if (null == world) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
+            return GameResponse.error(ErrorUtil.ERROR_1016);
         }
         if (world.getDropMap().containsKey(dropId)) {
             Map.Entry<String, Integer> drop = world.getDropMap().get(dropId);
             itemManager.getItem(world, userCode, drop.getKey(), drop.getValue(), true);
         } else {
             logger.warn(String.valueOf(ErrorUtil.ERROR_1030));
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1030));
+            return GameResponse.error(ErrorUtil.ERROR_1030);
         }
         if (world.getBlockMap().containsKey(dropId)) {
             Block dropBlock = world.getBlockMap().get(dropId);
             sceneManager.removeBlock(world, dropBlock, false);
         } else {
             logger.warn(String.valueOf(ErrorUtil.ERROR_1030));
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1030));
+            return GameResponse.error(ErrorUtil.ERROR_1030);
         }
-        return ResponseEntity.ok().body(rst.toString());
+        return rst;
     }
 
     @Override
-    public ResponseEntity<String> knockPlayer(String userCode) {
-        JSONObject rst = ContentUtil.generateRst();
+    public GameResponse knockPlayer(String userCode) {
+        GameResponse rst = GameResponse.success();
         GameWorld world = userService.getWorldByUserCode(userCode);
         if (null == world || !world.getCreatureMap().containsKey(userCode)
                 || !world.getPlayerInfoMap().containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
+            return GameResponse.error(ErrorUtil.ERROR_1007);
         }
         PlayerInfo playerInfo = world.getPlayerInfoMap().get(userCode);
         if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_INVINCIBLE] != 0) {
-            return ResponseEntity.ok().body(JSON.toJSONString(ErrorUtil.ERROR_1036));
+            return GameResponse.error(ErrorUtil.ERROR_1036);
         }
         if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] != 0) {
-            return ResponseEntity.ok().body(JSON.toJSONString(ErrorUtil.ERROR_1043));
+            return GameResponse.error(ErrorUtil.ERROR_1043);
         }
         combatManager.knockPlayer(world, userCode);
-        return ResponseEntity.ok().body(rst.toString());
+        return rst;
     }
 
     @Override
-    public ResponseEntity<String> killPlayer(String userCode) {
-        JSONObject rst = ContentUtil.generateRst();
+    public GameResponse killPlayer(String userCode) {
+        GameResponse rst = GameResponse.success();
         GameWorld world = userService.getWorldByUserCode(userCode);
         if (null == world || !world.getCreatureMap().containsKey(userCode)
                 || !world.getPlayerInfoMap().containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
+            return GameResponse.error(ErrorUtil.ERROR_1007);
         }
         combatManager.killPlayer(world, userCode);
-        return ResponseEntity.ok().body(rst.toString());
+        return rst;
     }
 
     @Override
-    public ResponseEntity<String> pullPlayer(String fromUserCode, String toUserCode) {
-        JSONObject rst = ContentUtil.generateRst();
+    public GameResponse pullPlayer(String fromUserCode, String toUserCode) {
+        GameResponse rst = GameResponse.success();
         GameWorld world = userService.getWorldByUserCode(toUserCode);
         if (null == world || !world.getCreatureMap().containsKey(toUserCode)
                 || !world.getPlayerInfoMap().containsKey(toUserCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
+            return GameResponse.error(ErrorUtil.ERROR_1007);
         }
         combatManager.pullPlayer(world, fromUserCode, toUserCode);
-        return ResponseEntity.ok().body(rst.toString());
+        return rst;
     }
 
     @Override
-    public ResponseEntity<String> revivePlayer(String userCode) {
-        JSONObject rst = ContentUtil.generateRst();
+    public GameResponse revivePlayer(String userCode) {
+        GameResponse rst = GameResponse.success();
         GameWorld world = userService.getWorldByUserCode(userCode);
         if (null == world || !world.getCreatureMap().containsKey(userCode)
                 || !world.getPlayerInfoMap().containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
+            return GameResponse.error(ErrorUtil.ERROR_1007);
         }
         combatManager.revivePlayer(world, userCode);
-        return ResponseEntity.ok().body(rst.toString());
+        return rst;
     }
 
     @Override
-    public ResponseEntity<String> destroyPlayer(String userCode) {
-        JSONObject rst = ContentUtil.generateRst();
+    public GameResponse destroyPlayer(String userCode) {
+        GameResponse rst = GameResponse.success();
         GameWorld world = userService.getWorldByUserCode(userCode);
         if (null == world || !world.getCreatureMap().containsKey(userCode)
                 || !world.getPlayerInfoMap().containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
+            return GameResponse.error(ErrorUtil.ERROR_1007);
         }
         characterManager.destroyPlayer(world, userCode);
-        return ResponseEntity.ok().body(rst.toString());
+        return rst;
     }
 
     @Override
-    public ResponseEntity<String> updateSkillsByTool(String userCode) {
-        JSONObject rst = ContentUtil.generateRst();
+    public GameResponse updateSkillsByTool(String userCode) {
+        GameResponse rst = GameResponse.success();
         GameWorld world = userService.getWorldByUserCode(userCode);
         if (null == world || !world.getCreatureMap().containsKey(userCode)
                 || !world.getPlayerInfoMap().containsKey(userCode)) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
+            return GameResponse.error(ErrorUtil.ERROR_1007);
         }
         characterManager.updateSkillsByTool(world, userCode);
-        return ResponseEntity.ok().body(rst.toString());
+        return rst;
     }
 
     @Override

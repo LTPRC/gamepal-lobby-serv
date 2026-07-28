@@ -1,6 +1,5 @@
 package com.github.ltprc.gamepal.service.impl;
 
-import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -9,13 +8,16 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
-import javax.servlet.http.HttpServletRequest;
-
 import com.alibaba.fastjson.JSONArray;
 import com.github.ltprc.gamepal.config.CreatureConstants;
 import com.github.ltprc.gamepal.config.GamePalConstants;
 import com.github.ltprc.gamepal.config.ItemConstants;
 import com.github.ltprc.gamepal.config.MissionConstants;
+import com.github.ltprc.gamepal.dto.CancelAccountRequest;
+import com.github.ltprc.gamepal.dto.GameResponse;
+import com.github.ltprc.gamepal.dto.LoginRequest;
+import com.github.ltprc.gamepal.dto.LogoffRequest;
+import com.github.ltprc.gamepal.dto.RegisterRequest;
 import com.github.ltprc.gamepal.manager.ItemManager;
 import com.github.ltprc.gamepal.manager.NpcManager;
 import com.github.ltprc.gamepal.model.external.QwenResponse;
@@ -30,7 +32,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,7 +39,6 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.github.ltprc.gamepal.repository.entity.UserInfo;
 import com.github.ltprc.gamepal.repository.UserInfoRepository;
-import com.github.ltprc.gamepal.util.ContentUtil;
 import com.github.ltprc.gamepal.util.ErrorUtil;
 
 @Service
@@ -68,27 +68,21 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public ResponseEntity<String> registerAccount(HttpServletRequest request) {
-        JSONObject rst = ContentUtil.generateRst();
-        JSONObject req = null;
-        try {
-            req = ContentUtil.request2JSONObject(request);
-        } catch (IOException e) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1002));
-        }
+    public GameResponse registerAccount(RegisterRequest request) {
+        GameResponse rst = GameResponse.success();
 
         UserInfo userInfo = new UserInfo();
         String userCode = UUID.randomUUID().toString();
         if (!userInfoRepository.queryUserInfoByUserCode(userCode).isEmpty()) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1001));
+            return GameResponse.error(ErrorUtil.ERROR_1001);
         }
-        String username = req.getString("username");
+        String username = request.getUsername();
         userInfo.setUsername(username);
-        String password = req.getString("password");
+        String password = request.getPassword();
         userInfo.setPassword(password);
 
         if (!userInfoRepository.queryUserInfoByUsername(username).isEmpty()) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1004));
+            return GameResponse.error(ErrorUtil.ERROR_1004);
         }
         userInfo.setUserCode(userCode);
         userInfo.setStatus(0);
@@ -98,50 +92,38 @@ public class UserServiceImpl implements UserService {
         userInfoRepository.save(userInfo);
 
         rst.put("userCode", userCode);
-        return ResponseEntity.ok().body(rst.toString());
+        return rst;
     }
 
     @Override
     @Transactional
-    public ResponseEntity<String> cancelAccount(HttpServletRequest request) {
-        JSONObject rst = ContentUtil.generateRst();
-        JSONObject req = null;
-        try {
-            req = ContentUtil.request2JSONObject(request);
-        } catch (IOException e) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1002));
-        }
-        String userCode = req.getString("userCode");
+    public GameResponse cancelAccount(CancelAccountRequest request) {
+        GameResponse rst = GameResponse.success();
+        String userCode = request.getUserCode();
         userInfoRepository.deleteUserInfoByUserCode(userCode);
 
         rst.put("userCode", userCode);
-        return ResponseEntity.ok().body(rst.toString());
+        return rst;
     }
 
     @Override
     @Transactional
-    public ResponseEntity<String> login(HttpServletRequest request) {
-        JSONObject rst = ContentUtil.generateRst();
-        JSONObject req = null;
-        try {
-            req = ContentUtil.request2JSONObject(request);
-        } catch (IOException e) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1002));
-        }
-        String username = req.getString("username");
-        String password = req.getString("password");
-        String worldId = req.getString("worldId");
+    public GameResponse login(LoginRequest request) {
+        GameResponse rst = GameResponse.success();
+        String username = request.getUsername();
+        String password = request.getPassword();
+        String worldId = request.getWorldId();
         if (StringUtils.isBlank(worldId)) {
-            return ResponseEntity.ok().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
+            return GameResponse.error(ErrorUtil.ERROR_1016);
         }
         List<UserInfo> userInfoList = userInfoRepository.queryUserInfoByUsernameAndPassword(username, password);
         if (userInfoList.isEmpty()) {
-            return ResponseEntity.ok().body(JSON.toJSONString(ErrorUtil.ERROR_1005));
+            return GameResponse.error(ErrorUtil.ERROR_1005);
         }
         String userCode = userInfoList.get(0).getUserCode();
         GameWorld world = worldService.getWorldMap().get(worldId);
         if (null == world) {
-            return ResponseEntity.ok().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
+            return GameResponse.error(ErrorUtil.ERROR_1016);
         }
         if (!world.getCreatureMap().containsKey(userCode)) {
             // Initialize creature info
@@ -207,41 +189,35 @@ public class UserServiceImpl implements UserService {
         world.getTokenMap().put(userCode, token);
         rst.put("userCode", userCode);
         rst.put("token", world.getTokenMap().get(userCode));
-        return ResponseEntity.ok().body(rst.toString());
+        return rst;
     }
 
     @Override
-    public ResponseEntity<String> logoff(HttpServletRequest request) {
-        JSONObject req = null;
-        try {
-            req = ContentUtil.request2JSONObject(request);
-        } catch (IOException e) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1002));
-        }
-        String userCode = req.getString("userCode");
-        String token = req.getString("token");
+    public GameResponse logoff(LogoffRequest request) {
+        String userCode = request.getUserCode();
+        String token = request.getToken();
         return logoff(userCode, token, true);
     }
 
     @Override
     @Transactional
-    public ResponseEntity<String> logoff(String userCode, String token, boolean needToken) {
-        JSONObject rst = ContentUtil.generateRst();
+    public GameResponse logoff(String userCode, String token, boolean needToken) {
+        GameResponse rst = GameResponse.success();
         GameWorld world = getWorldByUserCode(userCode);
         if (null == world) {
-            return ResponseEntity.ok().body(JSON.toJSONString(ErrorUtil.ERROR_1018));
+            return GameResponse.error(ErrorUtil.ERROR_1018);
         }
         if (needToken && !token.equals(world.getTokenMap().get(userCode))) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1006));
+            return GameResponse.error(ErrorUtil.ERROR_1006);
         }
         worldService.registerOffline(world, userCode);
         world.getMessageMap().remove(userCode);
-        return ResponseEntity.ok().body(rst.toString());
+        return rst;
     }
 
     @Override
-    public ResponseEntity<String> getWorldNames(HttpServletRequest request) {
-        JSONObject rst = ContentUtil.generateRst();
+    public GameResponse getWorldNames() {
+        GameResponse rst = GameResponse.success();
         JSONArray worldNames = new JSONArray();
         worldService.getWorldMap().values().stream().map(world -> {
             JSONObject worldName = new JSONObject();
@@ -250,7 +226,7 @@ public class UserServiceImpl implements UserService {
             return worldName;
         }).forEach(worldNames::add);
         rst.put("worldNames", worldNames);
-        return ResponseEntity.ok().body(rst.toString());
+        return rst;
     }
 
     @Override

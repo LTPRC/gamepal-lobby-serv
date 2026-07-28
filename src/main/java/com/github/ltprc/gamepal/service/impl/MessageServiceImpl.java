@@ -1,17 +1,16 @@
 package com.github.ltprc.gamepal.service.impl;
 
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.LinkedBlockingDeque;
 import java.util.stream.IntStream;
 
-import javax.servlet.http.HttpServletRequest;
-
 import com.github.ltprc.gamepal.config.BlockConstants;
 import com.github.ltprc.gamepal.config.CreatureConstants;
 import com.github.ltprc.gamepal.config.GamePalConstants;
 import com.github.ltprc.gamepal.config.MessageConstants;
+import com.github.ltprc.gamepal.dto.GameResponse;
+import com.github.ltprc.gamepal.dto.SendMessageRequest;
 import com.github.ltprc.gamepal.manager.CommandManager;
 import com.github.ltprc.gamepal.manager.SceneManager;
 import com.github.ltprc.gamepal.model.external.QwenResponse;
@@ -26,15 +25,12 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONObject;
 import com.github.ltprc.gamepal.model.message.Message;
 import com.github.ltprc.gamepal.service.MessageService;
 import com.github.ltprc.gamepal.service.UserService;
-import com.github.ltprc.gamepal.util.ContentUtil;
 import com.github.ltprc.gamepal.util.ErrorUtil;
 
 @Service
@@ -61,30 +57,23 @@ public class MessageServiceImpl implements MessageService {
     /**
      * Send one message to the specific receiver.
      * As long as voice message cannot be transmitted by websocket, this method must be used.
-     * @param request
-     * @return
      */
     @Override
-    public ResponseEntity<String> sendMessage(HttpServletRequest request) {
-        JSONObject rst = ContentUtil.generateRst();
-        JSONObject req = null;
-        try {
-            req = ContentUtil.request2JSONObject(request);
-        } catch (IOException e) {
-            return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1002));
-        }
-        Message msg = JSON.parseObject(String.valueOf(req), Message.class);
+    public GameResponse sendMessage(SendMessageRequest request) {
+        Message msg = new Message(request.getType(), request.getScope(),
+                request.getFromUserCode(), request.getToUserCode(), request.getContent());
+        GameResponse rst = GameResponse.success();
         if (msg.getType() == MessageConstants.MESSAGE_TYPE_VOICE) {
             collectMessage(msg.getFromUserCode(), new Message(MessageConstants.MESSAGE_TYPE_PRINTED, msg.getScope(),
                     msg.getFromUserCode(), msg.getToUserCode(), MessageConstants.MESSAGE_PRINTED_CONTENT_VOICE));
         }
         collectMessage(msg.getFromUserCode(), msg);
-        return ResponseEntity.ok().body(rst.toString());
+        return rst;
     }
 
     @Override
-    public ResponseEntity<String> collectMessage(String userCode, Message msg) {
-        JSONObject rst = ContentUtil.generateRst();
+    public GameResponse collectMessage(String userCode, Message msg) {
+        GameResponse rst = GameResponse.success();
         if (null != msg.getContent() && msg.getContent().indexOf(MessageConstants.COMMAND_PREFIX) == 0) {
             // Command detected
             String commandContent = StringUtils.trim(msg.getContent().substring(1));
@@ -92,12 +81,12 @@ public class MessageServiceImpl implements MessageService {
         }
         GameWorld world = userService.getWorldByUserCode(userCode);
         if (null == world) {
-            return ResponseEntity.ok().body(JSON.toJSONString(ErrorUtil.ERROR_1016));
+            return GameResponse.error(ErrorUtil.ERROR_1016);
         }
         Block player = world.getCreatureMap().get(userCode);
         if (null == player) {
             logger.error(ErrorUtil.ERROR_1007 + "userCode: " + userCode);
-            return ResponseEntity.ok().body(JSON.toJSONString(ErrorUtil.ERROR_1007));
+            return GameResponse.error(ErrorUtil.ERROR_1007);
         }
         Region region = world.getRegionMap().get(player.getWorldCoordinate().getRegionNo());
         switch (msg.getScope()) {
@@ -140,7 +129,7 @@ public class MessageServiceImpl implements MessageService {
         if (!StringUtils.equals(msg.getFromUserCode(), msg.getToUserCode())) {
             saveMessage(msg.getFromUserCode(), msg);
         }
-        return ResponseEntity.ok().body(rst.toString());
+        return rst;
     }
 
     @Override
@@ -263,20 +252,6 @@ public class MessageServiceImpl implements MessageService {
                                 returnedMessage.setContent(content);
                                 collectMessage(msg.getFromUserCode(), returnedMessage);
                             });
-//                    if (null != qwenResponse && null != qwenResponse.getOutput()) {
-//                        List<String> qwenResponseList
-//                                = JSON.parseArray(qwenResponse.getOutput().getText()).toJavaList(String.class);
-//                        int newRelation = Integer.parseInt(qwenResponseList.get(0));
-//                        playerService.setRelation(userCode, msg.getFromUserCode(), newRelation, true, true);
-//                        String content = qwenResponseList.get(1);
-//                        Message returnedMessage = new Message();
-//                        returnedMessage.setType(MessageConstants.MESSAGE_TYPE_PRINTED);
-//                        returnedMessage.setScope(MessageConstants.SCOPE_INDIVIDUAL);
-//                        returnedMessage.setFromUserCode(userCode);
-//                        returnedMessage.setToUserCode(msg.getFromUserCode());
-//                        returnedMessage.setContent(content);
-//                        collectMessage(msg.getFromUserCode(), returnedMessage);
-//                    }
                 })
                 .exceptionally(throwable -> {
                     logger.error(ErrorUtil.ERROR_1044 + " message: " + throwable.getMessage());

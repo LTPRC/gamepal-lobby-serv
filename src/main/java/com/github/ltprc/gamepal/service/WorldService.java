@@ -1,11 +1,11 @@
 package com.github.ltprc.gamepal.service;
 
+import com.github.ltprc.gamepal.dto.GameResponse;
 import com.github.ltprc.gamepal.model.item.Item;
 import com.github.ltprc.gamepal.model.item.Recipe;
 import com.github.ltprc.gamepal.model.map.structure.Structure;
 import com.github.ltprc.gamepal.model.map.world.GameWorld;
 import com.github.ltprc.gamepal.model.map.coordinate.WorldCoordinate;
-import org.springframework.http.ResponseEntity;
 
 import java.util.Map;
 
@@ -13,9 +13,9 @@ public interface WorldService {
 
     Map<String, GameWorld> getWorldMap();
 
-    ResponseEntity<String> addWorld(String worldId);
+    GameResponse addWorld(String worldId);
 
-    ResponseEntity<String> removeWorld(String worldId);
+    GameResponse removeWorld(String worldId);
 
     Map<String, Item> getItemMap();
 

@@ -1,14 +1,15 @@
 package com.github.ltprc.gamepal.service;
 
-import org.springframework.http.ResponseEntity;
-
-import javax.servlet.http.HttpServletRequest;
+import com.github.ltprc.gamepal.dto.AddContactRequest;
+import com.github.ltprc.gamepal.dto.GameResponse;
+import com.github.ltprc.gamepal.dto.GetContactsRequest;
+import com.github.ltprc.gamepal.dto.RemoveContactRequest;
 
 public interface ContactService {
 
-    ResponseEntity addContact(HttpServletRequest request);
+    GameResponse addContact(AddContactRequest request);
 
-    ResponseEntity removeContact(HttpServletRequest request);
+    GameResponse removeContact(RemoveContactRequest request);
 
-    ResponseEntity getAllContacts(HttpServletRequest request);
+    GameResponse getAllContacts(GetContactsRequest request);
 }
