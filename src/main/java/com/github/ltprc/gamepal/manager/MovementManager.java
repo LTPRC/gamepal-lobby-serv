@@ -13,7 +13,7 @@ public interface MovementManager {
     void settleGravityAcceleration(GameWorld world, Block block);
     void settleAcceleration(GameWorld world, Block block, Coordinate acceleration, BigDecimal maxPlanarSpeed,
                             BigDecimal maxVerticalSpeed);
-    void settleSpeed(GameWorld world, Block worldMovingBlock, boolean planar, boolean vertical);
+    void settleSpeed(GameWorld world, Block worldMovingBlock);
     void settleCoordinate(GameWorld world, Block block, final WorldCoordinate newWorldCoordinate, boolean isTeleport);
     void syncFloorCode(GameWorld world, Block block);
     void updateCreatureMaxSpeed(GameWorld world, String userCode);
@@ -23,5 +23,4 @@ public interface MovementManager {
                                   BigDecimal sectorAngle);
     boolean detectCylinderInfluence(GameWorld world, WorldCoordinate from, Block block1, Block block2,
                                     BigDecimal planarDistance, BigDecimal verticalDistance);
-    void applyFriction(Block block);
 }

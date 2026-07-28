@@ -143,16 +143,18 @@ public class MovementManagerImpl implements MovementManager {
     }
 
     @Override
-    public void settleSpeed(GameWorld world, Block worldMovingBlock, boolean planar, boolean vertical) {
+    public void settleSpeed(GameWorld world, Block worldMovingBlock) {
         if (BigDecimal.ZERO.equals(worldMovingBlock.getMovementInfo().getSpeed().getX())
                 && BigDecimal.ZERO.equals(worldMovingBlock.getMovementInfo().getSpeed().getY())
                 && BigDecimal.ZERO.equals(worldMovingBlock.getMovementInfo().getSpeed().getZ())) {
             return;
         }
-        if (planar) {
+        if (!BigDecimal.ZERO.equals(worldMovingBlock.getMovementInfo().getSpeed().getX())
+                || !BigDecimal.ZERO.equals(worldMovingBlock.getMovementInfo().getSpeed().getY())) {
+            applyFriction(worldMovingBlock);
             settlePlanarSpeed(world, worldMovingBlock);
         }
-        if (vertical) {
+        if (!BigDecimal.ZERO.equals(worldMovingBlock.getMovementInfo().getSpeed().getY())) {
             settleVerticalSpeed(world, worldMovingBlock);
         }
     }
@@ -953,8 +955,7 @@ public class MovementManagerImpl implements MovementManager {
     /**
      * 对人类玩家应用摩擦力，当他们停止移动时减慢速度
      */
-    @Override
-    public void applyFriction(Block block) {
+    private void applyFriction(Block block) {
         if (!block.getMovementInfo().getSpeed().getX().equals(BigDecimal.ZERO)) {
             BigDecimal newXSpeed = block.getMovementInfo().getSpeed().getX()
                     .multiply(MovementConstants.FRICTION_FACTOR);

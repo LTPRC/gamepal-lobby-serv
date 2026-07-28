@@ -285,7 +285,7 @@ public class SkillManagerImpl implements SkillManager {
                 movementManager.settleAcceleration(world, player, BlockUtil.locateCoordinateWithDirectionAndDistance(
                         new Coordinate(), BlockUtil.changeAngle(direction, BigDecimal.valueOf(180)),
                         BlockConstants.DODGE_RADIUS), null, null);
-                movementManager.settleSpeed(world, player, true, false);
+//                movementManager.settleSpeed(world, player);
                 player.getMovementInfo().setFaceDirection(direction);
                 break;
             case SkillConstants.SKILL_CODE_LAY_MINE:

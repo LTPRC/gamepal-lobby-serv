@@ -708,19 +708,19 @@ public class SceneManagerImpl implements SceneManager {
                                                     final boolean useWorldCoordinate, final long timestamp) {
         JSONObject rst = new JSONObject();
         if (useWorldCoordinate) {
-            rst.putAll(JSON.parseObject(JSON.toJSONString(block.getWorldCoordinate())));
+            rst.putAll((JSONObject) JSON.toJSON(block.getWorldCoordinate()));
         } else {
             Region region = world.getRegionMap().get(block.getWorldCoordinate().getRegionNo());
             Block from = world.getCreatureMap().get(userCode);
             Coordinate coordinate = BlockUtil.adjustCoordinate(block.getWorldCoordinate().getCoordinate(),
                     BlockUtil.getCoordinateRelation(from.getWorldCoordinate().getSceneCoordinate(),
                             block.getWorldCoordinate().getSceneCoordinate()), region.getHeight(), region.getWidth());
-            rst.putAll(JSON.parseObject(JSON.toJSONString(coordinate)));
+            rst.putAll((JSONObject) JSON.toJSON(coordinate));
         }
-        rst.putAll(JSON.parseObject(JSON.toJSONString(block.getMovementInfo())));
+        rst.putAll((JSONObject) JSON.toJSON(block.getMovementInfo()));
         switch (block.getBlockInfo().getType()) {
             case BlockConstants.BLOCK_TYPE_PLAYER:
-                rst.putAll(JSON.parseObject(JSON.toJSONString(world.getPlayerInfoMap().get(block.getBlockInfo().getId()))));
+                rst.putAll((JSONObject) JSON.toJSON(world.getPlayerInfoMap().get(block.getBlockInfo().getId())));
                 break;
             case BlockConstants.BLOCK_TYPE_DROP:
                 if (!world.getDropMap().containsKey(block.getBlockInfo().getId())) {
@@ -752,7 +752,7 @@ public class SceneManagerImpl implements SceneManager {
 //                }
 //                break;
             case BlockConstants.BLOCK_TYPE_HUMAN_REMAIN_CONTAINER:
-                rst.putAll(JSON.parseObject(JSON.toJSONString(world.getPlayerInfoMap().get(block.getBlockInfo().getId()))));
+                rst.putAll((JSONObject) JSON.toJSON(world.getPlayerInfoMap().get(block.getBlockInfo().getId())));
                 break;
             case BlockConstants.BLOCK_TYPE_FARM:
                 if (!world.getFarmMap().containsKey(block.getBlockInfo().getId())) {
@@ -764,7 +764,7 @@ public class SceneManagerImpl implements SceneManager {
             default:
                 break;
         }
-        rst.putAll(JSON.parseObject(JSON.toJSONString(block.getBlockInfo())));
+        rst.putAll((JSONObject) JSON.toJSON(block.getBlockInfo()));
         return rst;
     }
 
