@@ -228,7 +228,7 @@ public class WebSocketServiceImpl implements WebSocketService {
                 int newRelation = setRelation.getInteger("newRelation");
                 boolean isAbsolute = setRelation.getBoolean("isAbsolute");
                 val setRelationRst = playerService.setRelation(userCode1, userCode2, newRelation, isAbsolute, true);
-                if (setRelationRst.getStatusCode().isError()) {
+                if (!setRelationRst.isSuccess()) {
                     logger.warn(setRelationRst);
                 }
             }

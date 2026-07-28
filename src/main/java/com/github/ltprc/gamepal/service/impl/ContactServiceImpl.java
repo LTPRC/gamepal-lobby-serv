@@ -2,7 +2,7 @@ package com.github.ltprc.gamepal.service.impl;
 
 import com.alibaba.fastjson.JSONArray;
 import com.github.ltprc.gamepal.dto.AddContactRequest;
-import com.github.ltprc.gamepal.dto.GameResponse;
+import com.github.ltprc.gamepal.dto.UserResponse;
 import com.github.ltprc.gamepal.dto.GetContactsRequest;
 import com.github.ltprc.gamepal.dto.RemoveContactRequest;
 import com.github.ltprc.gamepal.service.ContactService;
@@ -19,8 +19,8 @@ public class ContactServiceImpl implements ContactService {
     private Map<String, Set<String>> contactMap = new ConcurrentHashMap<>(); // userCode, message queue
 
     @Override
-    public GameResponse addContact(AddContactRequest request) {
-        GameResponse rst = GameResponse.success();
+    public UserResponse addContact(AddContactRequest request) {
+        UserResponse rst = UserResponse.success();
         String userCode = request.getUserCode();
         String nextUserCode = request.getNextUserCode();
         if (!contactMap.containsKey(userCode)) {
@@ -34,21 +34,21 @@ public class ContactServiceImpl implements ContactService {
     }
 
     @Override
-    public GameResponse removeContact(RemoveContactRequest request) {
-        GameResponse rst = GameResponse.success();
+    public UserResponse removeContact(RemoveContactRequest request) {
+        UserResponse rst = UserResponse.success();
         String userCode = request.getUserCode();
         String nextUserCode = request.getNextUserCode();
         Set<String> contacts = contactMap.get(userCode);
         if (null == contacts || !contacts.contains(nextUserCode)) {
-            return GameResponse.error(ErrorUtil.ERROR_1011);
+            return UserResponse.error(ErrorUtil.ERROR_1011);
         }
         contacts.remove(nextUserCode);
         return rst;
     }
 
     @Override
-    public GameResponse getAllContacts(GetContactsRequest request) {
-        GameResponse rst = GameResponse.success();
+    public UserResponse getAllContacts(GetContactsRequest request) {
+        UserResponse rst = UserResponse.success();
         String userCode = request.getUserCode();
         JSONArray contacts = new JSONArray();
         Set<String> userContacts = contactMap.get(userCode);

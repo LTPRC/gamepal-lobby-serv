@@ -4,7 +4,7 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.github.ltprc.gamepal.config.GameConstants;
 import com.github.ltprc.gamepal.config.GamePalConstants;
-import com.github.ltprc.gamepal.dto.GameResponse;
+import com.github.ltprc.gamepal.dto.UserResponse;
 import com.github.ltprc.gamepal.model.game.Cash;
 import com.github.ltprc.gamepal.model.game.Dice;
 import com.github.ltprc.gamepal.model.game.lv.LasVegasGame;
@@ -39,12 +39,12 @@ public class StateMachineServiceImpl implements StateMachineService {
     private UserService userService;
 
     @Override
-    public GameResponse gameTerminalState(GameTerminal gameTerminal) {
-        GameResponse rst = GameResponse.success();
+    public UserResponse gameTerminalState(GameTerminal gameTerminal) {
+        UserResponse rst = UserResponse.success();
         GameWorld world = gameTerminal.getWorld();
         if (null == world) {
             gameTerminal.addOutput("用户信息错误，终端机载入失败。");
-            return GameResponse.error(ErrorUtil.ERROR_1021);
+            return UserResponse.error(ErrorUtil.ERROR_1021);
         }
         switch (gameTerminal.getStatus()) {
             case GameConstants.GAME_PLAYER_STATUS_END:
@@ -111,7 +111,7 @@ public class StateMachineServiceImpl implements StateMachineService {
             case GameConstants.GAME_PLAYER_STATUS_PLAYING:
                 if (null == gameTerminal.getGame()) {
                     gameTerminal.addOutput("用户信息错误，桌游局载入失败。");
-                    return GameResponse.error(ErrorUtil.ERROR_1022);
+                    return UserResponse.error(ErrorUtil.ERROR_1022);
                 }
                 switch (gameTerminal.getGame().getType()) {
                     case GameConstants.GAME_TYPE_LAS_VEGAS:
@@ -119,21 +119,21 @@ public class StateMachineServiceImpl implements StateMachineService {
                         break;
                     default:
                         gameTerminal.addOutput("目前不支持这种游戏类型。");
-                        return GameResponse.error(ErrorUtil.ERROR_1025);
+                        return UserResponse.error(ErrorUtil.ERROR_1025);
                 }
                 break;
             default:
-                return GameResponse.error(ErrorUtil.ERROR_1026);
+                return UserResponse.error(ErrorUtil.ERROR_1026);
         }
         return rst;
     }
 
     @Override
-    public GameResponse gameTerminalInput(GameTerminal gameTerminal, String input) {
+    public UserResponse gameTerminalInput(GameTerminal gameTerminal, String input) {
         GameWorld world = gameTerminal.getWorld();
         if (null == world) {
             gameTerminal.addOutput("用户信息错误，终端机载入失败。");
-            return GameResponse.error(ErrorUtil.ERROR_1021);
+            return UserResponse.error(ErrorUtil.ERROR_1021);
         }
         int inputInt;
         switch (gameTerminal.getStatus()) {
@@ -222,7 +222,7 @@ public class StateMachineServiceImpl implements StateMachineService {
             case GameConstants.GAME_PLAYER_STATUS_PLAYING:
                 if (null == gameTerminal.getGame()) {
                     gameTerminal.addOutput("用户信息错误，桌游局载入失败。");
-                    return GameResponse.error(ErrorUtil.ERROR_1022);
+                    return UserResponse.error(ErrorUtil.ERROR_1022);
                 }
                 switch (gameTerminal.getGame().getType()) {
                     case GameConstants.GAME_TYPE_LAS_VEGAS:
@@ -230,7 +230,7 @@ public class StateMachineServiceImpl implements StateMachineService {
                         break;
                     default:
                         gameTerminal.addOutput("目前不支持这种游戏类型。");
-                        return GameResponse.error(ErrorUtil.ERROR_1025);
+                        return UserResponse.error(ErrorUtil.ERROR_1025);
                 }
                 break;
         }
@@ -238,8 +238,8 @@ public class StateMachineServiceImpl implements StateMachineService {
     }
 
     @Override
-    public GameResponse lasVegasState(GameTerminal gameTerminal) {
-        GameResponse rst = GameResponse.success();
+    public UserResponse lasVegasState(GameTerminal gameTerminal) {
+        UserResponse rst = UserResponse.success();
         GameWorld world = gameTerminal.getWorld();
         LasVegasGame game = (LasVegasGame) gameTerminal.getGame();
 //        if (game.getPlayerMap().entrySet().stream().filter(entry -> entry.getValue().getId().equals(gameTerminal.getId())).count() == 0) {
@@ -310,8 +310,8 @@ public class StateMachineServiceImpl implements StateMachineService {
     }
 
     @Override
-    public GameResponse lasVegasInput(GameTerminal gameTerminal, String input) {
-        GameResponse rst = GameResponse.success();
+    public UserResponse lasVegasInput(GameTerminal gameTerminal, String input) {
+        UserResponse rst = UserResponse.success();
         int inputInt;
         LasVegasGame game = (LasVegasGame) gameTerminal.getGame();
         // Operate

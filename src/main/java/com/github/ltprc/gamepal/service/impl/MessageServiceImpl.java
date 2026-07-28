@@ -9,7 +9,7 @@ import com.github.ltprc.gamepal.config.BlockConstants;
 import com.github.ltprc.gamepal.config.CreatureConstants;
 import com.github.ltprc.gamepal.config.GamePalConstants;
 import com.github.ltprc.gamepal.config.MessageConstants;
-import com.github.ltprc.gamepal.dto.GameResponse;
+import com.github.ltprc.gamepal.dto.UserResponse;
 import com.github.ltprc.gamepal.dto.SendMessageRequest;
 import com.github.ltprc.gamepal.manager.CommandManager;
 import com.github.ltprc.gamepal.manager.SceneManager;
@@ -59,10 +59,10 @@ public class MessageServiceImpl implements MessageService {
      * As long as voice message cannot be transmitted by websocket, this method must be used.
      */
     @Override
-    public GameResponse sendMessage(SendMessageRequest request) {
+    public UserResponse sendMessage(SendMessageRequest request) {
         Message msg = new Message(request.getType(), request.getScope(),
                 request.getFromUserCode(), request.getToUserCode(), request.getContent());
-        GameResponse rst = GameResponse.success();
+        UserResponse rst = UserResponse.success();
         if (msg.getType() == MessageConstants.MESSAGE_TYPE_VOICE) {
             collectMessage(msg.getFromUserCode(), new Message(MessageConstants.MESSAGE_TYPE_PRINTED, msg.getScope(),
                     msg.getFromUserCode(), msg.getToUserCode(), MessageConstants.MESSAGE_PRINTED_CONTENT_VOICE));
@@ -72,8 +72,8 @@ public class MessageServiceImpl implements MessageService {
     }
 
     @Override
-    public GameResponse collectMessage(String userCode, Message msg) {
-        GameResponse rst = GameResponse.success();
+    public UserResponse collectMessage(String userCode, Message msg) {
+        UserResponse rst = UserResponse.success();
         if (null != msg.getContent() && msg.getContent().indexOf(MessageConstants.COMMAND_PREFIX) == 0) {
             // Command detected
             String commandContent = StringUtils.trim(msg.getContent().substring(1));
@@ -81,12 +81,12 @@ public class MessageServiceImpl implements MessageService {
         }
         GameWorld world = userService.getWorldByUserCode(userCode);
         if (null == world) {
-            return GameResponse.error(ErrorUtil.ERROR_1016);
+            return UserResponse.error(ErrorUtil.ERROR_1016);
         }
         Block player = world.getCreatureMap().get(userCode);
         if (null == player) {
             logger.error(ErrorUtil.ERROR_1007 + "userCode: " + userCode);
-            return GameResponse.error(ErrorUtil.ERROR_1007);
+            return UserResponse.error(ErrorUtil.ERROR_1007);
         }
         Region region = world.getRegionMap().get(player.getWorldCoordinate().getRegionNo());
         switch (msg.getScope()) {

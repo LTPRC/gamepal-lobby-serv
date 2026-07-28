@@ -1,8 +1,8 @@
 package com.github.ltprc.gamepal.manager;
 
-import com.github.ltprc.gamepal.dto.GameResponse;
+import com.github.ltprc.gamepal.dto.UserResponse;
 
 public interface CommandManager {
 
-    GameResponse useCommand(String userCode, String commandContent);
+    UserResponse useCommand(String userCode, String commandContent);
 }

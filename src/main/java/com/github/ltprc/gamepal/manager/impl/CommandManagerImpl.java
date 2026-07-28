@@ -6,7 +6,7 @@ import com.github.ltprc.gamepal.config.BlockConstants;
 import com.github.ltprc.gamepal.config.BuffConstants;
 import com.github.ltprc.gamepal.config.CreatureConstants;
 import com.github.ltprc.gamepal.config.GamePalConstants;
-import com.github.ltprc.gamepal.dto.GameResponse;
+import com.github.ltprc.gamepal.dto.UserResponse;
 import com.github.ltprc.gamepal.factory.CreatureFactory;
 import com.github.ltprc.gamepal.manager.BuffManager;
 import com.github.ltprc.gamepal.manager.CommandManager;
@@ -61,15 +61,15 @@ public class CommandManagerImpl implements CommandManager {
     private ItemManager itemManager;
 
     @Override
-    public GameResponse useCommand(String userCode, String commandContent) {
-        GameResponse rst = GameResponse.success();
+    public UserResponse useCommand(String userCode, String commandContent) {
+        UserResponse rst = UserResponse.success();
         GameWorld world = userService.getWorldByUserCode(userCode);
         if (null == world) {
-            return GameResponse.error(ErrorUtil.ERROR_1016);
+            return UserResponse.error(ErrorUtil.ERROR_1016);
         }
         Map<String, Block> creatureMap = world.getCreatureMap();
         if (!creatureMap.containsKey(userCode)) {
-            return GameResponse.error(ErrorUtil.ERROR_1007);
+            return UserResponse.error(ErrorUtil.ERROR_1007);
         }
         Block player = creatureMap.get(userCode);
         Region region = world.getRegionMap().get(player.getWorldCoordinate().getRegionNo());
@@ -243,7 +243,7 @@ public class CommandManagerImpl implements CommandManager {
                 break;
             default:
                 playerService.generateNotificationMessage(userCode, "无效指令。");
-                return GameResponse.error(ErrorUtil.ERROR_1045);
+                return UserResponse.error(ErrorUtil.ERROR_1045);
         }
         return rst;
     }

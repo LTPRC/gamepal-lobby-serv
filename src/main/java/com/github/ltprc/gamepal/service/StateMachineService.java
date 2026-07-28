@@ -1,15 +1,15 @@
 package com.github.ltprc.gamepal.service;
 
-import com.github.ltprc.gamepal.dto.GameResponse;
+import com.github.ltprc.gamepal.dto.UserResponse;
 import com.github.ltprc.gamepal.terminal.GameTerminal;
 
 public interface StateMachineService {
 
-    GameResponse gameTerminalState(GameTerminal gameTerminal);
+    UserResponse gameTerminalState(GameTerminal gameTerminal);
 
-    GameResponse gameTerminalInput(GameTerminal gameTerminal, String input);
+    UserResponse gameTerminalInput(GameTerminal gameTerminal, String input);
 
-    GameResponse lasVegasState(GameTerminal gameTerminal);
+    UserResponse lasVegasState(GameTerminal gameTerminal);
 
-    GameResponse lasVegasInput(GameTerminal gameTerminal, String input);
+    UserResponse lasVegasInput(GameTerminal gameTerminal, String input);
 }

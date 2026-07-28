@@ -1,6 +1,6 @@
 package com.github.ltprc.gamepal.service;
 
-import com.github.ltprc.gamepal.dto.GameResponse;
+import com.github.ltprc.gamepal.dto.UserResponse;
 import com.github.ltprc.gamepal.model.item.Item;
 import com.github.ltprc.gamepal.model.item.Recipe;
 import com.github.ltprc.gamepal.model.map.structure.Structure;
@@ -13,9 +13,9 @@ public interface WorldService {
 
     Map<String, GameWorld> getWorldMap();
 
-    GameResponse addWorld(String worldId);
+    UserResponse addWorld(String worldId);
 
-    GameResponse removeWorld(String worldId);
+    UserResponse removeWorld(String worldId);
 
     Map<String, Item> getItemMap();
 

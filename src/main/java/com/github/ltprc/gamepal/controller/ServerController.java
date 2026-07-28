@@ -3,7 +3,7 @@ package com.github.ltprc.gamepal.controller;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.github.ltprc.gamepal.dto.CancelAccountRequest;
-import com.github.ltprc.gamepal.dto.GameResponse;
+import com.github.ltprc.gamepal.dto.UserResponse;
 import com.github.ltprc.gamepal.dto.LoginRequest;
 import com.github.ltprc.gamepal.dto.LogoffRequest;
 import com.github.ltprc.gamepal.dto.RegisterRequest;
@@ -33,7 +33,7 @@ public class ServerController {
     public ResponseEntity<String> registerAccount(@RequestBody JSONObject requestBody) {
         try {
             RegisterRequest request = requestBody.getJSONObject("body").toJavaObject(RegisterRequest.class);
-            GameResponse response = userService.registerAccount(request);
+            UserResponse response = userService.registerAccount(request);
             return toResponseEntity(response);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1002));
@@ -44,7 +44,7 @@ public class ServerController {
     public ResponseEntity<String> cancelAccount(@RequestBody JSONObject requestBody) {
         try {
             CancelAccountRequest request = requestBody.getJSONObject("body").toJavaObject(CancelAccountRequest.class);
-            GameResponse response = userService.cancelAccount(request);
+            UserResponse response = userService.cancelAccount(request);
             return toResponseEntity(response);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1002));
@@ -55,7 +55,7 @@ public class ServerController {
     public ResponseEntity<String> login(@RequestBody JSONObject requestBody) {
         try {
             LoginRequest request = requestBody.getJSONObject("body").toJavaObject(LoginRequest.class);
-            GameResponse response = userService.login(request);
+            UserResponse response = userService.login(request);
             return toResponseEntity(response);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1002));
@@ -66,7 +66,7 @@ public class ServerController {
     public ResponseEntity<String> logoff(@RequestBody JSONObject requestBody) {
         try {
             LogoffRequest request = requestBody.getJSONObject("body").toJavaObject(LogoffRequest.class);
-            GameResponse response = userService.logoff(request);
+            UserResponse response = userService.logoff(request);
             return toResponseEntity(response);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1002));
@@ -80,7 +80,7 @@ public class ServerController {
     public ResponseEntity<String> sendMessage(@RequestBody JSONObject requestBody) {
         try {
             SendMessageRequest request = requestBody.getJSONObject("body").toJavaObject(SendMessageRequest.class);
-            GameResponse response = messageService.sendMessage(request);
+            UserResponse response = messageService.sendMessage(request);
             return toResponseEntity(response);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1002));
@@ -89,12 +89,20 @@ public class ServerController {
 
     @RequestMapping(value = "/getworldnames", method = RequestMethod.POST)
     public ResponseEntity<String> getWorldNames() {
-        GameResponse response = userService.getWorldNames();
+        UserResponse response = userService.getWorldNames();
         return toResponseEntity(response);
     }
 
-    private ResponseEntity<String> toResponseEntity(GameResponse response) {
-        String body = JSON.toJSONString(response);
+    private ResponseEntity<String> toResponseEntity(UserResponse response) {
+        JSONObject json = new JSONObject();
+        json.put("code", response.getCode());
+        if (response.getData() != null) {
+            json.putAll(response.getData());
+        }
+        if (response.getBody() != null) {
+            json.putAll(response.getBody());
+        }
+        String body = json.toJSONString();
         if (response.isSuccess()) {
             return ResponseEntity.ok().body(body);
         }

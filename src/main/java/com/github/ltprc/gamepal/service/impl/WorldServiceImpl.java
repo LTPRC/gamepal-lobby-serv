@@ -7,7 +7,7 @@ import com.github.ltprc.gamepal.config.BlockConstants;
 import com.github.ltprc.gamepal.config.GamePalConstants;
 import com.github.ltprc.gamepal.config.ItemConstants;
 import com.github.ltprc.gamepal.config.RegionConstants;
-import com.github.ltprc.gamepal.dto.GameResponse;
+import com.github.ltprc.gamepal.dto.UserResponse;
 import com.github.ltprc.gamepal.factory.BlockFactory;
 import com.github.ltprc.gamepal.factory.RegionFactory;
 import com.github.ltprc.gamepal.factory.SceneFactory;
@@ -79,10 +79,10 @@ public class WorldServiceImpl implements WorldService {
     }
 
     @Override
-    public GameResponse addWorld(String worldId) {
-        GameResponse rst = GameResponse.success();
+    public UserResponse addWorld(String worldId) {
+        UserResponse rst = UserResponse.success();
         if (worldMap.containsKey(worldId)) {
-            return GameResponse.error(ErrorUtil.ERROR_1015);
+            return UserResponse.error(ErrorUtil.ERROR_1015);
         }
         GameWorld world = new GameWorld();
         world.setId(worldId);
@@ -92,11 +92,11 @@ public class WorldServiceImpl implements WorldService {
     }
 
     @Override
-    public GameResponse removeWorld(String worldId) {
-        GameResponse rst = GameResponse.success();
+    public UserResponse removeWorld(String worldId) {
+        UserResponse rst = UserResponse.success();
         GameWorld world = worldMap.get(worldId);
         if (null == world) {
-            return GameResponse.error(ErrorUtil.ERROR_1019);
+            return UserResponse.error(ErrorUtil.ERROR_1019);
         }
         world.getOnlineMap().forEach((key, value) -> userService.logoff(key, "", false));
         worldMap.remove(worldId);

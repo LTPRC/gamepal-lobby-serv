@@ -14,7 +14,7 @@ import com.github.ltprc.gamepal.config.GamePalConstants;
 import com.github.ltprc.gamepal.config.ItemConstants;
 import com.github.ltprc.gamepal.config.MissionConstants;
 import com.github.ltprc.gamepal.dto.CancelAccountRequest;
-import com.github.ltprc.gamepal.dto.GameResponse;
+import com.github.ltprc.gamepal.dto.UserResponse;
 import com.github.ltprc.gamepal.dto.LoginRequest;
 import com.github.ltprc.gamepal.dto.LogoffRequest;
 import com.github.ltprc.gamepal.dto.RegisterRequest;
@@ -68,13 +68,13 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public GameResponse registerAccount(RegisterRequest request) {
-        GameResponse rst = GameResponse.success();
+    public UserResponse registerAccount(RegisterRequest request) {
+        UserResponse rst = UserResponse.success();
 
         UserInfo userInfo = new UserInfo();
         String userCode = UUID.randomUUID().toString();
         if (!userInfoRepository.queryUserInfoByUserCode(userCode).isEmpty()) {
-            return GameResponse.error(ErrorUtil.ERROR_1001);
+            return UserResponse.error(ErrorUtil.ERROR_1001);
         }
         String username = request.getUsername();
         userInfo.setUsername(username);
@@ -82,7 +82,7 @@ public class UserServiceImpl implements UserService {
         userInfo.setPassword(password);
 
         if (!userInfoRepository.queryUserInfoByUsername(username).isEmpty()) {
-            return GameResponse.error(ErrorUtil.ERROR_1004);
+            return UserResponse.error(ErrorUtil.ERROR_1004);
         }
         userInfo.setUserCode(userCode);
         userInfo.setStatus(0);
@@ -97,8 +97,8 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public GameResponse cancelAccount(CancelAccountRequest request) {
-        GameResponse rst = GameResponse.success();
+    public UserResponse cancelAccount(CancelAccountRequest request) {
+        UserResponse rst = UserResponse.success();
         String userCode = request.getUserCode();
         userInfoRepository.deleteUserInfoByUserCode(userCode);
 
@@ -108,22 +108,22 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public GameResponse login(LoginRequest request) {
-        GameResponse rst = GameResponse.success();
+    public UserResponse login(LoginRequest request) {
+        UserResponse rst = UserResponse.success();
         String username = request.getUsername();
         String password = request.getPassword();
         String worldId = request.getWorldId();
         if (StringUtils.isBlank(worldId)) {
-            return GameResponse.error(ErrorUtil.ERROR_1016);
+            return UserResponse.error(ErrorUtil.ERROR_1016);
         }
         List<UserInfo> userInfoList = userInfoRepository.queryUserInfoByUsernameAndPassword(username, password);
         if (userInfoList.isEmpty()) {
-            return GameResponse.error(ErrorUtil.ERROR_1005);
+            return UserResponse.error(ErrorUtil.ERROR_1005);
         }
         String userCode = userInfoList.get(0).getUserCode();
         GameWorld world = worldService.getWorldMap().get(worldId);
         if (null == world) {
-            return GameResponse.error(ErrorUtil.ERROR_1016);
+            return UserResponse.error(ErrorUtil.ERROR_1016);
         }
         if (!world.getCreatureMap().containsKey(userCode)) {
             // Initialize creature info
@@ -193,7 +193,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public GameResponse logoff(LogoffRequest request) {
+    public UserResponse logoff(LogoffRequest request) {
         String userCode = request.getUserCode();
         String token = request.getToken();
         return logoff(userCode, token, true);
@@ -201,14 +201,14 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public GameResponse logoff(String userCode, String token, boolean needToken) {
-        GameResponse rst = GameResponse.success();
+    public UserResponse logoff(String userCode, String token, boolean needToken) {
+        UserResponse rst = UserResponse.success();
         GameWorld world = getWorldByUserCode(userCode);
         if (null == world) {
-            return GameResponse.error(ErrorUtil.ERROR_1018);
+            return UserResponse.error(ErrorUtil.ERROR_1018);
         }
         if (needToken && !token.equals(world.getTokenMap().get(userCode))) {
-            return GameResponse.error(ErrorUtil.ERROR_1006);
+            return UserResponse.error(ErrorUtil.ERROR_1006);
         }
         worldService.registerOffline(world, userCode);
         world.getMessageMap().remove(userCode);
@@ -216,8 +216,8 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public GameResponse getWorldNames() {
-        GameResponse rst = GameResponse.success();
+    public UserResponse getWorldNames() {
+        UserResponse rst = UserResponse.success();
         JSONArray worldNames = new JSONArray();
         worldService.getWorldMap().values().stream().map(world -> {
             JSONObject worldName = new JSONObject();

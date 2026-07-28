@@ -1,6 +1,7 @@
 package com.github.ltprc.gamepal.service;
 
-import com.github.ltprc.gamepal.dto.GameResponse;
+import com.alibaba.fastjson.JSONObject;
+import com.github.ltprc.gamepal.dto.UserResponse;
 import com.github.ltprc.gamepal.dto.LoginRequest;
 import com.github.ltprc.gamepal.dto.LogoffRequest;
 import com.github.ltprc.gamepal.dto.RegisterRequest;
@@ -8,17 +9,17 @@ import com.github.ltprc.gamepal.dto.CancelAccountRequest;
 import com.github.ltprc.gamepal.model.map.world.GameWorld;
 
 public interface UserService {
-    GameResponse registerAccount(RegisterRequest request);
+    UserResponse registerAccount(RegisterRequest request);
 
-    GameResponse cancelAccount(CancelAccountRequest request);
+    UserResponse cancelAccount(CancelAccountRequest request);
 
-    GameResponse login(LoginRequest request);
+    UserResponse login(LoginRequest request);
 
-    GameResponse logoff(LogoffRequest request);
+    UserResponse logoff(LogoffRequest request);
 
-    GameResponse logoff(String userCode, String token, boolean needToken);
+    UserResponse logoff(String userCode, String token, boolean needToken);
 
-    GameResponse getWorldNames();
+    UserResponse getWorldNames();
 
     GameWorld getWorldByUserCode(String userCode);
 
