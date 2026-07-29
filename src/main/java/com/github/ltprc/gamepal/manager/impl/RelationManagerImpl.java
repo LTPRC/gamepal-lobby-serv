@@ -10,6 +10,7 @@ import com.github.ltprc.gamepal.model.map.world.GameWorld;
 import com.github.ltprc.gamepal.model.message.Message;
 import com.github.ltprc.gamepal.service.MessageService;
 import com.github.ltprc.gamepal.service.UserService;
+import com.github.ltprc.gamepal.registry.WorldDataRegistry;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -30,14 +31,18 @@ public class RelationManagerImpl implements RelationManager {
     @Autowired
     private MessageService messageService;
 
+    @Autowired
+    private WorldDataRegistry worldDataRegistry;
+
     @Override
     public Map<String, Integer> getRelationMap(GameWorld world, String userCode) {
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         if (GamePalConstants.PLAYER_TYPE_HUMAN != playerInfoMap.get(userCode).getPlayerType()
                 && CreatureConstants.CREATURE_TYPE_HUMAN != playerInfoMap.get(userCode).getCreatureType()) {
             return new ConcurrentHashMap<>();
         }
-        Map<String, Map<String, Integer>> relationMap = world.getRelationMap();
+        Map<String, Map<String, Integer>> relationMap = worldData.getRelationMap();
         if (!relationMap.containsKey(userCode)) {
             relationMap.put(userCode, new ConcurrentHashMap<>());
         }
@@ -46,8 +51,9 @@ public class RelationManagerImpl implements RelationManager {
 
     @Override
     public int setRelation(GameWorld world, String userCode, String nextUserCode, int newRelation, boolean isAbsolute) {
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
-        Map<String, Map<String, Integer>> relationMap = world.getRelationMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
+        Map<String, Map<String, Integer>> relationMap = worldData.getRelationMap();
 
         if (!relationMap.containsKey(userCode)) {
             relationMap.put(userCode, new ConcurrentHashMap<>());
@@ -83,8 +89,9 @@ public class RelationManagerImpl implements RelationManager {
 
     @Override
     public String findTopBossId(GameWorld world, String userCode) {
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<String, Block> creatureMap = worldData.getCreatureMap();
+        Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         if (!creatureMap.containsKey(userCode) || !playerInfoMap.containsKey(userCode)) {
             return userCode;
         }
@@ -111,8 +118,9 @@ public class RelationManagerImpl implements RelationManager {
      */
     @Override
     public int setMember(GameWorld world, String userCode, String userCode1, String userCode2) {
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<String, Block> creatureMap = worldData.getCreatureMap();
+        Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
 
         if (userCode.equals(userCode1)) {
             if (StringUtils.isBlank(userCode2)) {
@@ -158,9 +166,10 @@ public class RelationManagerImpl implements RelationManager {
     private void sendNotification(String userCode, String content) {
         GameWorld world = userService.getWorldByUserCode(userCode);
         if (world == null) return;
-        Map<String, Block> creatureMap = world.getCreatureMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<String, Block> creatureMap = worldData.getCreatureMap();
         if (!creatureMap.containsKey(userCode)) return;
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
+        Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         if (!playerInfoMap.containsKey(userCode)) return;
         if (playerInfoMap.get(userCode).getPlayerType() != GamePalConstants.PLAYER_TYPE_HUMAN) return;
 

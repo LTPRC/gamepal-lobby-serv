@@ -9,6 +9,7 @@ import com.github.ltprc.gamepal.manager.ItemManager;
 import com.github.ltprc.gamepal.manager.MovementManager;
 import com.github.ltprc.gamepal.manager.SceneManager;
 import com.github.ltprc.gamepal.manager.SkillManager;
+import com.github.ltprc.gamepal.registry.StaticDataRegistry;
 import com.github.ltprc.gamepal.service.WorldService;
 import com.github.ltprc.gamepal.model.creature.PlayerInfo;
 import com.github.ltprc.gamepal.model.creature.Skill;
@@ -25,6 +26,7 @@ import com.github.ltprc.gamepal.model.map.world.GameWorld;
 import com.github.ltprc.gamepal.util.BlockUtil;
 import com.github.ltprc.gamepal.util.ErrorUtil;
 import com.github.ltprc.gamepal.util.SkillUtil;
+import com.github.ltprc.gamepal.registry.WorldDataRegistry;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,20 +56,27 @@ public class SkillManagerImpl implements SkillManager {
     @Autowired
     private WorldService worldService;
 
+    @Autowired
+    private StaticDataRegistry staticDataRegistry;
+
+    @Autowired
+    private WorldDataRegistry worldDataRegistry;
+
     @Override
     public boolean executeSkill(GameWorld world, String userCode, int skillNo) {
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<String, Block> creatureMap = worldData.getCreatureMap();
+        Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         PlayerInfo playerInfo = playerInfoMap.get(userCode);
         Block player = creatureMap.get(userCode);
-        Map<Integer, Structure> structureMap = worldService.getStructureMap();
+        Map<Integer, Structure> structureMap = staticDataRegistry.getStructureMap();
         BigDecimal height = structureMap.getOrDefault(player.getBlockInfo().getCode(), Structure.EMPTY)
                 .getShape().getRadius().getZ();
         WorldCoordinate bottomWorldCoordinate = new WorldCoordinate(player.getWorldCoordinate());
         WorldCoordinate middleWorldCoordinate = new WorldCoordinate(player.getWorldCoordinate());
         middleWorldCoordinate.getCoordinate().setZ(middleWorldCoordinate.getCoordinate().getZ()
                 .add(height.multiply(BigDecimal.valueOf(0.6D))));
-        Region region = world.getRegionMap().get(player.getWorldCoordinate().getRegionNo());
+        Region region = worldData.getRegionMap().get(player.getWorldCoordinate().getRegionNo());
         double gaussianValue = ThreadLocalRandom.current().nextGaussian();
         BigDecimal direction = player.getMovementInfo().getFaceDirection();
         BigDecimal shakingAngle = BigDecimal.valueOf(gaussianValue * (playerInfo.getPrecisionMax() - playerInfo.getPrecision()) / playerInfo.getPrecisionMax());

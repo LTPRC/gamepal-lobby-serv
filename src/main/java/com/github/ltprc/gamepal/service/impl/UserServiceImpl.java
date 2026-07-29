@@ -41,6 +41,8 @@ import com.github.ltprc.gamepal.repository.entity.UserInfo;
 import com.github.ltprc.gamepal.repository.UserInfoRepository;
 import com.github.ltprc.gamepal.util.ErrorUtil;
 
+import com.github.ltprc.gamepal.registry.StaticDataRegistry;
+import com.github.ltprc.gamepal.registry.WorldDataRegistry;
 @Service
 public class UserServiceImpl implements UserService {
 
@@ -63,6 +65,12 @@ public class UserServiceImpl implements UserService {
 
     @Autowired
     private ItemManager itemManager;
+
+    @Autowired
+    private WorldDataRegistry worldDataRegistry;
+
+    @Autowired
+    private StaticDataRegistry staticDataRegistry;
 
     private Map<String, String> userWorldMap = new ConcurrentHashMap<>(); // userCode, worldId
 
@@ -125,16 +133,17 @@ public class UserServiceImpl implements UserService {
         if (null == world) {
             return UserResponse.error(ErrorUtil.ERROR_1016);
         }
-        if (!world.getCreatureMap().containsKey(userCode)) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        if (!worldData.getCreatureMap().containsKey(userCode)) {
             // Initialize creature info
-            world.getCreatureMap().put(userCode, npcManager.createCreature(world, GamePalConstants.PLAYER_TYPE_HUMAN,
+            worldData.getCreatureMap().put(userCode, npcManager.createCreature(world, GamePalConstants.PLAYER_TYPE_HUMAN,
                     CreatureConstants.CREATURE_TYPE_HUMAN, userCode));
         }
-        Block player = world.getCreatureMap().get(userCode);
+        Block player = worldData.getCreatureMap().get(userCode);
         npcManager.putCreature(world, userCode, player.getWorldCoordinate());
-        if (world.getPlayerInfoMap().get(userCode).getPlayerStatus() == GamePalConstants.PLAYER_STATUS_INIT) {
+        if (worldData.getPlayerInfoMap().get(userCode).getPlayerStatus() == GamePalConstants.PLAYER_STATUS_INIT) {
             // Initialize items
-            worldService.getItemMap().keySet()
+            staticDataRegistry.getItemMap().keySet()
                     .forEach(itemNo -> {
                         switch (itemNo.charAt(0)) {
                             case ItemConstants.ITEM_CHARACTER_TOOL:
@@ -172,7 +181,7 @@ public class UserServiceImpl implements UserService {
                                         List<MissionInfo> missions = qwenResponseList.stream()
                                                 .map(content -> new MissionInfo(MissionConstants.MISSION_STATUS_INITIATED, content))
                                                 .collect(Collectors.toList());
-                                        world.getPlayerInfoMap().get(userCode).getMissions().addAll(missions);
+                                        worldData.getPlayerInfoMap().get(userCode).getMissions().addAll(missions);
                                     } catch (NumberFormatException e) {
                                         logger.error(ErrorUtil.ERROR_1046 + "userCode: " + userCode);
                                         return;
@@ -186,9 +195,9 @@ public class UserServiceImpl implements UserService {
         }
         // Update online token
         String token = UUID.randomUUID().toString();
-        world.getTokenMap().put(userCode, token);
+        worldData.getTokenMap().put(userCode, token);
         rst.put("userCode", userCode);
-        rst.put("token", world.getTokenMap().get(userCode));
+        rst.put("token", worldData.getTokenMap().get(userCode));
         return rst;
     }
 
@@ -207,11 +216,12 @@ public class UserServiceImpl implements UserService {
         if (null == world) {
             return UserResponse.error(ErrorUtil.ERROR_1018);
         }
-        if (needToken && !token.equals(world.getTokenMap().get(userCode))) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        if (needToken && !token.equals(worldData.getTokenMap().get(userCode))) {
             return UserResponse.error(ErrorUtil.ERROR_1006);
         }
         worldService.registerOffline(world, userCode);
-        world.getMessageMap().remove(userCode);
+        worldData.getMessageMap().remove(userCode);
         return rst;
     }
 

@@ -20,6 +20,7 @@ import com.github.ltprc.gamepal.service.PlayerService;
 import com.github.ltprc.gamepal.service.WorldService;
 import com.github.ltprc.gamepal.util.BlockUtil;
 import com.github.ltprc.gamepal.util.ErrorUtil;
+import com.github.ltprc.gamepal.registry.WorldDataRegistry;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -52,19 +53,23 @@ public class InteractionManagerImpl implements InteractionManager {
     @Autowired
     private WorldService worldService;
 
+    @Autowired
+    private WorldDataRegistry worldDataRegistry;
+
     @Override
     public void focusOnBlock(GameWorld world, String userCode, Block block) {
-        Map<String, Block> creatureMap = world.getCreatureMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<String, Block> creatureMap = worldData.getCreatureMap();
         if (!creatureMap.containsKey(userCode)) {
             logger.error(ErrorUtil.ERROR_1007);
             return;
         }
         if (null == block) {
-            world.getInteractionInfoMap().remove(userCode);
+            worldData.getInteractionInfoMap().remove(userCode);
             return;
         }
         Block player = creatureMap.get(userCode);
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
+        Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         if (!playerInfoMap.containsKey(userCode)) {
             logger.error(ErrorUtil.ERROR_1007);
             return;
@@ -73,12 +78,12 @@ public class InteractionManagerImpl implements InteractionManager {
         if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_DEAD] != 0
                 || playerInfo.getBuff()[BuffConstants.BUFF_CODE_STUNNED] != 0
                 || playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] != 0) {
-            world.getInteractionInfoMap().remove(userCode);
+            worldData.getInteractionInfoMap().remove(userCode);
             return;
         }
-        Region region = world.getRegionMap().get(player.getWorldCoordinate().getRegionNo());
+        Region region = worldData.getRegionMap().get(player.getWorldCoordinate().getRegionNo());
         if (checkFocusOnBlock(region, player, block)) {
-            world.getInteractionInfoMap().put(userCode, generateInteractionInfo(world, block.getBlockInfo()));
+            worldData.getInteractionInfoMap().put(userCode, generateInteractionInfo(world, block.getBlockInfo()));
         }
     }
 
@@ -97,6 +102,7 @@ public class InteractionManagerImpl implements InteractionManager {
     }
 
     private InteractionInfo generateInteractionInfo(GameWorld world, BlockInfo blockInfo) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
         InteractionInfo interactionInfo = new InteractionInfo();
         interactionInfo.setType(blockInfo.getType());
         interactionInfo.setId(blockInfo.getId());
@@ -105,7 +111,7 @@ public class InteractionManagerImpl implements InteractionManager {
         List<Integer> list = new ArrayList<>();
         switch (blockInfo.getType()) {
             case BlockConstants.BLOCK_TYPE_PLAYER:
-                Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
+                Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
                 if (!playerInfoMap.containsKey(blockInfo.getId())) {
                     logger.error(ErrorUtil.ERROR_1007);
                     break;
@@ -160,11 +166,11 @@ public class InteractionManagerImpl implements InteractionManager {
                 list.add(InteractionConstants.INTERACTION_PACK);
                 break;
             case BlockConstants.BLOCK_TYPE_FARM:
-                if (!world.getFarmMap().containsKey(blockInfo.getId())) {
+                if (!worldData.getFarmMap().containsKey(blockInfo.getId())) {
                     logger.error(ErrorUtil.ERROR_1014);
                     break;
                 }
-                FarmInfo farmInfo = world.getFarmMap().get(blockInfo.getId());
+                FarmInfo farmInfo = worldData.getFarmMap().get(blockInfo.getId());
                 if (farmInfo.getCropStatus() == BlockConstants.CROP_STATUS_NONE
                         || farmInfo.getCropStatus() == BlockConstants.CROP_STATUS_GATHERED) {
                     list.add(InteractionConstants.INTERACTION_PLANT);
@@ -185,12 +191,13 @@ public class InteractionManagerImpl implements InteractionManager {
      */
     @Override
     public void interactBlocks(GameWorld world, String userCode, int interactionCode) {
-        Map<String, Block> creatureMap = world.getCreatureMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<String, Block> creatureMap = worldData.getCreatureMap();
         if (!creatureMap.containsKey(userCode)) {
             logger.error(ErrorUtil.ERROR_1007);
             return;
         }
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
+        Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         if (!playerInfoMap.containsKey(userCode)) {
             logger.error(ErrorUtil.ERROR_1007);
             return;
@@ -201,7 +208,7 @@ public class InteractionManagerImpl implements InteractionManager {
             logger.error(ErrorUtil.ERROR_1043);
             return;
         }
-        InteractionInfo interactionInfo = world.getInteractionInfoMap().get(userCode);
+        InteractionInfo interactionInfo = worldData.getInteractionInfoMap().get(userCode);
         if (null == interactionInfo) {
             logger.error(ErrorUtil.ERROR_1034);
             return;
@@ -218,15 +225,15 @@ public class InteractionManagerImpl implements InteractionManager {
                 block = creatureMap.get(id);
                 break;
             default:
-                block = world.getBlockMap().get(id);
+                block = worldData.getBlockMap().get(id);
                 break;
         }
         if (null == block) {
             logger.error(ErrorUtil.ERROR_1012);
             return;
         }
-        world.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_ITEMS] = true;
-        world.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_INTERACTED_ITEMS] = true;
+        worldData.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_ITEMS] = true;
+        worldData.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_INTERACTED_ITEMS] = true;
         switch (interactionCode) {
             case InteractionConstants.INTERACTION_USE:
                 switch (block.getBlockInfo().getType()) {
@@ -235,15 +242,15 @@ public class InteractionManagerImpl implements InteractionManager {
                         break;
                     case BlockConstants.BLOCK_TYPE_GAME:
 //                        playerService.generateNotificationMessage(userCode, "你开启了桌游。");
-//                        if (!world.getTerminalMap().containsKey(id)) {
+//                        if (!worldData.getTerminalMap().containsKey(id)) {
 //                            GameTerminal gameTerminal = new GameTerminal(world);
 //                            gameTerminal.setId(id);
 //                            gameTerminal.setUserCode(userCode);
 //                            gameTerminal.setStatus(GameConstants.GAME_PLAYER_STATUS_START);
 //                            gameTerminal.setOutputs(new ArrayList<>());
-//                            world.getTerminalMap().put(id, gameTerminal);
+//                            worldData.getTerminalMap().put(id, gameTerminal);
 //                        }
-//                        stateMachineService.gameTerminalInput((GameTerminal) world.getTerminalMap().get(id), "1");
+//                        stateMachineService.gameTerminalInput((GameTerminal) worldData.getTerminalMap().get(id), "1");
                         break;
                     case BlockConstants.BLOCK_TYPE_COOKER:
                         playerService.generateNotificationMessage(userCode, "你正在使用灶台。");

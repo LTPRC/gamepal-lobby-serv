@@ -26,6 +26,9 @@ import com.github.ltprc.gamepal.model.map.region.Region;
 import com.github.ltprc.gamepal.model.map.scene.Scene;
 import com.github.ltprc.gamepal.model.map.structure.Structure;
 import com.github.ltprc.gamepal.model.map.world.GameWorld;
+import com.github.ltprc.gamepal.registry.GlobalDataRegistry;
+import com.github.ltprc.gamepal.registry.StaticDataRegistry;
+import com.github.ltprc.gamepal.registry.WorldDataRegistry;
 import com.github.ltprc.gamepal.service.UserService;
 import com.github.ltprc.gamepal.service.WorldService;
 import com.github.ltprc.gamepal.util.ContentUtil;
@@ -43,8 +46,6 @@ import java.math.BigDecimal;
 import java.util.AbstractMap;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentSkipListMap;
 
 /**
  * Do not put too many dynamic game logics into this class.
@@ -53,10 +54,6 @@ import java.util.concurrent.ConcurrentSkipListMap;
 public class WorldServiceImpl implements WorldService {
 
     private static final Log logger = LogFactory.getLog(WorldServiceImpl.class);
-    private Map<String, GameWorld> worldMap = new ConcurrentHashMap<>(); // worldCode, world (We only allow 1 world now 24/02/16)
-    private Map<String, Item> itemMap = new ConcurrentHashMap<>(); // itemNo, item
-    private Map<String, Recipe> recipeMap = new ConcurrentHashMap<>(); // recipeNo, recipe
-    private Map<Integer, Structure> structureMap = new ConcurrentHashMap<>(); // blockCode, structure
 
     @Value("${json.regions}")
     private String regionsPath;
@@ -73,49 +70,46 @@ public class WorldServiceImpl implements WorldService {
     @Autowired
     private SceneManager sceneManager;
 
+    @Autowired
+    private StaticDataRegistry staticDataRegistry;
+
+    @Autowired
+    private GlobalDataRegistry globalDataRegistry;
+
+    @Autowired
+    private WorldDataRegistry worldDataRegistry;
+
     @Override
     public Map<String, GameWorld> getWorldMap() {
-        return worldMap;
+        return globalDataRegistry.getWorldMap();
     }
 
     @Override
     public UserResponse addWorld(String worldId) {
         UserResponse rst = UserResponse.success();
-        if (worldMap.containsKey(worldId)) {
+        Map<String, GameWorld> worldMap = globalDataRegistry.getWorldMap();
+        if (globalDataRegistry.getWorldMap().containsKey(worldId)) {
             return UserResponse.error(ErrorUtil.ERROR_1015);
         }
         GameWorld world = new GameWorld();
         world.setId(worldId);
         initiateWorld(world);
-        worldMap.put(worldId, world);
+        globalDataRegistry.getWorldMap().put(worldId, world);
         return rst;
     }
 
     @Override
     public UserResponse removeWorld(String worldId) {
         UserResponse rst = UserResponse.success();
+        Map<String, GameWorld> worldMap = globalDataRegistry.getWorldMap();
         GameWorld world = worldMap.get(worldId);
         if (null == world) {
             return UserResponse.error(ErrorUtil.ERROR_1019);
         }
-        world.getOnlineMap().forEach((key, value) -> userService.logoff(key, "", false));
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        worldData.getOnlineMap().forEach((key, value) -> userService.logoff(key, "", false));
         worldMap.remove(worldId);
         return rst;
-    }
-
-    @Override
-    public Map<String, Item> getItemMap() {
-        return itemMap;
-    }
-
-    @Override
-    public Map<String, Recipe> getRecipeMap() {
-        return recipeMap;
-    }
-
-    @Override
-    public Map<Integer, Structure> getStructureMap() {
-        return structureMap;
     }
 
     private void initiateWorld(GameWorld world) {
@@ -124,36 +118,12 @@ public class WorldServiceImpl implements WorldService {
         world.setWindDirection(BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 360));
         world.setWindSpeed(BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble()).multiply(GamePalConstants.MAX_WIND_SPEED));
 
-        world.setRegionMap(new ConcurrentHashMap<>());
-        world.setGameMap(new ConcurrentHashMap<>());
-        world.setTerminalMap(new ConcurrentHashMap<>());
-
-        world.setPlayerInfoMap(new ConcurrentHashMap<>());
-        world.setFlagMap(new ConcurrentHashMap<>());
-        world.setNpcBrainMap(new ConcurrentHashMap<>());
-
-        world.setSessionMap(new ConcurrentHashMap<>()); // userCode, session
-        world.setTokenMap(new ConcurrentHashMap<>()); // userCode, token
-        world.setOnlineMap(new ConcurrentHashMap<>());
-        world.setMessageMap(new ConcurrentHashMap<>());
-        world.setPlayerBlockMap(new ConcurrentHashMap<>());
-        world.setInteractionInfoMap(new ConcurrentHashMap<>());
-        world.setRelationMap(new ConcurrentHashMap<>());
-        world.setControlInfoMap(new ConcurrentHashMap<>());
-
-        world.setBlockMap(new ConcurrentSkipListMap<>());
-        world.setSourceMap(new ConcurrentHashMap<>());
-        world.setCreatureMap(new ConcurrentHashMap<>());
-        world.setBagInfoMap(new ConcurrentHashMap<>());
-        world.setPreservedBagInfoMap(new ConcurrentHashMap<>());
-        world.setDropMap(new ConcurrentHashMap<>());
-        world.setTeleportMap(new ConcurrentHashMap<>());
-        world.setFarmMap(new ConcurrentHashMap<>());
-        world.setTextDisplayMap(new ConcurrentHashMap<>());
+        // WorldDataRegistry initializes all maps internally
         loadScenes(world);
     }
 
     private void loadScenes(GameWorld world) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
         JSONArray regions = ContentUtil.jsonFile2JSONArray(regionsPath);
         if (null == regions) {
             logger.error(ErrorUtil.ERROR_1032);
@@ -168,7 +138,7 @@ public class WorldServiceImpl implements WorldService {
             int width = region.getInteger("width");
             Region newRegion = RegionFactory.generateRegion(regionNo, regionType, regionName, width, height,
                     RegionConstants.REGION_RADIUS_DEFAULT, RegionConstants.SCENE_ALTITUDE_DEFAULT);
-            world.getRegionMap().put(regionNo, newRegion);
+            worldData.getRegionMap().put(regionNo, newRegion);
             JSONArray scenes = region.getJSONArray("scenes");
             for (Object obj2 : scenes) {
                 JSONObject scene = JSON.parseObject(String.valueOf(obj2));
@@ -221,7 +191,7 @@ public class WorldServiceImpl implements WorldService {
                                 block = sceneManager.addDropBlock(world, worldCoordinate, new AbstractMap.SimpleEntry<>(blockRow.getString(4), blockRow.getInteger(5)));
                                 break;
                             case BlockConstants.BLOCK_TYPE_TELEPORT:
-                                Region toRegion = world.getRegionMap().get(blockRow.getInteger(4));
+                                Region toRegion = worldData.getRegionMap().get(blockRow.getInteger(4));
                                 BigDecimal toAltitude = newRegion.getAltitude();
                                 if (null != toRegion) {
                                     toAltitude = toRegion.getAltitude();
@@ -255,19 +225,19 @@ public class WorldServiceImpl implements WorldService {
             switch (((JSONObject) itemObj).getString("itemNo").charAt(0)) {
                 case ItemConstants.ITEM_CHARACTER_TOOL:
                     Tool tool = JSON.parseObject(String.valueOf(itemObj), Tool.class);
-                    itemMap.put(tool.getItemNo(), tool);
+                    staticDataRegistry.getItemMap().put(tool.getItemNo(), tool);
                     break;
                 case ItemConstants.ITEM_CHARACTER_OUTFIT:
                     Outfit outfit = JSON.parseObject(String.valueOf(itemObj), Outfit.class);
-                    itemMap.put(outfit.getItemNo(), outfit);
+                    staticDataRegistry.getItemMap().put(outfit.getItemNo(), outfit);
                     break;
                 case ItemConstants.ITEM_CHARACTER_CONSUMABLE:
                     Consumable consumable = JSON.parseObject(String.valueOf(itemObj), Consumable.class);
-                    itemMap.put(consumable.getItemNo(), consumable);
+                    staticDataRegistry.getItemMap().put(consumable.getItemNo(), consumable);
                     break;
                 case ItemConstants.ITEM_CHARACTER_JUNK:
                     Junk junk = JSON.parseObject(String.valueOf(itemObj), Junk.class);
-                    itemMap.put(junk.getItemNo(), junk);
+                    staticDataRegistry.getItemMap().put(junk.getItemNo(), junk);
                     break;
                 case ItemConstants.ITEM_CHARACTER_MATERIAL:
                 case ItemConstants.ITEM_CHARACTER_AMMO:
@@ -275,7 +245,7 @@ public class WorldServiceImpl implements WorldService {
                 case ItemConstants.ITEM_CHARACTER_RECORDING:
                 default:
                     Item item = JSON.parseObject(String.valueOf(itemObj), Item.class);
-                    itemMap.put(item.getItemNo(), item);
+                    staticDataRegistry.getItemMap().put(item.getItemNo(), item);
                     break;
             }
         });
@@ -291,13 +261,13 @@ public class WorldServiceImpl implements WorldService {
         recipes.stream()
                 .map(recipeObj -> ((JSONObject) recipeObj).toJavaObject(Recipe.class))
                 .sorted((recipe1, recipe2) -> StringUtils.compare(recipe1.getRecipeNo(), recipe2.getRecipeNo()))
-                .forEach(recipe -> recipeMap.put(recipe.getRecipeNo(), recipe));
+                .forEach(recipe -> staticDataRegistry.getRecipeMap().put(recipe.getRecipeNo(), recipe));
     }
 
     @Override
     public void loadStructures() {
         BlockConstants.BLOCK_CODE_TYPE_MAP.keySet()
-                .forEach(code -> structureMap.put(code, BlockFactory.createStructureByCode(code)));
+                .forEach(code -> staticDataRegistry.getStructureMap().put(code, BlockFactory.createStructureByCode(code)));
     }
 
     @Override
@@ -320,13 +290,14 @@ public class WorldServiceImpl implements WorldService {
 
     @Override
     public void expandRegion(GameWorld world, int regionNo) {
-        Map<Integer, Region> regionMap = world.getRegionMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<Integer, Region> regionMap = worldData.getRegionMap();
         if (!regionMap.containsKey(regionNo)) {
             Region region = RegionFactory.generateRegion(regionNo, RegionConstants.REGION_TYPE_ISLAND,
                     "Auto Region " + regionNo, RegionConstants.SCENE_WIDTH_DEFAULT,
                     RegionConstants.SCENE_HEIGHT_DEFAULT, RegionConstants.REGION_RADIUS_DEFAULT,
                     RegionConstants.SCENE_ALTITUDE_DEFAULT);
-            world.getRegionMap().put(regionNo, region);
+            regionMap.put(regionNo, region);
         }
     }
 
@@ -335,7 +306,8 @@ public class WorldServiceImpl implements WorldService {
         if (depth < 0) {
             return;
         }
-        Map<Integer, Region> regionMap = world.getRegionMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<Integer, Region> regionMap = worldData.getRegionMap();
         Region region = regionMap.get(worldCoordinate.getRegionNo());
         for (int i = - depth; i <= depth; i++) {
             for (int j = - depth; j <= depth; j++) {
@@ -356,11 +328,13 @@ public class WorldServiceImpl implements WorldService {
 
     @Override
     public void registerOnline(GameWorld world, String id, long timestamp) {
-        world.getOnlineMap().put(id, timestamp);
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        worldData.getOnlineMap().put(id, timestamp);
     }
 
     @Override
     public void registerOffline(GameWorld world, String id) {
-        world.getOnlineMap().remove(id);
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        worldData.getOnlineMap().remove(id);
     }
 }

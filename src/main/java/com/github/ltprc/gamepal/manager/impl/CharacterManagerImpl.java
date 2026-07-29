@@ -15,6 +15,8 @@ import com.github.ltprc.gamepal.model.creature.Skill;
 import com.github.ltprc.gamepal.model.item.Tool;
 import com.github.ltprc.gamepal.model.map.block.Block;
 import com.github.ltprc.gamepal.model.map.world.GameWorld;
+import com.github.ltprc.gamepal.registry.StaticDataRegistry;
+import com.github.ltprc.gamepal.registry.WorldDataRegistry;
 import com.github.ltprc.gamepal.service.UserService;
 import com.github.ltprc.gamepal.service.WorldService;
 import com.github.ltprc.gamepal.util.SkillUtil;
@@ -44,9 +46,16 @@ public class CharacterManagerImpl implements CharacterManager {
     @Autowired
     private WorldService worldService;
 
+    @Autowired
+    private StaticDataRegistry staticDataRegistry;
+
+    @Autowired
+    private WorldDataRegistry worldDataRegistry;
+
     @Override
     public void changeVp(GameWorld world, String userCode, int value, boolean isAbsolute) {
-        PlayerInfo playerInfo = world.getPlayerInfoMap().get(userCode);
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(userCode);
         if (playerInfo == null) return;
         int newVp = isAbsolute ? value : playerInfo.getVp() + value;
         playerInfo.setVp(Math.max(0, Math.min(newVp, playerInfo.getVpMax())));
@@ -54,7 +63,8 @@ public class CharacterManagerImpl implements CharacterManager {
 
     @Override
     public void changeHunger(GameWorld world, String userCode, int value, boolean isAbsolute) {
-        PlayerInfo playerInfo = world.getPlayerInfoMap().get(userCode);
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(userCode);
         if (playerInfo == null) return;
         int newHunger = isAbsolute ? value : playerInfo.getHunger() + value;
         playerInfo.setHunger(Math.max(0, Math.min(newHunger, playerInfo.getHungerMax())));
@@ -62,7 +72,8 @@ public class CharacterManagerImpl implements CharacterManager {
 
     @Override
     public void changeThirst(GameWorld world, String userCode, int value, boolean isAbsolute) {
-        PlayerInfo playerInfo = world.getPlayerInfoMap().get(userCode);
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(userCode);
         if (playerInfo == null) return;
         int newThirst = isAbsolute ? value : playerInfo.getThirst() + value;
         playerInfo.setThirst(Math.max(0, Math.min(newThirst, playerInfo.getThirstMax())));
@@ -70,7 +81,8 @@ public class CharacterManagerImpl implements CharacterManager {
 
     @Override
     public void changePrecision(GameWorld world, String userCode, int value, boolean isAbsolute) {
-        PlayerInfo playerInfo = world.getPlayerInfoMap().get(userCode);
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(userCode);
         if (playerInfo == null) return;
         int newPrecision = isAbsolute ? value : playerInfo.getPrecision() + value;
         playerInfo.setPrecision(Math.max(0, Math.min(newPrecision, playerInfo.getPrecisionMax())));
@@ -78,8 +90,9 @@ public class CharacterManagerImpl implements CharacterManager {
 
     @Override
     public void addExp(GameWorld world, String userCode, int expVal) {
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<String, Block> creatureMap = worldData.getCreatureMap();
+        Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         Block player = creatureMap.get(userCode);
         PlayerInfo playerInfo = playerInfoMap.get(userCode);
         playerInfo.setExp(playerInfo.getExp() + expVal);
@@ -94,14 +107,15 @@ public class CharacterManagerImpl implements CharacterManager {
 
     @Override
     public void updateSkillsByTool(GameWorld world, String userCode) {
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<String, Block> creatureMap = worldData.getCreatureMap();
+        Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         Block player = creatureMap.get(userCode);
         PlayerInfo playerInfo = playerInfoMap.get(userCode);
         SkillUtil.updateHumanSkills(playerInfo);
         Tool tool = playerInfo.getTools().stream()
-                .filter(toolStr -> worldService.getItemMap().containsKey(toolStr))
-                .map(toolStr -> (Tool) worldService.getItemMap().get(toolStr))
+                .filter(toolStr -> staticDataRegistry.getItemMap().containsKey(toolStr))
+                .map(toolStr -> (Tool) staticDataRegistry.getItemMap().get(toolStr))
                 .filter(tool1 -> tool1.getItemIndex() == 1)
                 .findFirst()
                 .orElse(new Tool());
@@ -115,14 +129,15 @@ public class CharacterManagerImpl implements CharacterManager {
 
     @Override
     public void destroyPlayer(GameWorld world, String userCode) {
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<String, Block> creatureMap = worldData.getCreatureMap();
+        Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         Block player = creatureMap.get(userCode);
         PlayerInfo playerInfo = playerInfoMap.get(userCode);
 
         // Clear NPC brain if not human
         if (GamePalConstants.PLAYER_TYPE_HUMAN != playerInfo.getPlayerType()) {
-            NpcBrain npcBrain = world.getNpcBrainMap().get(userCode);
+            NpcBrain npcBrain = worldData.getNpcBrainMap().get(userCode);
             if (null != npcBrain) {
                 npcBrain.getGreenQueue().clear();
                 npcBrain.getYellowQueue().clear();
@@ -134,13 +149,13 @@ public class CharacterManagerImpl implements CharacterManager {
         playerInfo.setPlayerStatus(GamePalConstants.PLAYER_STATUS_INIT);
 
         // Clear bags
-        BagInfo bagInfo = world.getBagInfoMap().get(userCode);
+        BagInfo bagInfo = worldData.getBagInfoMap().get(userCode);
         if (null != bagInfo) {
             bagInfo.getItems().clear();
             bagInfo.setCapacity(BigDecimal.ZERO);
             bagInfo.setCapacityMax(BigDecimal.valueOf(CreatureConstants.CAPACITY_MAX));
         }
-        BagInfo preservedBagInfo = world.getPreservedBagInfoMap().get(userCode);
+        BagInfo preservedBagInfo = worldData.getPreservedBagInfoMap().get(userCode);
         if (null != preservedBagInfo) {
             preservedBagInfo.getItems().clear();
             preservedBagInfo.setCapacity(BigDecimal.ZERO);
@@ -162,10 +177,10 @@ public class CharacterManagerImpl implements CharacterManager {
 
         // Logoff and remove from world
         userService.logoff(userCode, "", false);
-        world.getCreatureMap().remove(userCode);
-        world.getPlayerInfoMap().remove(userCode);
+        worldData.getCreatureMap().remove(userCode);
+        worldData.getPlayerInfoMap().remove(userCode);
         if (GamePalConstants.PLAYER_TYPE_HUMAN != playerInfo.getPlayerType()) {
-            world.getNpcBrainMap().remove(userCode);
+            worldData.getNpcBrainMap().remove(userCode);
         }
     }
 }

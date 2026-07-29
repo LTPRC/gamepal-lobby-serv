@@ -23,6 +23,7 @@ import com.github.ltprc.gamepal.model.map.coordinate.Coordinate;
 import com.github.ltprc.gamepal.model.map.coordinate.WorldCoordinate;
 import com.github.ltprc.gamepal.model.map.world.GameWorld;
 import com.github.ltprc.gamepal.model.message.Message;
+import com.github.ltprc.gamepal.registry.WorldDataRegistry;
 import com.github.ltprc.gamepal.service.MessageService;
 import com.github.ltprc.gamepal.service.UserService;
 import com.github.ltprc.gamepal.util.BlockUtil;
@@ -68,10 +69,14 @@ public class CombatManagerImpl implements CombatManager {
     @Autowired
     private UserService userService;
 
+    @Autowired
+    private WorldDataRegistry worldDataRegistry;
+
     @Override
     public void knockPlayer(GameWorld world, String userCode) {
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<String, Block> creatureMap = worldData.getCreatureMap();
+        Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         Block player = creatureMap.get(userCode);
         PlayerInfo playerInfo = playerInfoMap.get(userCode);
 
@@ -103,8 +108,9 @@ public class CombatManagerImpl implements CombatManager {
 
     @Override
     public void killPlayer(GameWorld world, String userCode) {
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<String, Block> creatureMap = worldData.getCreatureMap();
+        Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         Block player = creatureMap.get(userCode);
         PlayerInfo playerInfo = playerInfoMap.get(userCode);
 
@@ -129,8 +135,9 @@ public class CombatManagerImpl implements CombatManager {
 
     @Override
     public void pullPlayer(GameWorld world, String fromUserCode, String toUserCode) {
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<String, Block> creatureMap = worldData.getCreatureMap();
+        Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         Block player = creatureMap.get(toUserCode);
         PlayerInfo playerInfo = playerInfoMap.get(toUserCode);
         playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] = 0;
@@ -142,8 +149,9 @@ public class CombatManagerImpl implements CombatManager {
 
     @Override
     public void revivePlayer(GameWorld world, String userCode) {
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<String, Block> creatureMap = worldData.getCreatureMap();
+        Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         Block player = creatureMap.get(userCode);
         PlayerInfo playerInfo = playerInfoMap.get(userCode);
         playerInfo.getBuff()[BuffConstants.BUFF_CODE_DEAD] = 0;
@@ -164,11 +172,12 @@ public class CombatManagerImpl implements CombatManager {
 
     @Override
     public void addPlayerTrophy(GameWorld world, String userCode, boolean hasTrophy) {
-        Map<String, Block> creatureMap = world.getCreatureMap();
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<String, Block> creatureMap = worldData.getCreatureMap();
+        Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         Block player = creatureMap.get(userCode);
         PlayerInfo playerInfo = playerInfoMap.get(userCode);
-        BagInfo bagInfo = world.getBagInfoMap().get(userCode);
+        BagInfo bagInfo = worldData.getBagInfoMap().get(userCode);
 
         Block remainContainer = sceneManager.addOtherBlock(world, player.getWorldCoordinate(),
                 playerInfo.getCreatureType() == CreatureConstants.CREATURE_TYPE_HUMAN
@@ -323,16 +332,17 @@ public class CombatManagerImpl implements CombatManager {
                 logger.warn("Unknown creature type: " + playerInfo.getCreatureType());
                 return;
         }
-        world.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_ITEMS] = true;
-        world.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_INTERACTED_ITEMS] = true;
+        worldData.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_ITEMS] = true;
+        worldData.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_INTERACTED_ITEMS] = true;
     }
 
     private void sendNotification(String userCode, String content) {
         GameWorld world = userService.getWorldByUserCode(userCode);
         if (world == null) return;
-        Map<String, Block> creatureMap = world.getCreatureMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<String, Block> creatureMap = worldData.getCreatureMap();
         if (!creatureMap.containsKey(userCode)) return;
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
+        Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         if (!playerInfoMap.containsKey(userCode)) return;
         if (playerInfoMap.get(userCode).getPlayerType() != GamePalConstants.PLAYER_TYPE_HUMAN) return;
 

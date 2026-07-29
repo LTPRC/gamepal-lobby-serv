@@ -18,6 +18,7 @@ import com.github.ltprc.gamepal.service.UserService;
 import com.github.ltprc.gamepal.service.WorldService;
 import com.github.ltprc.gamepal.util.BlockUtil;
 import com.github.ltprc.gamepal.util.PlayerInfoUtil;
+import com.github.ltprc.gamepal.registry.WorldDataRegistry;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -58,22 +59,26 @@ public class TimedEventTask {
     @Autowired
     private SceneManager sceneManager;
 
+    @Autowired
+    private WorldDataRegistry worldDataRegistry;
+
     @Scheduled(fixedRate = 40)
     public void executeByFrame() {
         long timestamp = System.currentTimeMillis();
         for (Map.Entry<String, GameWorld> entry : worldService.getWorldMap().entrySet()) {
             GameWorld world = entry.getValue();
+            WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
 
-            Map<String, Long> onlineMap = world.getOnlineMap();
-            Map<String, Block> creatureMap = world.getCreatureMap();
-            Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
+            Map<String, Long> onlineMap = worldData.getOnlineMap();
+            Map<String, Block> creatureMap = worldData.getCreatureMap();
+            Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
 
             onlineMap.keySet().stream()
                     .filter(creatureMap::containsKey)
                     .filter(id -> playerInfoMap.get(id).getPlayerStatus() == GamePalConstants.PLAYER_STATUS_RUNNING)
                     .forEach(id -> buffManager.updateBuffTime(world, id));
 
-            world.getBlockMap().values()
+            worldData.getBlockMap().values()
                     .forEach(block -> {
                         eventManager.updateEvent(world, block, timestamp);
                         movementManager.settleGravityAcceleration(world, block);
@@ -187,7 +192,7 @@ public class TimedEventTask {
                             }
 
                             // Add decorating effects
-                            Map<Integer, Region> regionMap = world.getRegionMap();
+                            Map<Integer, Region> regionMap = worldData.getRegionMap();
                             Region region = regionMap.get(player.getWorldCoordinate().getRegionNo());
                             if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_DIVING] != 0) {
                                 if (ThreadLocalRandom.current().nextDouble() < 0.01D) {
@@ -211,7 +216,7 @@ public class TimedEventTask {
                             // Human-player logics
                             if (playerInfo.getPlayerType() == GamePalConstants.PLAYER_TYPE_HUMAN) {
                                 // Settle acceleration
-                                ControlInfo controlInfo = world.getControlInfoMap().get(player.getBlockInfo().getId());
+                                ControlInfo controlInfo = worldData.getControlInfoMap().get(player.getBlockInfo().getId());
                                 movementManager.settleCreatureAcceleration(world, player, controlInfo.getAcceleration(),
                                         controlInfo.getMovementMode());
                                 // Check relation with boss
@@ -251,9 +256,10 @@ public class TimedEventTask {
         long timestamp = System.currentTimeMillis();
         for (Map.Entry<String, GameWorld> entry : worldService.getWorldMap().entrySet()) {
             GameWorld world = entry.getValue();
-            Map<String, Long> onlineMap = world.getOnlineMap();
-            Map<String, Block> creatureMap = world.getCreatureMap();
-            Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
+            WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+            Map<String, Long> onlineMap = worldData.getOnlineMap();
+            Map<String, Block> creatureMap = worldData.getCreatureMap();
+            Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
             onlineMap.keySet().stream()
                     .filter(id -> playerService.validateActiveness(world, id))
                     .forEach(id -> {
@@ -276,8 +282,8 @@ public class TimedEventTask {
 //                        // NPC is exempted 24/10/20
 //                        userService.logoff(blockInfo.getId(), "", false);
 //                    }
-//                    if (world.getBlockMap().containsKey(blockInfo.getId())) {
-//                        sceneManager.removeBlock(world, world.getBlockMap().get(blockInfo.getId()), false);
+//                    if (worldData.getBlockMap().containsKey(blockInfo.getId())) {
+//                        sceneManager.removeBlock(world, worldData.getBlockMap().get(blockInfo.getId()), false);
 //                    }
 //                }
 //            });

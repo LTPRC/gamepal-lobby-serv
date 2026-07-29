@@ -34,6 +34,7 @@ import com.github.ltprc.gamepal.service.MessageService;
 import com.github.ltprc.gamepal.service.UserService;
 import com.github.ltprc.gamepal.util.ErrorUtil;
 
+import com.github.ltprc.gamepal.registry.WorldDataRegistry;
 @Service
 public class MessageServiceImpl implements MessageService {
 
@@ -52,6 +53,9 @@ public class MessageServiceImpl implements MessageService {
 
     @Autowired
     private SceneManager sceneManager;
+
+    @Autowired
+    private WorldDataRegistry worldDataRegistry;
 
     /**
      * Send one message to the specific receiver.
@@ -82,20 +86,21 @@ public class MessageServiceImpl implements MessageService {
         if (null == world) {
             return UserResponse.error(ErrorUtil.ERROR_1016);
         }
-        Block player = world.getCreatureMap().get(userCode);
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Block player = worldData.getCreatureMap().get(userCode);
         if (null == player) {
             logger.error(ErrorUtil.ERROR_1007 + "userCode: " + userCode);
             return UserResponse.error(ErrorUtil.ERROR_1007);
         }
-        Region region = world.getRegionMap().get(player.getWorldCoordinate().getRegionNo());
+        Region region = worldData.getRegionMap().get(player.getWorldCoordinate().getRegionNo());
         switch (msg.getScope()) {
             case MessageConstants.SCOPE_GLOBAL:
-                world.getOnlineMap().keySet().stream()
+                worldData.getOnlineMap().keySet().stream()
                         .filter(id -> !StringUtils.equals(id, msg.getFromUserCode()))
                         .forEach(id -> saveMessage(id, msg));
                 break;
             case MessageConstants.SCOPE_TEAMMATE:
-                world.getOnlineMap().keySet().stream()
+                worldData.getOnlineMap().keySet().stream()
                         .filter(id -> !StringUtils.equals(id, msg.getFromUserCode()))
                         .filter(id -> StringUtils.equals(playerService.findTopBossId(id),
                                 playerService.findTopBossId(msg.getFromUserCode())))
@@ -108,10 +113,10 @@ public class MessageServiceImpl implements MessageService {
                 saveMessage(msg.getFromUserCode(), msg);
                 break;
             case MessageConstants.SCOPE_NEARBY:
-                world.getOnlineMap().keySet().stream()
+                worldData.getOnlineMap().keySet().stream()
                         .filter(id -> !StringUtils.equals(id, msg.getFromUserCode()))
                         .filter(id -> {
-                            Block creature = world.getCreatureMap().get(id);
+                            Block creature = worldData.getCreatureMap().get(id);
                             if (null == creature) {
                                 return false;
                             }
@@ -138,15 +143,16 @@ public class MessageServiceImpl implements MessageService {
             logger.error(ErrorUtil.ERROR_1019 + "userCode: " + userCode);
             return;
         }
-        PlayerInfo senderPlayerInfo = world.getPlayerInfoMap().get(userCode);
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        PlayerInfo senderPlayerInfo = worldData.getPlayerInfoMap().get(userCode);
         if (null == senderPlayerInfo) {
             logger.error(ErrorUtil.ERROR_1007 + "userCode: " + userCode);
             return;
         }
         if (GamePalConstants.PLAYER_TYPE_HUMAN == senderPlayerInfo.getPlayerType()) {
-            Map<String, Queue<Message>> messageMap = world.getMessageMap();
+            Map<String, Queue<Message>> messageMap = worldData.getMessageMap();
             messageMap.putIfAbsent(userCode, new LinkedBlockingDeque<>());
-            Map<String, Block> creatureMap = world.getCreatureMap();
+            Map<String, Block> creatureMap = worldData.getCreatureMap();
             if (!creatureMap.containsKey(userCode)) {
                 logger.error(ErrorUtil.ERROR_1007 + "userCode: " + userCode);
                 return;
@@ -184,9 +190,10 @@ public class MessageServiceImpl implements MessageService {
             logger.error(ErrorUtil.ERROR_1019 + "userCode: " + userCode);
             return;
         }
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
         StringBuilder messageSb = new StringBuilder();
-        messageSb.append("回答" + world.getPlayerInfoMap().get(msg.getFromUserCode()).getNickname()
-                + "向你" + world.getPlayerInfoMap().get(userCode).getNickname() + "发来的消息。");
+        messageSb.append("回答" + worldData.getPlayerInfoMap().get(msg.getFromUserCode()).getNickname()
+                + "向你" + worldData.getPlayerInfoMap().get(userCode).getNickname() + "发来的消息。");
         messageSb.append("消息范围:");
         switch (msg.getType()) {
             case MessageConstants.SCOPE_GLOBAL:
@@ -209,16 +216,16 @@ public class MessageServiceImpl implements MessageService {
                 .append(msg.getContent())
                 .append("\\\" ");
         messageSb.append("你的个人信息:")
-                .append(playerService.toReadableString(world.getCreatureMap().get(userCode),
-                        world.getPlayerInfoMap().get(userCode)))
+                .append(playerService.toReadableString(worldData.getCreatureMap().get(userCode),
+                        worldData.getPlayerInfoMap().get(userCode)))
                 .append(" ");
         messageSb.append("对方个人信息:")
-                .append(playerService.toReadableString(world.getCreatureMap().get(msg.getFromUserCode()),
-                        world.getPlayerInfoMap().get(msg.getFromUserCode())))
+                .append(playerService.toReadableString(worldData.getCreatureMap().get(msg.getFromUserCode()),
+                        worldData.getPlayerInfoMap().get(msg.getFromUserCode())))
                 .append(" ");
         messageSb.append("你们之间的友好度(整数取值范围" + CreatureConstants.RELATION_MIN)
                 .append("至" + CreatureConstants.RELATION_MAX + "):")
-                .append(world.getRelationMap().get(userCode).get(msg.getFromUserCode()))
+                .append(worldData.getRelationMap().get(userCode).get(msg.getFromUserCode()))
                 .append(" ");
         messageSb.append("以JSON数组的结构返回结果。");
         messageSb.append("第一项代表回答以后你们之间的友好度(整数取值范围" + CreatureConstants.RELATION_MIN + "至"

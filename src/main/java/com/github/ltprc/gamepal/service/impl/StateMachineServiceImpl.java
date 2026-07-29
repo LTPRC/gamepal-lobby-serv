@@ -10,6 +10,7 @@ import com.github.ltprc.gamepal.model.game.Dice;
 import com.github.ltprc.gamepal.model.game.lv.LasVegasGame;
 import com.github.ltprc.gamepal.model.game.lv.LasVegasPlayer;
 import com.github.ltprc.gamepal.model.map.world.GameWorld;
+import com.github.ltprc.gamepal.registry.WorldDataRegistry;
 import com.github.ltprc.gamepal.service.StateMachineService;
 import com.github.ltprc.gamepal.service.UserService;
 import com.github.ltprc.gamepal.terminal.GameTerminal;
@@ -38,6 +39,9 @@ public class StateMachineServiceImpl implements StateMachineService {
     @Autowired
     private UserService userService;
 
+    @Autowired
+    private WorldDataRegistry worldDataRegistry;
+
     @Override
     public UserResponse gameTerminalState(GameTerminal gameTerminal) {
         UserResponse rst = UserResponse.success();
@@ -59,7 +63,7 @@ public class StateMachineServiceImpl implements StateMachineService {
             case GameConstants.GAME_PLAYER_STATUS_SEEKING:
                 gameTerminal.addOutput("");
                 gameTerminal.addOutput("以下是当前正在进行的游戏列表：");
-//                world.getGameMap().entrySet().stream().forEach(entry -> {
+//                worldData.getGameMap().entrySet().stream().forEach(entry -> {
 //                    gameTerminal.addOutput("[" + entry.getKey() + "] "
 //                            + convertGameType2Name(entry.getValue().getType()) + ": "
 //                            + entry.getValue().getPlayerMap().size() + " / "
@@ -74,15 +78,15 @@ public class StateMachineServiceImpl implements StateMachineService {
                     notifyAllTerminals(gameTerminal, "桌游局信息发生更新。");
                     notifyAllTerminals(gameTerminal, "玩家如下：");
 //                    gameTerminal.getGame().getPlayerMap().entrySet().stream().forEach(entry -> {
-//                        Terminal terminal = world.getTerminalMap().get(entry.getValue().getId());
+//                        Terminal terminal = worldData.getTerminalMap().get(entry.getValue().getId());
 //                        notifyAllTerminals(gameTerminal, "[" + entry.getKey() + "] "
-//                                + world.getPlayerInfoMap().get(terminal.getUserCode()).getNickname());
+//                                + worldData.getPlayerInfoMap().get(terminal.getUserCode()).getNickname());
 //                    });
                     notifyAllTerminals(gameTerminal, "游客如下：");
 //                    gameTerminal.getGame().getStandbySet().stream().forEach(standBy -> {
-//                        Terminal terminal = world.getTerminalMap().get(standBy);
+//                        Terminal terminal = worldData.getTerminalMap().get(standBy);
 //                        notifyAllTerminals(gameTerminal, "- "
-//                                + world.getPlayerInfoMap().get(terminal.getUserCode()).getNickname());
+//                                + worldData.getPlayerInfoMap().get(terminal.getUserCode()).getNickname());
 //                    });
                     notifyAllTerminals(gameTerminal, "输入【0】退出桌游局");
                     notifyAllTerminals(gameTerminal, "输入【1】进入准备状态");
@@ -95,15 +99,15 @@ public class StateMachineServiceImpl implements StateMachineService {
                 notifyAllTerminals(gameTerminal, "桌游局信息发生更新。");
                 notifyAllTerminals(gameTerminal, "玩家如下：");
 //                gameTerminal.getGame().getPlayerMap().entrySet().stream().forEach(entry -> {
-//                    Terminal terminal = world.getTerminalMap().get(entry.getValue().getId());
+//                    Terminal terminal = worldData.getTerminalMap().get(entry.getValue().getId());
 //                    notifyAllTerminals(gameTerminal, "[" + entry.getKey() + "] "
-//                            + world.getPlayerInfoMap().get(terminal.getUserCode()).getNickname());
+//                            + worldData.getPlayerInfoMap().get(terminal.getUserCode()).getNickname());
 //                });
                 notifyAllTerminals(gameTerminal, "游客如下：");
 //                gameTerminal.getGame().getStandbySet().stream().forEach(standBy -> {
-//                    Terminal terminal = world.getTerminalMap().get(standBy);
+//                    Terminal terminal = worldData.getTerminalMap().get(standBy);
 //                    notifyAllTerminals(gameTerminal, "- "
-//                            + world.getPlayerInfoMap().get(terminal.getUserCode()).getNickname());
+//                            + worldData.getPlayerInfoMap().get(terminal.getUserCode()).getNickname());
 //                });
                 notifyAllTerminals(gameTerminal, "输入【0】退出桌游局");
                 notifyAllTerminals(gameTerminal, "输入【1】取消准备状态");
@@ -135,6 +139,7 @@ public class StateMachineServiceImpl implements StateMachineService {
             gameTerminal.addOutput("用户信息错误，终端机载入失败。");
             return UserResponse.error(ErrorUtil.ERROR_1021);
         }
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
         int inputInt;
         switch (gameTerminal.getStatus()) {
             case GameConstants.GAME_PLAYER_STATUS_START:
@@ -147,8 +152,8 @@ public class StateMachineServiceImpl implements StateMachineService {
                     break;
                 }
 //                inputInt = Integer.valueOf(input);
-//                if (world.getGameMap().containsKey(inputInt)) {
-//                    gameTerminal.setGame(world.getGameMap().get(inputInt));
+//                if (worldData.getGameMap().containsKey(inputInt)) {
+//                    gameTerminal.setGame(worldData.getGameMap().get(inputInt));
 //                    gameTerminal.addOutput("已加入编号" + inputInt + "的桌游局。");
 //                    gameTerminal.addOutput("桌游的类型为" + convertGameType2Name(gameTerminal.getGame().getType()) + "。");
 //                    switch (gameTerminal.getGame().getType()) {
@@ -179,7 +184,7 @@ public class StateMachineServiceImpl implements StateMachineService {
                     gameTerminal.setStatus(GameConstants.GAME_PLAYER_STATUS_PREPARED);
                     LasVegasPlayer lasVegasPlayer = new LasVegasPlayer();
                     lasVegasPlayer.setId(gameTerminal.getId());
-//                    lasVegasPlayer.setName(world.getPlayerInfoMap().get(gameTerminal.getUserCode()).getNickname());
+//                    lasVegasPlayer.setName(worldData.getPlayerInfoMap().get(gameTerminal.getUserCode()).getNickname());
                     for (int i = 0; i < 8; i++) {
                         lasVegasPlayer.getDiceQueue().add(new Dice());
                     }
@@ -190,7 +195,7 @@ public class StateMachineServiceImpl implements StateMachineService {
                     gameTerminal.getGame().setStatus(GameConstants.GAME_STATUS_RUNNING);
                     gameTerminal.getGame().getPlayerMap().entrySet().stream().forEach(entry -> {
                         GameTerminal gameTerminal2 =
-                                (GameTerminal) world.getTerminalMap().get(entry.getValue().getId());
+                                (GameTerminal) worldData.getTerminalMap().get(entry.getValue().getId());
                         gameTerminal2.setStatus(GameConstants.GAME_PLAYER_STATUS_PLAYING);
                     });
                     notifyAllTerminals(gameTerminal, "");
@@ -250,8 +255,8 @@ public class StateMachineServiceImpl implements StateMachineService {
             notifyAllTerminals(gameTerminal, "货币全部入场，游戏结束！获胜者：");
             List<String> winners = LasVegasGameUtil.calculateWinners(game);
 //            winners.stream().forEach(winner -> {
-//                Terminal terminal = world.getTerminalMap().get(winner);
-//                gameTerminal.addOutput("- " + world.getPlayerInfoMap().get(terminal.getUserCode()).getNickname());
+//                Terminal terminal = worldData.getTerminalMap().get(winner);
+//                gameTerminal.addOutput("- " + worldData.getPlayerInfoMap().get(terminal.getUserCode()).getNickname());
 //            });
             game.setStatus(GameConstants.GAME_STATUS_END);
         }
@@ -273,7 +278,7 @@ public class StateMachineServiceImpl implements StateMachineService {
         // Play
 //        notifyAllTerminals(gameTerminal, "局数[" + game.getGameNumber() + "] 轮数[" + game.getRoundNumber() + "] 玩家["
 //                + game.getPlayerNumber() + "]"
-//                + world.getPlayerInfoMap().get(gameTerminal.getUserCode()).getNickname());
+//                + worldData.getPlayerInfoMap().get(gameTerminal.getUserCode()).getNickname());
         if (GameConstants.GAME_PLAYER_STATUS_PLAYING == gameTerminal.getStatus()
                 && game.getPlayerNumber() == gameTerminal.getPlayer().getPlayerNo()) {
             LasVegasPlayer player = (LasVegasPlayer) gameTerminal.getPlayer();
@@ -348,9 +353,10 @@ public class StateMachineServiceImpl implements StateMachineService {
 
     private void notifyAllTerminals(GameTerminal gameTerminal, String content) {
         GameWorld world = gameTerminal.getWorld();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
         gameTerminal.getGame().getPlayerMap().entrySet().stream().forEach(entry -> {
             GameTerminal gameTerminal2 =
-                    (GameTerminal) world.getTerminalMap().get(entry.getValue().getId());
+                    (GameTerminal) worldData.getTerminalMap().get(entry.getValue().getId());
             gameTerminal2.addOutput(content);
         });
     }

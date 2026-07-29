@@ -22,6 +22,8 @@ import com.github.ltprc.gamepal.service.WebSocketService;
 import com.github.ltprc.gamepal.service.WorldService;
 import com.github.ltprc.gamepal.util.BlockUtil;
 import com.github.ltprc.gamepal.util.ErrorUtil;
+import com.github.ltprc.gamepal.registry.StaticDataRegistry;
+import com.github.ltprc.gamepal.registry.WorldDataRegistry;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -55,6 +57,12 @@ public class MovementManagerImpl implements MovementManager {
 
     @Autowired
     private WebSocketService webSocketService;
+
+    @Autowired
+    private WorldDataRegistry worldDataRegistry;
+
+    @Autowired
+    private StaticDataRegistry staticDataRegistry;
 
     @Override
     public void settleCreatureAcceleration(GameWorld world, Block player, PlanarCoordinate accelerationCoordinate,
@@ -148,7 +156,8 @@ public class MovementManagerImpl implements MovementManager {
     }
 
     private void settlePlanarSpeed(GameWorld world, Block worldMovingBlock) {
-        Region region = world.getRegionMap().get(worldMovingBlock.getWorldCoordinate().getRegionNo());
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Region region = worldData.getRegionMap().get(worldMovingBlock.getWorldCoordinate().getRegionNo());
         Coordinate oldSpeed = new Coordinate(worldMovingBlock.getMovementInfo().getSpeed());
         Optional<Block> firstBlocker = Optional.empty();
         Set<Block> influencedBlocks = new HashSet<>();
@@ -272,7 +281,8 @@ public class MovementManagerImpl implements MovementManager {
     }
 
     private void settleVerticalSpeed(GameWorld world, Block worldMovingBlock) {
-        Region region = world.getRegionMap().get(worldMovingBlock.getWorldCoordinate().getRegionNo());
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Region region = worldData.getRegionMap().get(worldMovingBlock.getWorldCoordinate().getRegionNo());
         Coordinate oldSpeed = new Coordinate(worldMovingBlock.getMovementInfo().getSpeed());
         Set<Block> influencedBlocks = new HashSet<>();
 
@@ -315,13 +325,14 @@ public class MovementManagerImpl implements MovementManager {
 
     private void settleBlockers(GameWorld world, Block worldMovingBlock, Set<Block> influencedBlocks,
                                 boolean planarMovement, boolean verticalMovement) {
-        Region region = world.getRegionMap().get(worldMovingBlock.getWorldCoordinate().getRegionNo());
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Region region = worldData.getRegionMap().get(worldMovingBlock.getWorldCoordinate().getRegionNo());
         WorldCoordinate destination;
         Optional<Block> teleport = influencedBlocks.stream()
                 .filter(influencedBlock -> influencedBlock.getBlockInfo().getType() == BlockConstants.BLOCK_TYPE_TELEPORT)
                 .findFirst();
         if (teleport.isPresent()) {
-            destination = world.getTeleportMap().get(teleport.get().getBlockInfo().getId());
+            destination = worldData.getTeleportMap().get(teleport.get().getBlockInfo().getId());
             BlockUtil.fixWorldCoordinate(region, destination);
             BlockUtil.limitSpeed(worldMovingBlock.getMovementInfo().getSpeed(),
                     BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
@@ -379,18 +390,19 @@ public class MovementManagerImpl implements MovementManager {
                 .equals(newWorldCoordinate.getSceneCoordinate().getY());
 
         BlockUtil.copyWorldCoordinate(newWorldCoordinate, worldMovingBlock.getWorldCoordinate());
-        Region region = world.getRegionMap().get(worldMovingBlock.getWorldCoordinate().getRegionNo());
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Region region = worldData.getRegionMap().get(worldMovingBlock.getWorldCoordinate().getRegionNo());
         syncFloorCode(world, worldMovingBlock);
         if (worldMovingBlock.getBlockInfo().getType() == BlockConstants.BLOCK_TYPE_PLAYER) {
-            if (world.getPlayerInfoMap().get(worldMovingBlock.getBlockInfo().getId()).getPlayerType() == GamePalConstants.PLAYER_TYPE_HUMAN) {
+            if (worldData.getPlayerInfoMap().get(worldMovingBlock.getBlockInfo().getId()).getPlayerType() == GamePalConstants.PLAYER_TYPE_HUMAN) {
                 if (isTeleport) {
                     sceneManager.updateBlockAltitude(world, worldMovingBlock);
-                    world.getFlagMap().get(worldMovingBlock.getBlockInfo().getId())[FlagConstants.FLAG_UPDATE_MOVEMENT] = true;
+                    worldData.getFlagMap().get(worldMovingBlock.getBlockInfo().getId())[FlagConstants.FLAG_UPDATE_MOVEMENT] = true;
                 }
                 // Check location change
                 if (isSceneChanged) {
                     webSocketService.resetPlayerBlockMapByUser(worldMovingBlock.getBlockInfo().getId());
-                    world.getFlagMap().get(worldMovingBlock.getBlockInfo().getId())[FlagConstants.FLAG_UPDATE_GRIDS] = true;
+                    worldData.getFlagMap().get(worldMovingBlock.getBlockInfo().getId())[FlagConstants.FLAG_UPDATE_GRIDS] = true;
                     Scene scene = region.getScenes().get(worldMovingBlock.getWorldCoordinate().getSceneCoordinate());
                     playerService.generateNotificationMessage(worldMovingBlock.getBlockInfo().getId(),
                             "来到【" + region.getName() + "-" + scene.getName() + "】");
@@ -406,7 +418,8 @@ public class MovementManagerImpl implements MovementManager {
 
     @Override
     public void syncFloorCode(GameWorld world, Block worldMovingBlock) {
-        Region region = world.getRegionMap().get(worldMovingBlock.getWorldCoordinate().getRegionNo());
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Region region = worldData.getRegionMap().get(worldMovingBlock.getWorldCoordinate().getRegionNo());
         if (null == region) {
             logger.error(ErrorUtil.ERROR_1027);
             worldService.expandRegion(world, worldMovingBlock.getWorldCoordinate().getRegionNo());
@@ -424,12 +437,13 @@ public class MovementManagerImpl implements MovementManager {
 
     @Override
     public void updateCreatureMaxSpeed(GameWorld world, String userCode) {
-        Map<String, Block> creatureMap = world.getCreatureMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<String, Block> creatureMap = worldData.getCreatureMap();
         if (!creatureMap.containsKey(userCode)) {
             logger.error(ErrorUtil.ERROR_1007);
             return;
         }
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
+        Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         if (!playerInfoMap.containsKey(userCode)) {
             logger.error(ErrorUtil.ERROR_1007);
             return;
@@ -482,7 +496,8 @@ public class MovementManagerImpl implements MovementManager {
 
     @Override
     public boolean detectCollision(GameWorld world, Block block1, Block block2, boolean relocate) {
-        Map<Integer, Structure> structureMap = worldService.getStructureMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<Integer, Structure> structureMap = staticDataRegistry.getStructureMap();
         Structure structure1 = structureMap.getOrDefault(block1.getBlockInfo().getCode(), Structure.EMPTY);
         Structure structure2 = structureMap.getOrDefault(block2.getBlockInfo().getCode(), Structure.EMPTY);
         if (null == structure1 || null == structure2) {
@@ -490,7 +505,7 @@ public class MovementManagerImpl implements MovementManager {
         }
         WorldCoordinate worldCoordinate1 = block1.getWorldCoordinate();
         WorldCoordinate worldCoordinate2 = block2.getWorldCoordinate();
-        Region region = world.getRegionMap().get(worldCoordinate1.getRegionNo());
+        Region region = worldData.getRegionMap().get(worldCoordinate1.getRegionNo());
         return BlockUtil.checkMaterials(relocate, structure1.getMaterial(), structure2.getMaterial())
                 && BlockUtil.detectPlanarCollision(region, worldCoordinate1, worldCoordinate2, structure1, structure2)
                 && BlockUtil.detectVerticalCollision(worldCoordinate1, worldCoordinate2, structure1, structure2);
@@ -499,7 +514,8 @@ public class MovementManagerImpl implements MovementManager {
     @Override
     public boolean detectLinearCollision(GameWorld world, WorldCoordinate from, Block block1, Block block2,
                                          boolean relocate) {
-        Region region = world.getRegionMap().get(from.getRegionNo());
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Region region = worldData.getRegionMap().get(from.getRegionNo());
         if (block1.getWorldCoordinate().getRegionNo() != region.getRegionNo()
                 || block2.getWorldCoordinate().getRegionNo() != region.getRegionNo()) {
             return false;
@@ -594,7 +610,8 @@ public class MovementManagerImpl implements MovementManager {
     @Override
     public boolean detectSectorInfluence(GameWorld world, WorldCoordinate from, Block block1, Block block2,
                                          BigDecimal sectorAngle) {
-        Map<Integer, Structure> structureMap = worldService.getStructureMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<Integer, Structure> structureMap = staticDataRegistry.getStructureMap();
         Structure structure1 = structureMap.getOrDefault(block1.getBlockInfo().getCode(), Structure.EMPTY);
         Structure structure2 = structureMap.getOrDefault(block2.getBlockInfo().getCode(), Structure.EMPTY);
         if (null == structure1 || null == structure2) {
@@ -609,7 +626,8 @@ public class MovementManagerImpl implements MovementManager {
 
     private boolean detectPlanarSectorInfluence(GameWorld world, WorldCoordinate from, Block block1, Block block2,
                                                 BigDecimal sectorAngle) {
-        Region region = world.getRegionMap().get(from.getRegionNo());
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Region region = worldData.getRegionMap().get(from.getRegionNo());
         if (region == null) return false;
 
         if (block2.getWorldCoordinate().getRegionNo() != region.getRegionNo()) {
@@ -681,7 +699,8 @@ public class MovementManagerImpl implements MovementManager {
     @Override
     public boolean detectCylinderInfluence(GameWorld world, WorldCoordinate from, Block block1, Block block2,
                                            BigDecimal planarDistance, BigDecimal verticalDistance) {
-        Map<Integer, Structure> structureMap = worldService.getStructureMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<Integer, Structure> structureMap = staticDataRegistry.getStructureMap();
         Structure structure1 = structureMap.getOrDefault(block1.getBlockInfo().getCode(), Structure.EMPTY);
         Structure structure2 = structureMap.getOrDefault(block2.getBlockInfo().getCode(), Structure.EMPTY);
         if (null == structure1 || null == structure2) {
@@ -696,7 +715,8 @@ public class MovementManagerImpl implements MovementManager {
 
     private boolean detectPlanarCylinderInfluence(GameWorld world, WorldCoordinate from, Block block1, Block block2,
                                                   BigDecimal planarDistance, BigDecimal verticalDistance) {
-        Region region = world.getRegionMap().get(from.getRegionNo());
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Region region = worldData.getRegionMap().get(from.getRegionNo());
         if (region == null) return false;
 
         if (block1.getWorldCoordinate().getRegionNo() != region.getRegionNo()
@@ -738,13 +758,14 @@ public class MovementManagerImpl implements MovementManager {
      * @param relativeVelocity
      */
     private void settleBlocksCollision(GameWorld world, Block block1, Block block2, BigDecimal relativeVelocity) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
         if (block1.getBlockInfo().getType() > block2.getBlockInfo().getType()
                 && block2.getBlockInfo().getType() != BlockConstants.BLOCK_TYPE_NORMAL) {
             settleBlocksCollision(world, block2, block1, relativeVelocity);
             return;
         }
-        String fromId = world.getSourceMap().containsKey(block2.getBlockInfo().getId())
-                ? world.getSourceMap().get(block2.getBlockInfo().getId())
+        String fromId = worldData.getSourceMap().containsKey(block2.getBlockInfo().getId())
+                ? worldData.getSourceMap().get(block2.getBlockInfo().getId())
                 : block2.getBlockInfo().getId();
         switch (block1.getBlockInfo().getType()) {
             case BlockConstants.BLOCK_TYPE_NORMAL:

@@ -51,6 +51,8 @@ import com.github.ltprc.gamepal.service.WorldService;
 import com.github.ltprc.gamepal.util.BlockUtil;
 import com.github.ltprc.gamepal.util.ErrorUtil;
 import com.github.ltprc.gamepal.util.SkillUtil;
+import com.github.ltprc.gamepal.registry.WorldDataRegistry;
+import com.github.ltprc.gamepal.registry.StaticDataRegistry;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -109,6 +111,12 @@ public class PlayerServiceImpl implements PlayerService {
     @Autowired
     private CombatManager combatManager;
 
+    @Autowired
+    private WorldDataRegistry worldDataRegistry;
+
+    @Autowired
+    private StaticDataRegistry staticDataRegistry;
+
     @Override
     public UserResponse updatePlayerInfoCharacter(String userCode, JSONObject req) {
         UserResponse rst = UserResponse.success();
@@ -116,11 +124,12 @@ public class PlayerServiceImpl implements PlayerService {
         if (null == world) {
             return UserResponse.error(ErrorUtil.ERROR_1016);
         }
-        Map<String, Block> creatureMap = world.getCreatureMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<String, Block> creatureMap = worldData.getCreatureMap();
         if (!creatureMap.containsKey(userCode)) {
             return UserResponse.error(ErrorUtil.ERROR_1007);
         }
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
+        Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         if (!playerInfoMap.containsKey(userCode)) {
             return UserResponse.error(ErrorUtil.ERROR_1007);
         }
@@ -250,11 +259,12 @@ public class PlayerServiceImpl implements PlayerService {
         if (null == world) {
             return UserResponse.error(ErrorUtil.ERROR_1016);
         }
-        Map<String, Block> creatureMap = world.getCreatureMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<String, Block> creatureMap = worldData.getCreatureMap();
         if (!creatureMap.containsKey(userCode)) {
             return UserResponse.error(ErrorUtil.ERROR_1007);
         }
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
+        Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         if (!playerInfoMap.containsKey(userCode)) {
             return UserResponse.error(ErrorUtil.ERROR_1007);
         }
@@ -299,13 +309,14 @@ public class PlayerServiceImpl implements PlayerService {
             return UserResponse.error(ErrorUtil.ERROR_1017);
         }
         GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world || !world.getCreatureMap().containsKey(userCode)
-                || !world.getCreatureMap().containsKey(nextUserCode)
-                || !world.getPlayerInfoMap().containsKey(userCode)
-                || !world.getPlayerInfoMap().containsKey(nextUserCode)) {
+        WorldDataRegistry.WorldData worldData = null == world ? null : worldDataRegistry.getWorldData(world.getId());
+        if (null == world || !worldData.getCreatureMap().containsKey(userCode)
+                || !worldData.getCreatureMap().containsKey(nextUserCode)
+                || !worldData.getPlayerInfoMap().containsKey(userCode)
+                || !worldData.getPlayerInfoMap().containsKey(nextUserCode)) {
             return UserResponse.error(ErrorUtil.ERROR_1007);
         }
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
+        Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         if ((GamePalConstants.PLAYER_TYPE_HUMAN != playerInfoMap.get(userCode).getPlayerType()
                 && CreatureConstants.CREATURE_TYPE_HUMAN != playerInfoMap.get(userCode).getCreatureType())
                 || (GamePalConstants.PLAYER_TYPE_HUMAN != playerInfoMap.get(nextUserCode).getPlayerType()
@@ -323,8 +334,9 @@ public class PlayerServiceImpl implements PlayerService {
     public UserResponse changeVp(String userCode, int value, boolean isAbsolute) {
         UserResponse rst = UserResponse.success();
         GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world || !world.getCreatureMap().containsKey(userCode)
-                || !world.getPlayerInfoMap().containsKey(userCode)) {
+        WorldDataRegistry.WorldData worldData = null == world ? null : worldDataRegistry.getWorldData(world.getId());
+        if (null == world || !worldData.getCreatureMap().containsKey(userCode)
+                || !worldData.getPlayerInfoMap().containsKey(userCode)) {
             return UserResponse.error(ErrorUtil.ERROR_1016);
         }
         characterManager.changeVp(world, userCode, value, isAbsolute);
@@ -335,8 +347,9 @@ public class PlayerServiceImpl implements PlayerService {
     public UserResponse changeHunger(String userCode, int value, boolean isAbsolute) {
         UserResponse rst = UserResponse.success();
         GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world || !world.getCreatureMap().containsKey(userCode)
-                || !world.getPlayerInfoMap().containsKey(userCode)) {
+        WorldDataRegistry.WorldData worldData = null == world ? null : worldDataRegistry.getWorldData(world.getId());
+        if (null == world || !worldData.getCreatureMap().containsKey(userCode)
+                || !worldData.getPlayerInfoMap().containsKey(userCode)) {
             return UserResponse.error(ErrorUtil.ERROR_1016);
         }
         characterManager.changeHunger(world, userCode, value, isAbsolute);
@@ -347,8 +360,9 @@ public class PlayerServiceImpl implements PlayerService {
     public UserResponse changeThirst(String userCode, int value, boolean isAbsolute) {
         UserResponse rst = UserResponse.success();
         GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world || !world.getCreatureMap().containsKey(userCode)
-                || !world.getPlayerInfoMap().containsKey(userCode)) {
+        WorldDataRegistry.WorldData worldData = null == world ? null : worldDataRegistry.getWorldData(world.getId());
+        if (null == world || !worldData.getCreatureMap().containsKey(userCode)
+                || !worldData.getPlayerInfoMap().containsKey(userCode)) {
             return UserResponse.error(ErrorUtil.ERROR_1016);
         }
         characterManager.changeThirst(world, userCode, value, isAbsolute);
@@ -359,8 +373,9 @@ public class PlayerServiceImpl implements PlayerService {
     public UserResponse changePrecision(String userCode, int value, boolean isAbsolute) {
         UserResponse rst = UserResponse.success();
         GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world || !world.getCreatureMap().containsKey(userCode)
-                || !world.getPlayerInfoMap().containsKey(userCode)) {
+        WorldDataRegistry.WorldData worldData = null == world ? null : worldDataRegistry.getWorldData(world.getId());
+        if (null == world || !worldData.getCreatureMap().containsKey(userCode)
+                || !worldData.getPlayerInfoMap().containsKey(userCode)) {
             return UserResponse.error(ErrorUtil.ERROR_1016);
         }
         characterManager.changePrecision(world, userCode, value, isAbsolute);
@@ -374,11 +389,12 @@ public class PlayerServiceImpl implements PlayerService {
         if (null == world) {
             return UserResponse.error(ErrorUtil.ERROR_1016);
         }
-        Map<String, Block> creatureMap = world.getCreatureMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<String, Block> creatureMap = worldData.getCreatureMap();
         if (!creatureMap.containsKey(userCode)) {
             return UserResponse.error(ErrorUtil.ERROR_1007);
         }
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
+        Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         if (!playerInfoMap.containsKey(userCode)) {
             return UserResponse.error(ErrorUtil.ERROR_1007);
         }
@@ -392,7 +408,7 @@ public class PlayerServiceImpl implements PlayerService {
             logger.error(ErrorUtil.ERROR_1028 + " skillNo: " + skillNo);
             return UserResponse.error(ErrorUtil.ERROR_1028);
         }
-        BagInfo bagInfo = world.getBagInfoMap().get(userCode);
+        BagInfo bagInfo = worldData.getBagInfoMap().get(userCode);
         String ammoCode = playerInfo.getSkills().get(skillNo).getAmmoCode();
         if (StringUtils.isNotBlank(ammoCode) && bagInfo.getItems().getOrDefault(ammoCode, 0) == 0) {
             return UserResponse.error(ErrorUtil.ERROR_1040);
@@ -457,13 +473,14 @@ public class PlayerServiceImpl implements PlayerService {
     public UserResponse setMember(String userCode, String userCode1, String userCode2, boolean isNotified) {
         UserResponse rst = UserResponse.success();
         GameWorld world = userService.getWorldByUserCode(userCode1);
-        if (null == world || !world.getCreatureMap().containsKey(userCode)
-                || !world.getPlayerInfoMap().containsKey(userCode)) {
+        WorldDataRegistry.WorldData worldData = null == world ? null : worldDataRegistry.getWorldData(world.getId());
+        if (null == world || !worldData.getCreatureMap().containsKey(userCode)
+                || !worldData.getPlayerInfoMap().containsKey(userCode)) {
             return UserResponse.error(ErrorUtil.ERROR_1007);
         }
-        Map<String, PlayerInfo> playerInfoMap = world.getPlayerInfoMap();
+        Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         if (userCode.equals(userCode1) && !StringUtils.isBlank(userCode2)
-                && !world.getCreatureMap().containsKey(userCode2)) {
+                && !worldData.getCreatureMap().containsKey(userCode2)) {
             return UserResponse.error(ErrorUtil.ERROR_1007);
         }
         int result = relationManager.setMember(world, userCode, userCode1, userCode2);
@@ -507,7 +524,8 @@ public class PlayerServiceImpl implements PlayerService {
         if (null == world) {
             return UserResponse.error(ErrorUtil.ERROR_1016);
         }
-        Map<String, Block> creatureMap = world.getCreatureMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<String, Block> creatureMap = worldData.getCreatureMap();
         if (!creatureMap.containsKey(userCode)) {
             return UserResponse.error(ErrorUtil.ERROR_1007);
         }
@@ -523,15 +541,16 @@ public class PlayerServiceImpl implements PlayerService {
         if (null == world) {
             return UserResponse.error(ErrorUtil.ERROR_1016);
         }
-        if (world.getDropMap().containsKey(dropId)) {
-            Map.Entry<String, Integer> drop = world.getDropMap().get(dropId);
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        if (worldData.getDropMap().containsKey(dropId)) {
+            Map.Entry<String, Integer> drop = worldData.getDropMap().get(dropId);
             itemManager.getItem(world, userCode, drop.getKey(), drop.getValue(), true);
         } else {
             logger.warn(String.valueOf(ErrorUtil.ERROR_1030));
             return UserResponse.error(ErrorUtil.ERROR_1030);
         }
-        if (world.getBlockMap().containsKey(dropId)) {
-            Block dropBlock = world.getBlockMap().get(dropId);
+        if (worldData.getBlockMap().containsKey(dropId)) {
+            Block dropBlock = worldData.getBlockMap().get(dropId);
             sceneManager.removeBlock(world, dropBlock, false);
         } else {
             logger.warn(String.valueOf(ErrorUtil.ERROR_1030));
@@ -544,11 +563,12 @@ public class PlayerServiceImpl implements PlayerService {
     public UserResponse knockPlayer(String userCode) {
         UserResponse rst = UserResponse.success();
         GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world || !world.getCreatureMap().containsKey(userCode)
-                || !world.getPlayerInfoMap().containsKey(userCode)) {
+        WorldDataRegistry.WorldData worldData = null == world ? null : worldDataRegistry.getWorldData(world.getId());
+        if (null == world || !worldData.getCreatureMap().containsKey(userCode)
+                || !worldData.getPlayerInfoMap().containsKey(userCode)) {
             return UserResponse.error(ErrorUtil.ERROR_1007);
         }
-        PlayerInfo playerInfo = world.getPlayerInfoMap().get(userCode);
+        PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(userCode);
         if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_INVINCIBLE] != 0) {
             return UserResponse.error(ErrorUtil.ERROR_1036);
         }
@@ -563,8 +583,9 @@ public class PlayerServiceImpl implements PlayerService {
     public UserResponse killPlayer(String userCode) {
         UserResponse rst = UserResponse.success();
         GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world || !world.getCreatureMap().containsKey(userCode)
-                || !world.getPlayerInfoMap().containsKey(userCode)) {
+        WorldDataRegistry.WorldData worldData = null == world ? null : worldDataRegistry.getWorldData(world.getId());
+        if (null == world || !worldData.getCreatureMap().containsKey(userCode)
+                || !worldData.getPlayerInfoMap().containsKey(userCode)) {
             return UserResponse.error(ErrorUtil.ERROR_1007);
         }
         combatManager.killPlayer(world, userCode);
@@ -575,8 +596,9 @@ public class PlayerServiceImpl implements PlayerService {
     public UserResponse pullPlayer(String fromUserCode, String toUserCode) {
         UserResponse rst = UserResponse.success();
         GameWorld world = userService.getWorldByUserCode(toUserCode);
-        if (null == world || !world.getCreatureMap().containsKey(toUserCode)
-                || !world.getPlayerInfoMap().containsKey(toUserCode)) {
+        WorldDataRegistry.WorldData worldData = null == world ? null : worldDataRegistry.getWorldData(world.getId());
+        if (null == world || !worldData.getCreatureMap().containsKey(toUserCode)
+                || !worldData.getPlayerInfoMap().containsKey(toUserCode)) {
             return UserResponse.error(ErrorUtil.ERROR_1007);
         }
         combatManager.pullPlayer(world, fromUserCode, toUserCode);
@@ -587,8 +609,9 @@ public class PlayerServiceImpl implements PlayerService {
     public UserResponse revivePlayer(String userCode) {
         UserResponse rst = UserResponse.success();
         GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world || !world.getCreatureMap().containsKey(userCode)
-                || !world.getPlayerInfoMap().containsKey(userCode)) {
+        WorldDataRegistry.WorldData worldData = null == world ? null : worldDataRegistry.getWorldData(world.getId());
+        if (null == world || !worldData.getCreatureMap().containsKey(userCode)
+                || !worldData.getPlayerInfoMap().containsKey(userCode)) {
             return UserResponse.error(ErrorUtil.ERROR_1007);
         }
         combatManager.revivePlayer(world, userCode);
@@ -599,8 +622,9 @@ public class PlayerServiceImpl implements PlayerService {
     public UserResponse destroyPlayer(String userCode) {
         UserResponse rst = UserResponse.success();
         GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world || !world.getCreatureMap().containsKey(userCode)
-                || !world.getPlayerInfoMap().containsKey(userCode)) {
+        WorldDataRegistry.WorldData worldData = null == world ? null : worldDataRegistry.getWorldData(world.getId());
+        if (null == world || !worldData.getCreatureMap().containsKey(userCode)
+                || !worldData.getPlayerInfoMap().containsKey(userCode)) {
             return UserResponse.error(ErrorUtil.ERROR_1007);
         }
         characterManager.destroyPlayer(world, userCode);
@@ -611,8 +635,9 @@ public class PlayerServiceImpl implements PlayerService {
     public UserResponse updateSkillsByTool(String userCode) {
         UserResponse rst = UserResponse.success();
         GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world || !world.getCreatureMap().containsKey(userCode)
-                || !world.getPlayerInfoMap().containsKey(userCode)) {
+        WorldDataRegistry.WorldData worldData = null == world ? null : worldDataRegistry.getWorldData(world.getId());
+        if (null == world || !worldData.getCreatureMap().containsKey(userCode)
+                || !worldData.getPlayerInfoMap().containsKey(userCode)) {
             return UserResponse.error(ErrorUtil.ERROR_1007);
         }
         characterManager.updateSkillsByTool(world, userCode);
@@ -621,7 +646,8 @@ public class PlayerServiceImpl implements PlayerService {
 
     @Override
     public boolean validateActiveness(final GameWorld world, final String id) {
-        Map<String, Block> creatureMap = world.getCreatureMap();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        Map<String, Block> creatureMap = worldData.getCreatureMap();
         if (!creatureMap.containsKey(id)) {
             logger.warn(String.valueOf(ErrorUtil.ERROR_1007));
             return false;
@@ -630,11 +656,11 @@ public class PlayerServiceImpl implements PlayerService {
         if (block.getBlockInfo().getType() != BlockConstants.BLOCK_TYPE_PLAYER) {
             return false;
         }
-        if (!world.getCreatureMap().containsKey(id) || !world.getPlayerInfoMap().containsKey(id)
-                || !world.getOnlineMap().containsKey(id)) {
+        if (!worldData.getCreatureMap().containsKey(id) || !worldData.getPlayerInfoMap().containsKey(id)
+                || !worldData.getOnlineMap().containsKey(id)) {
             return false;
         }
-        PlayerInfo playerInfo = world.getPlayerInfoMap().get(id);
+        PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(id);
         return playerInfo.getPlayerStatus() == GamePalConstants.PLAYER_STATUS_RUNNING
                 && playerInfo.getBuff()[BuffConstants.BUFF_CODE_DEAD] == 0;
     }
@@ -822,22 +848,24 @@ public class PlayerServiceImpl implements PlayerService {
         rst.put("金钱", playerInfo.getMoney());
         StringBuilder toolsStr = new StringBuilder();
         for (String toolCode : playerInfo.getTools()) {
-            Item tool = worldService.getItemMap().get(toolCode);
+            Item tool = staticDataRegistry.getItemMap().get(toolCode);
             toolsStr.append(tool.getName());
             toolsStr.append(" ");
         }
         rst.put("工具", toolsStr.toString());
         StringBuilder outfitsStr = new StringBuilder();
         for (String outfitCode : playerInfo.getOutfits()) {
-            Item outfit = worldService.getItemMap().get(outfitCode);
+            Item outfit = staticDataRegistry.getItemMap().get(outfitCode);
             outfitsStr.append(outfit.getName());
             outfitsStr.append(" ");
         }
         rst.put("服装", outfitsStr.toString());
         Optional.ofNullable(playerInfo.getBossId())
                 .filter(StringUtils::isNotBlank)
-                .map(bossId -> userService.getWorldByUserCode(bossId))
-                .map(world -> world.getPlayerInfoMap().get(playerInfo.getBossId()))
+                .map(bossId -> {
+                    GameWorld w = userService.getWorldByUserCode(bossId);
+                    return w == null ? null : worldDataRegistry.getWorldData(w.getId()).getPlayerInfoMap().get(playerInfo.getBossId());
+                })
                 .map(PlayerInfo::getNickname)
                 .ifPresent(bossNickName -> {
                     rst.put("直属上级ID", playerInfo.getBossId());
@@ -845,8 +873,10 @@ public class PlayerServiceImpl implements PlayerService {
                 });
         Optional.ofNullable(playerInfo.getTopBossId())
                 .filter(StringUtils::isNotBlank)
-                .map(topBossId -> userService.getWorldByUserCode(topBossId))
-                .map(world -> world.getPlayerInfoMap().get(playerInfo.getTopBossId()))
+                .map(topBossId -> {
+                    GameWorld w = userService.getWorldByUserCode(topBossId);
+                    return w == null ? null : worldDataRegistry.getWorldData(w.getId()).getPlayerInfoMap().get(playerInfo.getTopBossId());
+                })
                 .map(PlayerInfo::getNickname)
                 .ifPresent(topBossNickName -> {
                     rst.put("最高上级ID", playerInfo.getTopBossId());

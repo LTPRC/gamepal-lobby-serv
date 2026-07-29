@@ -3,10 +3,12 @@ package com.github.ltprc.gamepal.service.impl;
 import com.github.ltprc.gamepal.config.GameConstants;
 import com.github.ltprc.gamepal.model.game.Game;
 import com.github.ltprc.gamepal.model.map.world.GameWorld;
+import com.github.ltprc.gamepal.registry.WorldDataRegistry;
 import com.github.ltprc.gamepal.service.GameService;
 import com.github.ltprc.gamepal.util.ErrorUtil;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 
@@ -16,22 +18,27 @@ public class GameServiceImpl implements GameService {
 
     private static final Log logger = LogFactory.getLog(GameServiceImpl.class);
 
+    @Autowired
+    private WorldDataRegistry worldDataRegistry;
+
     @Override
     public int addGame(GameWorld world, int gameType) {
-        int gameNo = world.getGameMap().keySet().stream().max(Integer::compareTo).orElse(0) + 1;
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        int gameNo = worldData.getGameMap().keySet().stream().max(Integer::compareTo).orElse(0) + 1;
         Game game = new Game(gameNo, gameType, GameConstants.GAME_STATUS_WAITING, GameConstants.PUBG_PLAYER_COUNT_MIN,
                 GameConstants.PUBG_PLAYER_COUNT_MAX);
-        world.getGameMap().put(gameNo, game);
+        worldData.getGameMap().put(gameNo, game);
         return gameNo;
     }
 
     @Override
     public boolean joinGame(GameWorld world, int number, String userCode) {
-        if (!world.getGameMap().containsKey(number)) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        if (!worldData.getGameMap().containsKey(number)) {
             logger.error(ErrorUtil.ERROR_1101);
             return false;
         }
-        Game game = world.getGameMap().get(number);
+        Game game = worldData.getGameMap().get(number);
         if (game.getStatus() != GameConstants.GAME_STATUS_WAITING) {
             logger.error(ErrorUtil.ERROR_1103);
             return false;
@@ -46,11 +53,12 @@ public class GameServiceImpl implements GameService {
 
     @Override
     public boolean leaveGame(GameWorld world, int number, String userCode) {
-        if (!world.getGameMap().containsKey(number)) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        if (!worldData.getGameMap().containsKey(number)) {
             logger.error(ErrorUtil.ERROR_1101);
             return false;
         }
-        Game game = world.getGameMap().get(number);
+        Game game = worldData.getGameMap().get(number);
         if (game.getStatus() != GameConstants.GAME_STATUS_WAITING) {
             logger.error(ErrorUtil.ERROR_1103);
             return false;
@@ -61,11 +69,12 @@ public class GameServiceImpl implements GameService {
 
     @Override
     public boolean prepareGame(GameWorld world, int number, String userCode) {
-        if (!world.getGameMap().containsKey(number)) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        if (!worldData.getGameMap().containsKey(number)) {
             logger.error(ErrorUtil.ERROR_1101);
             return false;
         }
-        Game game = world.getGameMap().get(number);
+        Game game = worldData.getGameMap().get(number);
         if (game.getStatus() != GameConstants.GAME_STATUS_WAITING) {
             logger.error(ErrorUtil.ERROR_1103);
             return false;
@@ -88,11 +97,12 @@ public class GameServiceImpl implements GameService {
 
     @Override
     public boolean startGame(GameWorld world, int number) {
-        if (!world.getGameMap().containsKey(number)) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        if (!worldData.getGameMap().containsKey(number)) {
             logger.error(ErrorUtil.ERROR_1101);
             return false;
         }
-        Game game = world.getGameMap().get(number);
+        Game game = worldData.getGameMap().get(number);
         if (game.getStatus() != GameConstants.GAME_STATUS_WAITING) {
             logger.error(ErrorUtil.ERROR_1103);
             return false;
@@ -109,11 +119,12 @@ public class GameServiceImpl implements GameService {
 
     @Override
     public boolean terminateGame(GameWorld world, int number) {
-        if (!world.getGameMap().containsKey(number)) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        if (!worldData.getGameMap().containsKey(number)) {
             logger.error(ErrorUtil.ERROR_1101);
             return false;
         }
-        Game game = world.getGameMap().get(number);
+        Game game = worldData.getGameMap().get(number);
         game.setStatus(GameConstants.GAME_STATUS_END);
         game.getPlayerMap().entrySet().stream().forEach(entry -> entry.setValue(GameConstants.GAME_PLAYER_STATUS_END));
         return true;
