@@ -18,7 +18,6 @@ import com.github.ltprc.gamepal.model.creature.PlayerInfo;
 import com.github.ltprc.gamepal.model.map.block.Block;
 import com.github.ltprc.gamepal.model.map.coordinate.WorldCoordinate;
 import com.github.ltprc.gamepal.model.map.region.Region;
-import com.github.ltprc.gamepal.model.map.world.GameWorld;
 import com.github.ltprc.gamepal.service.PlayerService;
 import com.github.ltprc.gamepal.service.WebService;
 import com.github.ltprc.gamepal.util.BlockUtil;
@@ -82,11 +81,11 @@ public class MessageServiceImpl implements MessageService {
             String commandContent = StringUtils.trim(msg.getContent().substring(1));
             return commandManager.useCommand(userCode, commandContent);
         }
-        GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world) {
+        String worldId = userService.getWorldIdByUserCode(userCode);
+        if (null == worldId) {
             return UserResponse.error(ErrorUtil.ERROR_1016);
         }
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Block player = worldData.getCreatureMap().get(userCode);
         if (null == player) {
             logger.error(ErrorUtil.ERROR_1007 + "userCode: " + userCode);
@@ -138,12 +137,12 @@ public class MessageServiceImpl implements MessageService {
 
     @Override
     public void saveMessage(String userCode, Message msg) {
-        GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world) {
+        String worldId = userService.getWorldIdByUserCode(userCode);
+        if (null == worldId) {
             logger.error(ErrorUtil.ERROR_1019 + "userCode: " + userCode);
             return;
         }
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         PlayerInfo senderPlayerInfo = worldData.getPlayerInfoMap().get(userCode);
         if (null == senderPlayerInfo) {
             logger.error(ErrorUtil.ERROR_1007 + "userCode: " + userCode);
@@ -173,7 +172,7 @@ public class MessageServiceImpl implements MessageService {
                     .forEach(msg1 -> {
                         messageMap.get(userCode).add(msg1);
                         if (MessageConstants.SCOPE_SELF != msg1.getScope()) {
-                            sceneManager.addTextDisplayBlock(world, senderWc, BlockConstants.BLOCK_CODE_TEXT_DISPLAY,
+                            sceneManager.addTextDisplayBlock(worldId, senderWc, BlockConstants.BLOCK_CODE_TEXT_DISPLAY,
                                     msg1.getContent());
                         }
                     });
@@ -185,12 +184,12 @@ public class MessageServiceImpl implements MessageService {
     }
 
     private void npcReactMessage(String userCode, Message msg) {
-        GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world) {
+        String worldId = userService.getWorldIdByUserCode(userCode);
+        if (null == worldId) {
             logger.error(ErrorUtil.ERROR_1019 + "userCode: " + userCode);
             return;
         }
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         StringBuilder messageSb = new StringBuilder();
         messageSb.append("回答" + worldData.getPlayerInfoMap().get(msg.getFromUserCode()).getNickname()
                 + "向你" + worldData.getPlayerInfoMap().get(userCode).getNickname() + "发来的消息。");

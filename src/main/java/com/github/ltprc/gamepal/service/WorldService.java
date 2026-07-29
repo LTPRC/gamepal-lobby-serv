@@ -1,14 +1,14 @@
 package com.github.ltprc.gamepal.service;
 
 import com.github.ltprc.gamepal.dto.UserResponse;
-import com.github.ltprc.gamepal.model.map.world.GameWorld;
+import com.github.ltprc.gamepal.model.map.world.WorldInfo;
 import com.github.ltprc.gamepal.model.map.coordinate.WorldCoordinate;
 
 import java.util.Map;
 
 public interface WorldService {
 
-    Map<String, GameWorld> getWorldMap();
+    Map<String, WorldInfo> getWorldInfoMap();
 
     UserResponse addWorld(String worldId);
 
@@ -20,16 +20,16 @@ public interface WorldService {
 
     void loadStructures();
 
-    void expandByCoordinate(GameWorld world, WorldCoordinate fromWorldCoordinate, WorldCoordinate toWorldCoordinate,
+    void expandByCoordinate(String worldId, WorldCoordinate fromWorldCoordinate, WorldCoordinate toWorldCoordinate,
                             int depth);
 
-    void expandRegion(GameWorld world, int regionNo);
+    void expandRegion(String worldId, int regionNo);
 
-    void expandScene(GameWorld world, WorldCoordinate worldCoordinate, int depth);
+    void expandScene(String worldId, WorldCoordinate worldCoordinate, int depth);
 
-    void updateWorldTime(GameWorld world, int increment);
+    void updateWorldTime(String worldId, int increment);
 
-    void registerOnline(GameWorld world, String id, long timestamp);
+    void registerOnline(String worldId, String id, long timestamp);
 
-    void registerOffline(GameWorld world, String id);
+    void registerOffline(String worldId, String id);
 }

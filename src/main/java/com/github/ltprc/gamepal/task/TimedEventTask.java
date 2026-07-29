@@ -12,12 +12,13 @@ import com.github.ltprc.gamepal.model.creature.PlayerInfo;
 import com.github.ltprc.gamepal.model.map.region.Region;
 import com.github.ltprc.gamepal.model.map.block.Block;
 import com.github.ltprc.gamepal.model.map.block.MovementInfo;
-import com.github.ltprc.gamepal.model.map.world.GameWorld;
+import com.github.ltprc.gamepal.model.map.world.WorldInfo;
 import com.github.ltprc.gamepal.service.PlayerService;
 import com.github.ltprc.gamepal.service.UserService;
 import com.github.ltprc.gamepal.service.WorldService;
 import com.github.ltprc.gamepal.util.BlockUtil;
 import com.github.ltprc.gamepal.util.PlayerInfoUtil;
+import com.github.ltprc.gamepal.registry.GlobalDataRegistry;
 import com.github.ltprc.gamepal.registry.WorldDataRegistry;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,12 +63,15 @@ public class TimedEventTask {
     @Autowired
     private WorldDataRegistry worldDataRegistry;
 
+    @Autowired
+    private GlobalDataRegistry globalDataRegistry;
+
     @Scheduled(fixedRate = 40)
     public void executeByFrame() {
         long timestamp = System.currentTimeMillis();
-        for (Map.Entry<String, GameWorld> entry : worldService.getWorldMap().entrySet()) {
-            GameWorld world = entry.getValue();
-            WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        for (Map.Entry<String, WorldInfo> entry : worldService.getWorldInfoMap().entrySet()) {
+            String worldId = entry.getKey();
+            WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
 
             Map<String, Long> onlineMap = worldData.getOnlineMap();
             Map<String, Block> creatureMap = worldData.getCreatureMap();
@@ -76,30 +80,30 @@ public class TimedEventTask {
             onlineMap.keySet().stream()
                     .filter(creatureMap::containsKey)
                     .filter(id -> playerInfoMap.get(id).getPlayerStatus() == GamePalConstants.PLAYER_STATUS_RUNNING)
-                    .forEach(id -> buffManager.updateBuffTime(world, id));
+                    .forEach(id -> buffManager.updateBuffTime(worldId, id));
 
             worldData.getBlockMap().values()
                     .forEach(block -> {
-                        eventManager.updateEvent(world, block, timestamp);
-                        movementManager.settleGravityAcceleration(world, block);
-                        movementManager.settleSpeed(world, block);
+                        eventManager.updateEvent(worldId, block, timestamp);
+                        movementManager.settleGravityAcceleration(worldId, block);
+                        movementManager.settleSpeed(worldId, block);
                     });
 
             onlineMap.keySet().stream()
-                    .filter(id -> playerService.validateActiveness(world, id))
+                    .filter(id -> playerService.validateActiveness(worldId, id))
                     .forEach(id -> {
                         Block player = creatureMap.get(id);
                         PlayerInfo playerInfo = playerInfoMap.get(id);
 
-                        buffManager.checkBuff(world, id);
+                        buffManager.checkBuff(worldId, id);
 
                         // Change maxPlanarSpeed
-                        movementManager.updateCreatureMaxSpeed(world, id);
+                        movementManager.updateCreatureMaxSpeed(worldId, id);
 
-                        movementManager.settleGravityAcceleration(world, player);
-                        movementManager.settleSpeed(world, player);
+                        movementManager.settleGravityAcceleration(worldId, player);
+                        movementManager.settleSpeed(worldId, player);
 
-                        if (playerService.validateActiveness(world, id)
+                        if (playerService.validateActiveness(worldId, id)
                                 && playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] == 0) {
                             MovementInfo movementInfo = player.getMovementInfo();
                             double randomNumber;
@@ -122,7 +126,7 @@ public class TimedEventTask {
                                 changedHp -= 10;
                             }
                             if (changedHp != 0) {
-                                eventManager.changeHp(world, player, changedHp, false);
+                                eventManager.changeHp(worldId, player, changedHp, false);
                             }
 
                             // Change vp
@@ -168,7 +172,7 @@ public class TimedEventTask {
                                     / movementInfo.getMaxVerticalSpeed().doubleValue()), false);
 
                             // Change view radius
-                            PlayerInfoUtil.updatePerceptionInfo(playerInfo.getPerceptionInfo(), world.getWorldTime());
+                            PlayerInfoUtil.updatePerceptionInfo(playerInfo.getPerceptionInfo(), globalDataRegistry.getWorldInfoMap().get(worldId).getWorldTime());
                             if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_BLIND] != 0) {
                                 playerInfo.getPerceptionInfo().setDistinctVisionRadius(
                                         playerInfo.getPerceptionInfo().getDistinctVisionRadius()
@@ -196,7 +200,7 @@ public class TimedEventTask {
                             Region region = regionMap.get(player.getWorldCoordinate().getRegionNo());
                             if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_DIVING] != 0) {
                                 if (ThreadLocalRandom.current().nextDouble() < 0.01D) {
-                                    eventManager.addEvent(world, BlockConstants.BLOCK_CODE_BUBBLE, id,
+                                    eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_BUBBLE, id,
                                             BlockUtil.locateCoordinateWithDirectionAndDistance(region,
                                                     player.getWorldCoordinate(), BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 360),
                                                     BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble()
@@ -205,7 +209,7 @@ public class TimedEventTask {
                             }
                             if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_DROWNING] != 0) {
                                 if (ThreadLocalRandom.current().nextDouble() < 0.5D) {
-                                    eventManager.addEvent(world, BlockConstants.BLOCK_CODE_BUBBLE, id,
+                                    eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_BUBBLE, id,
                                             BlockUtil.locateCoordinateWithDirectionAndDistance(region,
                                                     player.getWorldCoordinate(), BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 360),
                                                     BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble()
@@ -217,7 +221,7 @@ public class TimedEventTask {
                             if (playerInfo.getPlayerType() == GamePalConstants.PLAYER_TYPE_HUMAN) {
                                 // Settle acceleration
                                 ControlInfo controlInfo = worldData.getControlInfoMap().get(player.getBlockInfo().getId());
-                                movementManager.settleCreatureAcceleration(world, player, controlInfo.getAcceleration(),
+                                movementManager.settleCreatureAcceleration(worldId, player, controlInfo.getAcceleration(),
                                         controlInfo.getMovementMode());
                                 // Check relation with boss
                                 if (StringUtils.isNotBlank(playerInfo.getBossId())
@@ -229,46 +233,46 @@ public class TimedEventTask {
                         }
 
                         if (creatureMap.containsKey(id)) {
-                            buffManager.checkBuff(world, id);
+                            buffManager.checkBuff(worldId, id);
                         }
                     });
 
             // Update farms
-            farmManager.updateFarmStatus(world);
+            farmManager.updateFarmStatus(worldId);
         }
 
         // Update NPC
-        for (Map.Entry<String, GameWorld> entry : worldService.getWorldMap().entrySet()) {
-            GameWorld world = entry.getValue();
-            npcManager.updateNpcBrains(world);
+        for (Map.Entry<String, WorldInfo> entry : worldService.getWorldInfoMap().entrySet()) {
+            String worldId = entry.getKey();
+            npcManager.updateNpcBrains(worldId);
         }
     }
 
     @Scheduled(fixedRate = 100)
     public void executeBy100ms() {
         // Update worldTime
-        worldService.getWorldMap().forEach((key, value) -> worldService.updateWorldTime(value,
+        worldService.getWorldInfoMap().forEach((key, value) -> worldService.updateWorldTime(key,
                 GamePalConstants.UPDATED_WORLD_TIME_PER_SECOND / 10));
     }
 
     @Scheduled(fixedRate = 1000)
     public void executeBy1s() {
         long timestamp = System.currentTimeMillis();
-        for (Map.Entry<String, GameWorld> entry : worldService.getWorldMap().entrySet()) {
-            GameWorld world = entry.getValue();
-            WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        for (Map.Entry<String, WorldInfo> entry : worldService.getWorldInfoMap().entrySet()) {
+            String worldId = entry.getKey();
+            WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
             Map<String, Long> onlineMap = worldData.getOnlineMap();
             Map<String, Block> creatureMap = worldData.getCreatureMap();
             Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
             onlineMap.keySet().stream()
-                    .filter(id -> playerService.validateActiveness(world, id))
+                    .filter(id -> playerService.validateActiveness(worldId, id))
                     .forEach(id -> {
                         Block player = creatureMap.get(id);
                         // Add footstep
                         if (Math.pow(player.getMovementInfo().getSpeed().getX().doubleValue(), 2)
                                 + Math.pow(player.getMovementInfo().getSpeed().getY().doubleValue(), 2)
                                 > Math.pow(player.getMovementInfo().getMaxPlanarSpeed().doubleValue() / 2, 2)) {
-                            eventManager.addEvent(world, BlockConstants.BLOCK_CODE_NOISE, id,
+                            eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_NOISE, id,
                                     player.getWorldCoordinate());
                         }
                     });
@@ -283,7 +287,7 @@ public class TimedEventTask {
 //                        userService.logoff(blockInfo.getId(), "", false);
 //                    }
 //                    if (worldData.getBlockMap().containsKey(blockInfo.getId())) {
-//                        sceneManager.removeBlock(world, worldData.getBlockMap().get(blockInfo.getId()), false);
+//                        sceneManager.removeBlock(worldId, worldData.getBlockMap().get(blockInfo.getId()), false);
 //                    }
 //                }
 //            });

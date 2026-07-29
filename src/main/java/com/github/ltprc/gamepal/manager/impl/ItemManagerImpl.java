@@ -17,7 +17,6 @@ import com.github.ltprc.gamepal.model.item.Recipe;
 import com.github.ltprc.gamepal.model.item.Tool;
 import com.github.ltprc.gamepal.model.creature.InteractionInfo;
 import com.github.ltprc.gamepal.model.map.block.Block;
-import com.github.ltprc.gamepal.model.map.world.GameWorld;
 import com.github.ltprc.gamepal.service.PlayerService;
 import com.github.ltprc.gamepal.registry.StaticDataRegistry;
 import com.github.ltprc.gamepal.service.WorldService;
@@ -58,8 +57,8 @@ public class ItemManagerImpl implements ItemManager {
     private WorldDataRegistry worldDataRegistry;
 
     @Override
-    public boolean useItem(GameWorld world, String userCode, String itemNo, int itemAmount) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public boolean useItem(String worldId, String userCode, String itemNo, int itemAmount) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, BagInfo> bagInfoMap = worldData.getBagInfoMap();
         BagInfo bagInfo = bagInfoMap.get(userCode);
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
@@ -82,13 +81,13 @@ public class ItemManagerImpl implements ItemManager {
         }
         switch (itemNo.charAt(0)) {
             case ItemConstants.ITEM_CHARACTER_TOOL:
-                useTools(world, userCode, itemNo);
+                useTools(worldId, userCode, itemNo);
                 break;
             case ItemConstants.ITEM_CHARACTER_OUTFIT:
-                useOutfits(world, userCode, itemNo);
+                useOutfits(worldId, userCode, itemNo);
                 break;
             case ItemConstants.ITEM_CHARACTER_CONSUMABLE:
-                useConsumable(world, userCode, itemNo, itemAmount);
+                useConsumable(worldId, userCode, itemNo, itemAmount);
                 break;
             case ItemConstants.ITEM_CHARACTER_MATERIAL:
             case ItemConstants.ITEM_CHARACTER_JUNK:
@@ -104,8 +103,8 @@ public class ItemManagerImpl implements ItemManager {
     }
 
     @Override
-    public boolean getItem(GameWorld world, String userCode, String itemNo, int itemAmount, boolean isNotified) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public boolean getItem(String worldId, String userCode, String itemNo, int itemAmount, boolean isNotified) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         if (itemAmount == 0) {
             logger.warn(ErrorUtil.ERROR_1035);
             return true;
@@ -163,8 +162,8 @@ public class ItemManagerImpl implements ItemManager {
     }
 
     @Override
-    public boolean getPreservedItem(GameWorld world, String userCode, String itemNo, int itemAmount) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public boolean getPreservedItem(String worldId, String userCode, String itemNo, int itemAmount) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         if (itemAmount == 0) {
             logger.warn(ErrorUtil.ERROR_1035);
             return true;
@@ -192,8 +191,8 @@ public class ItemManagerImpl implements ItemManager {
     }
 
     @Override
-    public void getInteractedItem(GameWorld world, String userCode, String itemNo, int itemAmount) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void getInteractedItem(String worldId, String userCode, String itemNo, int itemAmount) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         if (itemAmount == 0) {
             logger.warn(ErrorUtil.ERROR_1035);
             return;
@@ -274,8 +273,8 @@ public class ItemManagerImpl implements ItemManager {
     }
 
     @Override
-    public void recycleItem(GameWorld world, String userCode, String itemNo, int itemAmount) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void recycleItem(String worldId, String userCode, String itemNo, int itemAmount) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, BagInfo> bagInfoMap = worldData.getBagInfoMap();
         BagInfo bagInfo = bagInfoMap.get(userCode);
         if (StringUtils.isBlank(itemNo) || !bagInfo.getItems().containsKey(itemNo)) {
@@ -288,9 +287,9 @@ public class ItemManagerImpl implements ItemManager {
         }
         switch (itemNo.charAt(0)) {
             case ItemConstants.ITEM_CHARACTER_JUNK:
-                getItem(world, userCode, itemNo, -1, true);
+                getItem(worldId, userCode, itemNo, -1, true);
                 ((Junk) staticDataRegistry.getItemMap().get(itemNo)).getMaterials()
-                        .forEach((key, value) -> getItem(world, userCode, key, value, true));
+                        .forEach((key, value) -> getItem(worldId, userCode, key, value, true));
                 break;
             case ItemConstants.ITEM_CHARACTER_TOOL:
             case ItemConstants.ITEM_CHARACTER_OUTFIT:
@@ -307,8 +306,8 @@ public class ItemManagerImpl implements ItemManager {
     }
 
     @Override
-    public void useRecipe(GameWorld world, String userCode, String recipeNo, int recipeAmount) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void useRecipe(String worldId, String userCode, String recipeNo, int recipeAmount) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, BagInfo> bagInfoMap = worldData.getBagInfoMap();
         BagInfo bagInfo = bagInfoMap.get(userCode);
         Map<String, Recipe> recipeMap = staticDataRegistry.getRecipeMap();
@@ -322,14 +321,14 @@ public class ItemManagerImpl implements ItemManager {
             logger.error(ErrorUtil.ERROR_1024);
             return;
         }
-        recipe.getCost().forEach((key1, value1) -> getItem(world, userCode, key1, -value1 * recipeAmount, true));
-        recipe.getValue().forEach((key, value) -> getItem(world, userCode, key, value * recipeAmount, true));
+        recipe.getCost().forEach((key1, value1) -> getItem(worldId, userCode, key1, -value1 * recipeAmount, true));
+        recipe.getValue().forEach((key, value) -> getItem(worldId, userCode, key, value * recipeAmount, true));
         worldData.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_RECIPES] = true;
     }
 
     @Override
-    public boolean useTools(GameWorld world, String userCode, String itemNo) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public boolean useTools(String worldId, String userCode, String itemNo) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         if (!creatureMap.containsKey(userCode)) {
             logger.error(ErrorUtil.ERROR_1007);
@@ -366,8 +365,8 @@ public class ItemManagerImpl implements ItemManager {
     }
 
     @Override
-    public boolean useOutfits(GameWorld world, String userCode, String itemNo) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public boolean useOutfits(String worldId, String userCode, String itemNo) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         if (!creatureMap.containsKey(userCode)) {
             logger.error(ErrorUtil.ERROR_1007);
@@ -404,8 +403,8 @@ public class ItemManagerImpl implements ItemManager {
     }
 
     @Override
-    public boolean useConsumable(GameWorld world, String userCode, String itemNo, int itemAmount) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public boolean useConsumable(String worldId, String userCode, String itemNo, int itemAmount) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         if (!creatureMap.containsKey(userCode)) {
             logger.error(ErrorUtil.ERROR_1007);
@@ -423,7 +422,7 @@ public class ItemManagerImpl implements ItemManager {
                     .forEach((Map.Entry<String, Integer> entry) -> {
                         switch (entry.getKey()) {
                             case "hp":
-                                eventManager.changeHp(world, player, entry.getValue(), false);
+                                eventManager.changeHp(worldId, player, entry.getValue(), false);
                                 break;
                             case "vp":
                                 playerService.changeVp(userCode, entry.getValue(), false);
@@ -441,7 +440,7 @@ public class ItemManagerImpl implements ItemManager {
         }
         switch (staticDataRegistry.getItemMap().get(itemNo).getItemNo()) {
             case "c005":
-                eventManager.changeHp(world, player, 0, true);
+                eventManager.changeHp(worldId, player, 0, true);
                 break;
             case "c006":
                 playerService.revivePlayer(userCode);
@@ -483,12 +482,12 @@ public class ItemManagerImpl implements ItemManager {
             default:
                 break;
         }
-        return getItem(world, userCode, itemNo, -1 * itemAmount, true);
+        return getItem(worldId, userCode, itemNo, -1 * itemAmount, true);
     }
 
     @Override
-    public Optional<Junk> peekRandomJunk(GameWorld world, String userCode) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public Optional<Junk> peekRandomJunk(String worldId, String userCode) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, BagInfo> bagInfoMap = worldData.getBagInfoMap();
         if (!bagInfoMap.containsKey(userCode)) {
             logger.error(ErrorUtil.ERROR_1007);

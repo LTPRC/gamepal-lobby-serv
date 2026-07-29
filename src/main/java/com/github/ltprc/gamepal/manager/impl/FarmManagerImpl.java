@@ -8,9 +8,7 @@ import com.github.ltprc.gamepal.manager.ItemManager;
 import com.github.ltprc.gamepal.model.map.FarmInfo;
 import com.github.ltprc.gamepal.model.map.block.Block;
 import com.github.ltprc.gamepal.model.map.block.MovementInfo;
-import com.github.ltprc.gamepal.model.map.world.GameWorld;
 import com.github.ltprc.gamepal.service.PlayerService;
-import com.github.ltprc.gamepal.util.BlockUtil;
 import com.github.ltprc.gamepal.util.ErrorUtil;
 import com.github.ltprc.gamepal.registry.WorldDataRegistry;
 import org.apache.commons.logging.Log;
@@ -36,8 +34,8 @@ public class FarmManagerImpl implements FarmManager {
     private WorldDataRegistry worldDataRegistry;
 
     @Override
-    public void updateFarmStatus(GameWorld world) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void updateFarmStatus(String worldId) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         worldData.getFarmMap().values().forEach(farm -> {
             if (farm.getCropStatus() == BlockConstants.CROP_STATUS_PLANTED) {
                 farm.setCropFrame(farm.getCropFrame() + 1);
@@ -50,8 +48,8 @@ public class FarmManagerImpl implements FarmManager {
     }
 
     @Override
-    public void plant(GameWorld world, String userCode, String farmId, String cropCode) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void plant(String worldId, String userCode, String farmId, String cropCode) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         if (!worldData.getPlayerInfoMap().containsKey(userCode) || !worldData.getFarmMap().containsKey(farmId)) {
             logger.error(ErrorUtil.ERROR_1007);
             return;
@@ -73,15 +71,15 @@ public class FarmManagerImpl implements FarmManager {
             return;
         }
         playerService.generateNotificationMessage(userCode, "种植成功。");
-        itemManager.getItem(world, userCode, cropCode, -1, true);
+        itemManager.getItem(worldId, userCode, cropCode, -1, true);
         farmInfo.setCropStatus(BlockConstants.CROP_STATUS_PLANTED);
         farmInfo.setCropAmount(ThreadLocalRandom.current().nextInt(3) + 3);
         farmInfo.setCropCode(ItemConstants.ITEM_PLANT_MAP.get(cropCode));
     }
 
     @Override
-    public void gather(GameWorld world, String userCode, String farmId) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void gather(String worldId, String userCode, String farmId) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         if (!worldData.getPlayerInfoMap().containsKey(userCode) || !worldData.getFarmMap().containsKey(farmId)) {
             logger.error(ErrorUtil.ERROR_1007);
             return;
@@ -92,14 +90,14 @@ public class FarmManagerImpl implements FarmManager {
             return;
         }
         playerService.generateNotificationMessage(userCode, "采集成功。");
-        itemManager.getItem(world, userCode, farmInfo.getCropCode(), farmInfo.getCropAmount(), true);
+        itemManager.getItem(worldId, userCode, farmInfo.getCropCode(), farmInfo.getCropAmount(), true);
         farmInfo.setCropStatus(BlockConstants.CROP_STATUS_GATHERED);
         farmInfo.setCropAmount(0);
     }
 
     @Override
-    public Optional<Block> generateCropByFarm(GameWorld world, Block farmBlock) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public Optional<Block> generateCropByFarm(String worldId, Block farmBlock) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         String farmId = farmBlock.getBlockInfo().getId();
         if (!worldData.getFarmMap().containsKey(farmId)) {
             logger.error(ErrorUtil.ERROR_1007);

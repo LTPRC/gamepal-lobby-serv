@@ -25,7 +25,6 @@ import com.github.ltprc.gamepal.model.map.coordinate.PlanarCoordinate;
 import com.github.ltprc.gamepal.model.map.region.Region;
 import com.github.ltprc.gamepal.model.map.region.RegionInfo;
 import com.github.ltprc.gamepal.model.map.scene.SceneInfo;
-import com.github.ltprc.gamepal.model.map.world.GameWorld;
 import com.github.ltprc.gamepal.service.MessageService;
 import com.github.ltprc.gamepal.service.PlayerService;
 import com.github.ltprc.gamepal.service.UserService;
@@ -34,7 +33,7 @@ import com.github.ltprc.gamepal.service.WorldService;
 import com.github.ltprc.gamepal.util.ContentUtil;
 import com.github.ltprc.gamepal.util.ErrorUtil;
 import com.github.ltprc.gamepal.util.SkillUtil;
-import com.github.ltprc.gamepal.registry.StaticDataRegistry;
+import com.github.ltprc.gamepal.registry.GlobalDataRegistry;
 import com.github.ltprc.gamepal.registry.StaticDataRegistry;
 import com.github.ltprc.gamepal.registry.WorldDataRegistry;
 import lombok.val;
@@ -92,27 +91,30 @@ public class WebSocketServiceImpl implements WebSocketService {
     private WorldDataRegistry worldDataRegistry;
 
     @Autowired
+    private GlobalDataRegistry globalDataRegistry;
+
+    @Autowired
     private StaticDataRegistry staticDataRegistry;
 
     @Override
     public void onOpen(Session session, String userCode) {
-        GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world) {
+        String worldId = userService.getWorldIdByUserCode(userCode);
+        if (null == worldId) {
             logger.error(ErrorUtil.ERROR_1019);
             return;
         }
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         worldData.getSessionMap().put(userCode, session);
         resetPlayerBlockMapByUser(userCode);
-        interactionManager.focusOnBlock(world, userCode, null);
+        interactionManager.focusOnBlock(worldId, userCode, null);
         logger.info("建立连接成功");
         communicate(userCode, GamePalConstants.WEB_STAGE_START, null);
     }
 
     @Override
     public void onClose(String userCode) {
-        GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null != world) {
+        String worldId = userService.getWorldIdByUserCode(userCode);
+        if (null != worldId) {
             resetPlayerBlockMapByUser(userCode);
         }
         logger.info("断开连接成功");
@@ -136,11 +138,11 @@ public class WebSocketServiceImpl implements WebSocketService {
 
         // UserCode information
         String userCode = jsonObject.getString("userCode");
-        GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world) {
+        String worldId = userService.getWorldIdByUserCode(userCode);
+        if (null == worldId) {
             return;
         }
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Block player = worldData.getCreatureMap().get(userCode);
         if (null == player) {
             logger.error(ErrorUtil.ERROR_1007 + "userCode: " + userCode);
@@ -152,7 +154,7 @@ public class WebSocketServiceImpl implements WebSocketService {
             return;
         }
         // Update onlineMap
-        worldService.registerOnline(world, userCode, timestamp);
+        worldService.registerOnline(worldId, userCode, timestamp);
 
         // Check functions
         JSONObject functions = null;
@@ -166,7 +168,7 @@ public class WebSocketServiceImpl implements WebSocketService {
                 PlanarCoordinate accelerationCoordinate = new PlanarCoordinate(settleAcceleration.getBigDecimal("x"),
                         settleAcceleration.getBigDecimal("y"));
                 Integer movementMode = settleAcceleration.getInteger("movementMode");
-//                movementManager.settleCreatureAcceleration(world, player, accelerationCoordinate, movementMode);
+//                movementManager.settleCreatureAcceleration(worldId, player, accelerationCoordinate, movementMode);
                 worldData.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_MOVEMENT] = true;
                 worldData.getControlInfoMap().get(userCode).setAcceleration(accelerationCoordinate);
                 worldData.getControlInfoMap().get(userCode).setMovementMode(movementMode);
@@ -176,7 +178,7 @@ public class WebSocketServiceImpl implements WebSocketService {
                 useItems.forEach(useItem -> {
                     String itemNo = ((JSONObject) useItem).getString("itemNo");
                     int itemAmount = ((JSONObject) useItem).getInteger("itemAmount");
-                    itemManager.useItem(world, userCode, itemNo, itemAmount);
+                    itemManager.useItem(worldId, userCode, itemNo, itemAmount);
                 });
             }
             if (functions.containsKey("getItems")) {
@@ -184,7 +186,7 @@ public class WebSocketServiceImpl implements WebSocketService {
                 getItems.forEach(getItem -> {
                     String itemNo = ((JSONObject) getItem).getString("itemNo");
                     int itemAmount = ((JSONObject) getItem).getInteger("itemAmount");
-                    itemManager.getItem(world, userCode, itemNo, itemAmount, true);
+                    itemManager.getItem(worldId, userCode, itemNo, itemAmount, true);
                 });
             }
             if (functions.containsKey("getPreservedItems")) {
@@ -192,7 +194,7 @@ public class WebSocketServiceImpl implements WebSocketService {
                 getPreservedItems.forEach(getPreservedItem -> {
                     String itemNo = ((JSONObject) getPreservedItem).getString("itemNo");
                     int itemAmount = ((JSONObject) getPreservedItem).getInteger("itemAmount");
-                    itemManager.getPreservedItem(world, userCode, itemNo, itemAmount);
+                    itemManager.getPreservedItem(worldId, userCode, itemNo, itemAmount);
                 });
             }
             if (functions.containsKey("getInteractedItems")) {
@@ -200,7 +202,7 @@ public class WebSocketServiceImpl implements WebSocketService {
                 getInteractedItems.forEach(getInteractedItem -> {
                     String itemNo = ((JSONObject) getInteractedItem).getString("itemNo");
                     int itemAmount = ((JSONObject) getInteractedItem).getInteger("itemAmount");
-                    itemManager.getInteractedItem(world, userCode, itemNo, itemAmount);
+                    itemManager.getInteractedItem(worldId, userCode, itemNo, itemAmount);
                 });
             }
             if (functions.containsKey("recycleItems")) {
@@ -208,7 +210,7 @@ public class WebSocketServiceImpl implements WebSocketService {
                 recycleItems.forEach(recycleItem -> {
                     String itemNo = ((JSONObject) recycleItem).getString("itemNo");
                     int itemAmount = ((JSONObject) recycleItem).getInteger("itemAmount");
-                    itemManager.recycleItem(world, userCode, itemNo, itemAmount);
+                    itemManager.recycleItem(worldId, userCode, itemNo, itemAmount);
                 });
             }
             if (functions.containsKey("useRecipes")) {
@@ -216,7 +218,7 @@ public class WebSocketServiceImpl implements WebSocketService {
                 useRecipes.forEach(useRecipe -> {
                     String recipeNo = ((JSONObject) useRecipe).getString("recipeNo");
                     int recipeAmount = ((JSONObject) useRecipe).getInteger("recipeAmount");
-                    itemManager.useRecipe(world, userCode, recipeNo, recipeAmount);
+                    itemManager.useRecipe(worldId, userCode, recipeNo, recipeAmount);
                 });
             }
             // Collect incoming messages
@@ -234,7 +236,7 @@ public class WebSocketServiceImpl implements WebSocketService {
                     drops.forEach(obj -> {
                         String itemNo = ((JSONObject) obj).getString("itemNo");
                         int itemAmount = ((JSONObject) obj).getInteger("itemAmount");
-                        if (itemManager.getItem(world, userCode, itemNo, -1 * itemAmount, true)) {
+                        if (itemManager.getItem(worldId, userCode, itemNo, -1 * itemAmount, true)) {
                             playerService.addDrop(userCode, itemNo, itemAmount);
                         }
                     });
@@ -254,7 +256,7 @@ public class WebSocketServiceImpl implements WebSocketService {
             if (functions.containsKey("interactBlocks")) {
                 JSONArray interactBlocks = functions.getJSONArray("interactBlocks");
                 interactBlocks.forEach(interactBlock ->
-                        interactionManager.interactBlocks(world, userCode,
+                        interactionManager.interactBlocks(worldId, userCode,
                                 ((JSONObject) interactBlock).getInteger("interactionCode")));
             }
             if (functions.containsKey("terminalInputs")) {
@@ -313,15 +315,15 @@ public class WebSocketServiceImpl implements WebSocketService {
 
         // UserCode information
         rst.put("userCode", userCode);
-        GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world) {
+        String worldId = userService.getWorldIdByUserCode(userCode);
+        if (null == worldId) {
             logger.warn(ErrorUtil.ERROR_1016 + "userCode: " + userCode);
             rst.put("error", ErrorUtil.ERROR_1016);
             transmit(rst, userCode, null);
             return;
         }
 
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
 
         // Return stored token
         String token = worldData.getTokenMap().get(userCode);
@@ -329,13 +331,13 @@ public class WebSocketServiceImpl implements WebSocketService {
 
         // Return worldInfo
         JSONObject worldInfo = new JSONObject();
-        worldInfo.put("worldTime", world.getWorldTime());
+        worldInfo.put("worldTime", globalDataRegistry.getWorldInfoMap().get(worldId).getWorldTime());
         worldInfo.put("worldTimeSunriseBegin", GamePalConstants.WORLD_TIME_SUNRISE_BEGIN);
         worldInfo.put("worldTimeSunriseEnd", GamePalConstants.WORLD_TIME_SUNRISE_END);
         worldInfo.put("worldTimeSunsetBegin", GamePalConstants.WORLD_TIME_SUNSET_BEGIN);
         worldInfo.put("worldTimeSunsetEnd", GamePalConstants.WORLD_TIME_SUNSET_END);
-        worldInfo.put("windDirection", world.getWindDirection());
-        worldInfo.put("windSpeed", world.getWindSpeed());
+        worldInfo.put("windDirection", globalDataRegistry.getWorldInfoMap().get(worldId).getWindDirection());
+        worldInfo.put("windSpeed", globalDataRegistry.getWorldInfoMap().get(worldId).getWindSpeed());
         rst.put("worldInfo", worldInfo);
 
         // Flush messages automatically
@@ -373,7 +375,7 @@ public class WebSocketServiceImpl implements WebSocketService {
         if (!creatureMap.containsKey(userCode)) {
             logger.error(ErrorUtil.ERROR_1007 + "userCode: " + userCode);
             rst.put("error", ErrorUtil.ERROR_1007);
-            transmit(rst, userCode, world);
+            transmit(rst, userCode, worldId);
             return;
         }
         // Only detected active creatures and all human players will be collected 24/08/31
@@ -384,13 +386,13 @@ public class WebSocketServiceImpl implements WebSocketService {
                 .filter(player1 -> StringUtils.equals(userCode, player1.getBlockInfo().getId())
                         || worldData.getPlayerInfoMap().get(player1.getBlockInfo().getId()).getPlayerStatus() == GamePalConstants.PLAYER_STATUS_RUNNING)
                 .forEach(player1 -> playerInfos.put(player1.getBlockInfo().getId(),
-                        sceneManager.convertBlock2OldBlockInstance(world, userCode, player1, true, timestamp)));
+                        sceneManager.convertBlock2OldBlockInstance(worldId, userCode, player1, true, timestamp)));
 //                        worldData.getPlayerInfoMap().get(player1.getBlockInfo().getId())));
         creatureMap.values().stream()
-                .filter(player1 -> playerService.validateActiveness(world, player1.getBlockInfo().getId()))
+                .filter(player1 -> playerService.validateActiveness(worldId, player1.getBlockInfo().getId()))
                 .filter(player1 -> SkillUtil.isSceneDetected(player, player1.getWorldCoordinate(), 2))
                 .forEach(player1 -> playerInfos.put(player1.getBlockInfo().getId(),
-                        sceneManager.convertBlock2OldBlockInstance(world, userCode, player1, true, timestamp)));
+                        sceneManager.convertBlock2OldBlockInstance(worldId, userCode, player1, true, timestamp)));
 //                        worldData.getPlayerInfoMap().get(player1.getBlockInfo().getId())));
 
         rst.put("bagInfo", worldData.getBagInfoMap().get(userCode));
@@ -450,7 +452,7 @@ public class WebSocketServiceImpl implements WebSocketService {
         }
 
         // Collect blocks
-        Queue<StructuredBlock> blockQueue = sceneManager.collectSurroundingBlocks(world, player, 2);
+        Queue<StructuredBlock> blockQueue = sceneManager.collectSurroundingBlocks(worldId, player, 2);
         // Remove not detected blocks
         Map<String, Long> userPlayerBlockMap = worldData.getPlayerBlockMap().get(userCode);
         Set<String> queueIds = blockQueue.stream()
@@ -466,7 +468,7 @@ public class WebSocketServiceImpl implements WebSocketService {
         // Traverse every collected block
         JSONArray blocks = new JSONArray();
         JSONArray blockIdList = new JSONArray();
-        interactionManager.focusOnBlock(world, userCode, null);
+        interactionManager.focusOnBlock(worldId, userCode, null);
         while (!CollectionUtils.isEmpty(blockQueue)) {
             Block block = blockQueue.poll().getBlock();
             if (null == block || null == block.getBlockInfo()) {
@@ -478,14 +480,14 @@ public class WebSocketServiceImpl implements WebSocketService {
             }
             if (block.getBlockInfo().getType() == BlockConstants.BLOCK_TYPE_HUMAN_REMAIN_CONTAINER) {
                 playerInfos.put(block.getBlockInfo().getId(),
-                        sceneManager.convertBlock2OldBlockInstance(world, userCode, block, true, timestamp));
+                        sceneManager.convertBlock2OldBlockInstance(worldId, userCode, block, true, timestamp));
             }
 
             // Update blocks to be interacted possibly
             if (!worldData.getInteractionInfoMap().containsKey(userCode)
                     || !StringUtils.equals(block.getBlockInfo().getId(),
                     worldData.getInteractionInfoMap().get(userCode).getId())) {
-                interactionManager.focusOnBlock(world, userCode, block);
+                interactionManager.focusOnBlock(worldId, userCode, block);
             }
 
             // Skip unchanged static blocks - check timestamp before expensive conversion
@@ -498,7 +500,7 @@ public class WebSocketServiceImpl implements WebSocketService {
             }
 
             // Convert and transmit only changed or always-sent blocks
-            JSONObject convertedBlock = sceneManager.convertBlock2OldBlockInstance(world, userCode, block, false, timestamp);
+            JSONObject convertedBlock = sceneManager.convertBlock2OldBlockInstance(worldId, userCode, block, false, timestamp);
             if (null != convertedBlock) {
                 blocks.add(convertedBlock);
                 userPlayerBlockMap.put(block.getBlockInfo().getId(), block.getBlockInfo().getTimeUpdated());
@@ -542,14 +544,14 @@ public class WebSocketServiceImpl implements WebSocketService {
 //        if (timestamp % 10 == 0) {
 //            analyzeJsonContent(rst);
 //        }
-        transmit(rst, userCode, world);
+        transmit(rst, userCode, worldId);
 
 //        logger.debug("COM执行耗时: " + (System.currentTimeMillis() - timestamp) + " 毫秒");
     }
 
-    private void transmit(JSONObject rst, String userCode, GameWorld world) {
+    private void transmit(JSONObject rst, String userCode, String worldId) {
         // Communicate
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         String content = JSON.toJSONString(rst, SerializerFeature.DisableCircularReferenceDetect);
         Session session = worldData.getSessionMap().get(userCode);
         if (null == session || !session.isOpen()) {
@@ -630,21 +632,21 @@ public class WebSocketServiceImpl implements WebSocketService {
 
     @Override
     public void resetPlayerBlockMapByUser(String userCode) {
-        GameWorld world = userService.getWorldByUserCode(userCode);
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        String worldId = userService.getWorldIdByUserCode(userCode);
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         worldData.getPlayerBlockMap().put(userCode, new ConcurrentHashMap<>());
     }
 
     @Override
-    public void resetPlayerBlockMapByBlock(GameWorld world, String id) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void resetPlayerBlockMapByBlock(String worldId, String id) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         worldData.getPlayerBlockMap().values()
                 .forEach(playerBlockMap -> playerBlockMap.remove(id));
     }
 
     @Override
-    public void resetPlayerBlockMapByUserAndBlock(GameWorld world, String userCode, String id) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void resetPlayerBlockMapByUserAndBlock(String worldId, String userCode, String id) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         worldData.getPlayerBlockMap().get(userCode).remove(id);
     }
 }

@@ -31,7 +31,6 @@ import com.github.ltprc.gamepal.model.map.region.RegionInfo;
 import com.github.ltprc.gamepal.model.map.scene.GravitatedStack;
 import com.github.ltprc.gamepal.model.map.scene.Scene;
 import com.github.ltprc.gamepal.model.map.structure.Structure;
-import com.github.ltprc.gamepal.model.map.world.GameWorld;
 import com.github.ltprc.gamepal.model.map.coordinate.WorldCoordinate;
 import com.github.ltprc.gamepal.registry.StaticDataRegistry;
 import com.github.ltprc.gamepal.service.PlayerService;
@@ -105,7 +104,7 @@ public class SceneManagerImpl implements SceneManager {
     private WorldDataRegistry worldDataRegistry;
 
     @Override
-    public void fillScene(final GameWorld world, final Region region, final IntegerCoordinate sceneCoordinate) {
+    public void fillScene(final String worldId, final Region region, final IntegerCoordinate sceneCoordinate) {
         if (region.getScenes().containsKey(sceneCoordinate)
                 || !RegionUtil.validateSceneCoordinate(region, sceneCoordinate)) {
             return;
@@ -135,10 +134,10 @@ public class SceneManagerImpl implements SceneManager {
             default:
                 break;
         }
-        fillSceneTemplate(world, region, scene, terrainCode);
+        fillSceneTemplate(worldId, region, scene, terrainCode);
     }
 
-    private Scene fillSceneTemplate(GameWorld world, final Region region, final Scene scene, final int blockCode) {
+    private Scene fillSceneTemplate(String worldId, final Region region, final Scene scene, final int blockCode) {
         IntegerCoordinate sceneCoordinate = scene.getSceneCoordinate();
         Scene scene1;
         for (int l = 0; l <= region.getWidth(); l++) {
@@ -215,13 +214,13 @@ public class SceneManagerImpl implements SceneManager {
             }
         }
         if (blockCode == BlockConstants.BLOCK_CODE_BLACK) {
-            scene.getBlocks().values().forEach(block -> removeBlock(world, block, false));
+            scene.getBlocks().values().forEach(block -> removeBlock(worldId, block, false));
         } else {
             SceneUtil.initiateSceneGravitatedStacks(region, scene);
             // Pollute from 4 sides
             polluteBlockCode(region, scene, blockCode);
-            addSceneObjects(world, region, scene);
-            addSceneAnimals(world, region, scene);
+            addSceneObjects(worldId, region, scene);
+            addSceneAnimals(worldId, region, scene);
         }
         return scene;
     }
@@ -277,29 +276,29 @@ public class SceneManagerImpl implements SceneManager {
         }
     }
 
-    private void addSceneObjects(GameWorld world, RegionInfo regionInfo, Scene scene) {
+    private void addSceneObjects(String worldId, RegionInfo regionInfo, Scene scene) {
         for (int i = 0; i < regionInfo.getWidth() - 1; i++) {
             for (int j = 0; j < regionInfo.getHeight() - 1; j++) {
                 // TODO Last row/column may cause overlap issue with player 25/01/19
                 switch (ThreadLocalRandom.current().nextInt(4)) {
                     case 0:
                         int upleftBlockCode = scene.getGrid()[i][j];
-                        addSceneObject(world, regionInfo, scene, upleftBlockCode, BigDecimal.valueOf(i + 0.5D),
+                        addSceneObject(worldId, regionInfo, scene, upleftBlockCode, BigDecimal.valueOf(i + 0.5D),
                                 BigDecimal.valueOf(j + 0.5D));
                         break;
                     case 1:
                         int uprightBlockCode = scene.getGrid()[i + 1][j];
-                        addSceneObject(world, regionInfo, scene, uprightBlockCode, BigDecimal.valueOf(i + 0.5D),
+                        addSceneObject(worldId, regionInfo, scene, uprightBlockCode, BigDecimal.valueOf(i + 0.5D),
                                 BigDecimal.valueOf(j + 0.5D));
                         break;
                     case 2:
                         int downleftBlockCode = scene.getGrid()[i][j + 1];
-                        addSceneObject(world, regionInfo, scene, downleftBlockCode, BigDecimal.valueOf(i + 0.5D),
+                        addSceneObject(worldId, regionInfo, scene, downleftBlockCode, BigDecimal.valueOf(i + 0.5D),
                                 BigDecimal.valueOf(j + 0.5D));
                         break;
                     case 3:
                         int downrightBlockCode = scene.getGrid()[i + 1][j + 1];
-                        addSceneObject(world, regionInfo, scene, downrightBlockCode, BigDecimal.valueOf(i + 0.5D),
+                        addSceneObject(worldId, regionInfo, scene, downrightBlockCode, BigDecimal.valueOf(i + 0.5D),
                                 BigDecimal.valueOf(j + 0.5D));
                         break;
                     default:
@@ -309,7 +308,7 @@ public class SceneManagerImpl implements SceneManager {
         }
     }
 
-    private void addSceneObject(GameWorld world, RegionInfo regionInfo, Scene scene, int blockCode, BigDecimal x,
+    private void addSceneObject(String worldId, RegionInfo regionInfo, Scene scene, int blockCode, BigDecimal x,
                                 BigDecimal y) {
         Coordinate coordinate = new Coordinate(
                 x.subtract(BigDecimal.valueOf(0.5D)).add(BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble())),
@@ -354,14 +353,14 @@ public class SceneManagerImpl implements SceneManager {
         for (int i = 0; i < weightList.size() && randomInt >= 0; i++) {
             if (randomInt < weightList.get(i).getValue()
                     && weightList.get(i).getKey() != BlockConstants.BLOCK_CODE_BLACK) {
-                addOtherBlock(world, worldCoordinate, weightList.get(i).getKey());
+                addOtherBlock(worldId, worldCoordinate, weightList.get(i).getKey());
                 break;
             }
             randomInt -= weightList.get(i).getValue();
         }
     }
 
-    private void addSceneAnimals(GameWorld world, RegionInfo regionInfo, Scene scene) {
+    private void addSceneAnimals(String worldId, RegionInfo regionInfo, Scene scene) {
         int blockCode = BlockConstants.BLOCK_CODE_BLACK;
         for (int i = 0; i < regionInfo.getWidth(); i++) {
             for (int j = 0; j < regionInfo.getHeight(); j++) {
@@ -381,14 +380,14 @@ public class SceneManagerImpl implements SceneManager {
                     default:
                         break;
                 }
-                addSceneAnimal(world, regionInfo, scene, blockCode, BigDecimal.valueOf(i), BigDecimal.valueOf(j));
+                addSceneAnimal(worldId, regionInfo, scene, blockCode, BigDecimal.valueOf(i), BigDecimal.valueOf(j));
             }
         }
     }
 
-    private void addSceneAnimal(GameWorld world, RegionInfo regionInfo, Scene scene, int blockCode, BigDecimal x,
+    private void addSceneAnimal(String worldId, RegionInfo regionInfo, Scene scene, int blockCode, BigDecimal x,
                                 BigDecimal y) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<Integer, Integer> weightMap;
         switch (blockCode) {
             case BlockConstants.BLOCK_CODE_DIRT:
@@ -425,7 +424,7 @@ public class SceneManagerImpl implements SceneManager {
             if (randomInt < weightList.get(i).getValue()
                     && BlockConstants.BLOCK_CODE_BLACK != weightList.get(i).getKey()) {
                 String animalUserCode = UUID.randomUUID().toString();
-                Block animal = npcManager.createCreature(world, GamePalConstants.PLAYER_TYPE_NPC,
+                Block animal = npcManager.createCreature(worldId, GamePalConstants.PLAYER_TYPE_NPC,
                         CreatureConstants.CREATURE_TYPE_ANIMAL, animalUserCode);
                 PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(animal.getBlockInfo().getId());
                 playerInfo.setPlayerStatus(GamePalConstants.PLAYER_STATUS_RUNNING);
@@ -437,7 +436,7 @@ public class SceneManagerImpl implements SceneManager {
                                 x.add(BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 0.49D)),
                                 y.add(BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 0.49D)),
                                 regionInfo.getAltitude()));
-                npcManager.putCreature(world, animalUserCode, worldCoordinate);
+                npcManager.putCreature(worldId, animalUserCode, worldCoordinate);
                 break;
             }
             randomInt -= weightList.get(i).getValue();
@@ -445,16 +444,16 @@ public class SceneManagerImpl implements SceneManager {
     }
 
     @Override
-    public Queue<StructuredBlock> collectSurroundingBlocks(final GameWorld world, final Block player,
+    public Queue<StructuredBlock> collectSurroundingBlocks(final String worldId, final Block player,
                                                            final int sceneScanRadius) {
-        Queue<StructuredBlock> rankingQueue = collectSurroundingBlocksFromScenes(world, player, sceneScanRadius);
-        rankingQueue.addAll(collectSurroundingBlocksFromCreatureMap(world, player, sceneScanRadius));
+        Queue<StructuredBlock> rankingQueue = collectSurroundingBlocksFromScenes(worldId, player, sceneScanRadius);
+        rankingQueue.addAll(collectSurroundingBlocksFromCreatureMap(worldId, player, sceneScanRadius));
         return rankingQueue;
     }
 
-    private Queue<StructuredBlock> collectSurroundingBlocksFromScenes(final GameWorld world, final Block player,
+    private Queue<StructuredBlock> collectSurroundingBlocksFromScenes(final String worldId, final Block player,
                                                                       final int sceneScanRadius) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Region region = worldData.getRegionMap().get(player.getWorldCoordinate().getRegionNo());
         if (null == region) {
             logger.error(ErrorUtil.ERROR_1027);
@@ -482,16 +481,16 @@ public class SceneManagerImpl implements SceneManager {
                         .forEach(block -> {
                             rankingQueue.add(new StructuredBlock(block,
                                     structureMap.getOrDefault(block.getBlockInfo().getCode(), Structure.EMPTY)));
-                            collectTransformedBlocks(world, player.getBlockInfo().getId(), rankingQueue, block);
+                            collectTransformedBlocks(worldId, player.getBlockInfo().getId(), rankingQueue, block);
                         });
             }
         }
         return rankingQueue;
     }
 
-    private Queue<StructuredBlock> collectSurroundingBlocksFromCreatureMap(final GameWorld world, final Block player,
+    private Queue<StructuredBlock> collectSurroundingBlocksFromCreatureMap(final String worldId, final Block player,
                                                                            final int sceneScanRadius) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Region region = worldData.getRegionMap().get(player.getWorldCoordinate().getRegionNo());
         if (null == region) {
             logger.error(ErrorUtil.ERROR_1027);
@@ -503,7 +502,7 @@ public class SceneManagerImpl implements SceneManager {
         Map<Integer, Structure> structureMap = staticDataRegistry.getStructureMap();
         creatureMap.values().stream()
                 // Creature blocks contain running player or NPC 24/03/25
-                .filter(player1 -> playerService.validateActiveness(world, player1.getBlockInfo().getId()))
+                .filter(player1 -> playerService.validateActiveness(worldId, player1.getBlockInfo().getId()))
                 .filter(player1 -> SkillUtil.isSceneDetected(player, player1.getWorldCoordinate(), sceneScanRadius))
                 .filter(block -> PlayerInfoUtil.checkPerceptionCondition(region, player,
                         player.getBlockInfo().getType() == BlockConstants.BLOCK_TYPE_PLAYER
@@ -514,9 +513,9 @@ public class SceneManagerImpl implements SceneManager {
         return rankingQueue;
     }
 
-    private void collectTransformedBlocks(final GameWorld world, String collectorId,
+    private void collectTransformedBlocks(final String worldId, String collectorId,
                                           Queue<StructuredBlock> rankingQueue, Block block) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<Integer, Structure> structureMap = staticDataRegistry.getStructureMap();
         switch (block.getBlockInfo().getType()) {
             case BlockConstants.BLOCK_TYPE_DROP:
@@ -525,7 +524,7 @@ public class SceneManagerImpl implements SceneManager {
                         structureMap.getOrDefault(block.getBlockInfo().getCode(), Structure.EMPTY)));
                 break;
             case BlockConstants.BLOCK_TYPE_FARM:
-                Optional<Block> cropBlock = farmManager.generateCropByFarm(world, block);
+                Optional<Block> cropBlock = farmManager.generateCropByFarm(worldId, block);
                 cropBlock.ifPresent(cropBlock1 -> rankingQueue.add(new StructuredBlock(cropBlock1,
                         structureMap.getOrDefault(cropBlock1.getBlockInfo().getCode(), Structure.EMPTY))));
                 break;
@@ -569,9 +568,9 @@ public class SceneManagerImpl implements SceneManager {
         }
     }
 
-    public List<Block> collideBlocks(final GameWorld world, WorldCoordinate fromWorldCoordinate, Block eventBlock,
+    public List<Block> collideBlocks(final String worldId, WorldCoordinate fromWorldCoordinate, Block eventBlock,
                                      boolean relocate) {
-        List<Block> preSelectedBlocks = collectBlocks(world, fromWorldCoordinate, eventBlock);
+        List<Block> preSelectedBlocks = collectBlocks(worldId, fromWorldCoordinate, eventBlock);
         BigDecimal planarDistance;
         BigDecimal verticalDistance;
         Map<Integer, Structure> structureMap = staticDataRegistry.getStructureMap();
@@ -579,13 +578,13 @@ public class SceneManagerImpl implements SceneManager {
         switch (eventBlock.getBlockInfo().getType()) {
             case BlockConstants.BLOCK_TYPE_SHOOT:
                 return preSelectedBlocks.stream()
-                        .filter(blocker -> movementManager.detectLinearCollision(world, fromWorldCoordinate, eventBlock,
+                        .filter(blocker -> movementManager.detectLinearCollision(worldId, fromWorldCoordinate, eventBlock,
                                 blocker, relocate))
                         .collect(Collectors.toList());
             case BlockConstants.BLOCK_TYPE_MELEE:
                 BigDecimal sectorAngle = SkillConstants.SKILL_ANGLE_MELEE_MAX;
                 return preSelectedBlocks.stream()
-                        .filter(blocker -> movementManager.detectSectorInfluence(world, fromWorldCoordinate, eventBlock,
+                        .filter(blocker -> movementManager.detectSectorInfluence(worldId, fromWorldCoordinate, eventBlock,
                                 blocker, sectorAngle))
                         .collect(Collectors.toList());
             case BlockConstants.BLOCK_TYPE_PLASMA:
@@ -609,7 +608,7 @@ public class SceneManagerImpl implements SceneManager {
                         break;
                 }
                 return preSelectedBlocks.stream()
-                        .filter(blocker -> movementManager.detectCylinderInfluence(world, fromWorldCoordinate, eventBlock,
+                        .filter(blocker -> movementManager.detectCylinderInfluence(worldId, fromWorldCoordinate, eventBlock,
                                 blocker, planarDistance, verticalDistance))
                         .collect(Collectors.toList());
             default:
@@ -618,8 +617,8 @@ public class SceneManagerImpl implements SceneManager {
     }
 
     @Override
-    public List<Block> collectBlocks(final GameWorld world, WorldCoordinate fromWorldCoordinate, Block eventBlock) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public List<Block> collectBlocks(final String worldId, WorldCoordinate fromWorldCoordinate, Block eventBlock) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         WorldCoordinate worldCoordinate = eventBlock.getWorldCoordinate();
         if (worldCoordinate.getRegionNo() != fromWorldCoordinate.getRegionNo()) {
             return new ArrayList<>();
@@ -636,7 +635,7 @@ public class SceneManagerImpl implements SceneManager {
                 .filter(creature -> !StringUtils.equals(creature.getBlockInfo().getId(), sourceId))
                 .filter(creature -> creature.getWorldCoordinate().getRegionNo() == region.getRegionNo())
                 .filter(creature -> preSelectedSceneCoordinates.contains(creature.getWorldCoordinate().getSceneCoordinate()))
-                .filter(creature -> playerService.validateActiveness(world, creature.getBlockInfo().getId()))
+                .filter(creature -> playerService.validateActiveness(worldId, creature.getBlockInfo().getId()))
                 .collect(Collectors.toList());
         // Collect all collided blocks
         preSelectedSceneCoordinates.forEach(sceneCoordinate ->
@@ -646,8 +645,8 @@ public class SceneManagerImpl implements SceneManager {
 
     @Override
     public int[][] collectGridsByUserCode(String userCode, int sceneScanRadius) {
-        GameWorld world = userService.getWorldByUserCode(userCode);
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        String worldId = userService.getWorldIdByUserCode(userCode);
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         Block player = creatureMap.get(userCode);
         IntegerCoordinate sceneCoordinate = player.getWorldCoordinate().getSceneCoordinate();
@@ -679,8 +678,8 @@ public class SceneManagerImpl implements SceneManager {
 
     @Override
     public BigDecimal[][] collectAltitudesByUserCode(String userCode, int sceneScanRadius) {
-        GameWorld world = userService.getWorldByUserCode(userCode);
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        String worldId = userService.getWorldIdByUserCode(userCode);
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         Block player = creatureMap.get(userCode);
         IntegerCoordinate sceneCoordinate = player.getWorldCoordinate().getSceneCoordinate();
@@ -713,9 +712,9 @@ public class SceneManagerImpl implements SceneManager {
     }
 
     @Override
-    public JSONObject convertBlock2OldBlockInstance(final GameWorld world, final String userCode, final Block block,
+    public JSONObject convertBlock2OldBlockInstance(final String worldId, final String userCode, final Block block,
                                                     final boolean useWorldCoordinate, final long timestamp) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         JSONObject rst = new JSONObject();
         if (useWorldCoordinate) {
             rst.putAll((JSONObject) JSON.toJSON(block.getWorldCoordinate()));
@@ -753,7 +752,7 @@ public class SceneManagerImpl implements SceneManager {
 //                        if (StringUtils.equals(userCode, worldData.getSourceMap().get(block.getBlockInfo().getId()))) {
 //                            // Only for the master of the mine
 //                            block.getBlockInfo().setCode(BlockConstants.BLOCK_CODE_MINE_FLAG);
-//                            webSocketService.resetPlayerBlockMapByUserAndBlock(world, userCode,
+//                            webSocketService.resetPlayerBlockMapByUserAndBlock(worldId, userCode,
 //                                    block.getBlockInfo().getId());
 //                        }
 //                        break;
@@ -780,18 +779,18 @@ public class SceneManagerImpl implements SceneManager {
 
     /**
      * Added a random direction and default distance
-     * @param world
+     * @param worldId
      * @param worldCoordinate
      * @param drop
      * @return
      */
     @Override
-    public Block addDropBlock(GameWorld world, WorldCoordinate worldCoordinate, Map.Entry<String, Integer> drop) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public Block addDropBlock(String worldId, WorldCoordinate worldCoordinate, Map.Entry<String, Integer> drop) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         if (null == drop) {
             return null;
         }
-        Block block = addOtherBlock(world, worldCoordinate, BlockConstants.BLOCK_CODE_DROP_DEFAULT);
+        Block block = addOtherBlock(worldId, worldCoordinate, BlockConstants.BLOCK_CODE_DROP_DEFAULT);
         Region region = worldData.getRegionMap().get(block.getWorldCoordinate().getRegionNo());
         worldData.getDropMap().put(block.getBlockInfo().getId(), drop);
         BigDecimal direction = BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 360);
@@ -799,16 +798,16 @@ public class SceneManagerImpl implements SceneManager {
                 BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * BlockConstants.DROP_THROW_VERTICAL_SPEED_MAX.doubleValue()));
         WorldCoordinate destination = BlockUtil.locateCoordinateWithDirectionAndDistance(region,
                 block.getWorldCoordinate(), direction, BlockConstants.DROP_THROW_PLANAR_DISTANCE_DEFAULT);
-        movementManager.settleCoordinate(world, block, destination, false);
-        movementManager.settleAcceleration(world, block, BlockUtil.locateCoordinateWithDirectionAndDistance(dropSpeed,
+        movementManager.settleCoordinate(worldId, block, destination, false);
+        movementManager.settleAcceleration(worldId, block, BlockUtil.locateCoordinateWithDirectionAndDistance(dropSpeed,
                 direction, BlockConstants.DROP_THROW_PLANAR_SPEED_MAX), null, null);
         return block;
     }
 
     @Override
-    public Block addTeleportBlock(GameWorld world, WorldCoordinate worldCoordinate, final int blockCode, WorldCoordinate to) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
-        Block block = addOtherBlock(world, worldCoordinate, blockCode);
+    public Block addTeleportBlock(String worldId, WorldCoordinate worldCoordinate, final int blockCode, WorldCoordinate to) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
+        Block block = addOtherBlock(worldId, worldCoordinate, blockCode);
         if (null != to) {
             worldData.getTeleportMap().put(block.getBlockInfo().getId(), to);
         }
@@ -816,9 +815,9 @@ public class SceneManagerImpl implements SceneManager {
     }
 
     @Override
-    public Block addTextDisplayBlock(GameWorld world, WorldCoordinate worldCoordinate, int blockCode, String textDisplay) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
-        Block block = addOtherBlock(world, worldCoordinate, blockCode);
+    public Block addTextDisplayBlock(String worldId, WorldCoordinate worldCoordinate, int blockCode, String textDisplay) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
+        Block block = addOtherBlock(worldId, worldCoordinate, blockCode);
         if (StringUtils.isNotBlank(textDisplay)) {
             worldData.getTextDisplayMap().put(block.getBlockInfo().getId(), textDisplay);
         }
@@ -828,24 +827,24 @@ public class SceneManagerImpl implements SceneManager {
                 BlockConstants.TEXT_DISPLAY_PLANAR_DISTANCE);
         textBlockCoordinate.getCoordinate().setZ(textBlockCoordinate.getCoordinate().getZ()
                 .add(BlockConstants.TEXT_DISPLAY_VERTICAL_DISTANCE));
-        movementManager.settleCoordinate(world, block, textBlockCoordinate, false);
+        movementManager.settleCoordinate(worldId, block, textBlockCoordinate, false);
         return block;
     }
 
     /**
      * Add all types of blocks except player blocks
-     * @param world
+     * @param worldId
      * @param worldCoordinate
      * @param blockCode
      * @return
      */
     @Override
-    public Block addOtherBlock(final GameWorld world, final WorldCoordinate worldCoordinate, final int blockCode) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public Block addOtherBlock(final String worldId, final WorldCoordinate worldCoordinate, final int blockCode) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         BlockInfo blockInfo = BlockFactory.createBlockInfoByCode(blockCode);
         MovementInfo movementInfo = new MovementInfo();
         Block block = new Block(worldCoordinate, blockInfo, movementInfo);
-        updateBlockAltitude(world, block);
+        updateBlockAltitude(worldId, block);
         switch (blockInfo.getType()) {
             case BlockConstants.BLOCK_TYPE_CONTAINER:
             case BlockConstants.BLOCK_TYPE_HUMAN_REMAIN_CONTAINER:
@@ -853,8 +852,8 @@ public class SceneManagerImpl implements SceneManager {
                 BagInfo bagInfo = new BagInfo();
                 bagInfo.setId(block.getBlockInfo().getId());
                 worldData.getBagInfoMap().put(block.getBlockInfo().getId(), bagInfo);
-                if (block.getBlockInfo().getId() != null && world.getId() != null) {
-                    userService.addUserIntoWorldMap(block.getBlockInfo().getId(), world.getId());
+                if (block.getBlockInfo().getId() != null && worldId != null) {
+                    userService.addUserIntoWorldMap(block.getBlockInfo().getId(), worldId);
                 }
                 break;
             case BlockConstants.BLOCK_TYPE_FARM:
@@ -862,7 +861,7 @@ public class SceneManagerImpl implements SceneManager {
                 break;
             case BlockConstants.BLOCK_TYPE_FLOOR:
             case BlockConstants.BLOCK_TYPE_WALL:
-                addBlockIntoGravitatedStack(world, block);
+                addBlockIntoGravitatedStack(worldId, block);
                 break;
             case BlockConstants.BLOCK_TYPE_WALL_DECORATION:
                 Map<Integer, Structure> structureMap = staticDataRegistry.getStructureMap();
@@ -873,12 +872,12 @@ public class SceneManagerImpl implements SceneManager {
             default:
                 break;
         }
-        registerBlock(world, block);
+        registerBlock(worldId, block);
         return block;
     }
 
-    private Block registerBlock(GameWorld world, Block block) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    private Block registerBlock(String worldId, Block block) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Region region = worldData.getRegionMap().get(block.getWorldCoordinate().getRegionNo());
         Scene scene = region.getScenes().get(block.getWorldCoordinate().getSceneCoordinate());
         scene.getBlocks().put(block.getBlockInfo().getId(), block);
@@ -887,37 +886,37 @@ public class SceneManagerImpl implements SceneManager {
     }
 
     @Override
-    public boolean checkBlockSpace2Build(GameWorld world, Block block) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public boolean checkBlockSpace2Build(String worldId, Block block) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         WorldCoordinate worldCoordinate = block.getWorldCoordinate();
         Region region = worldData.getRegionMap().get(worldCoordinate.getRegionNo());
         Scene scene = region.getScenes().get(worldCoordinate.getSceneCoordinate());
-        if (!SkillUtil.blockCode2Build(getGridBlockCode(world, worldCoordinate))) {
+        if (!SkillUtil.blockCode2Build(getGridBlockCode(worldId, worldCoordinate))) {
             return false;
         }
         return scene.getBlocks().values().stream()
                 .filter(blocker -> !StringUtils.equals(block.getBlockInfo().getId(), blocker.getBlockInfo().getId()))
-                .noneMatch(blocker -> movementManager.detectCollision(world, block, blocker, false));
+                .noneMatch(blocker -> movementManager.detectCollision(worldId, block, blocker, false));
     }
 
     @Override
-    public void removeBlock(GameWorld world, Block block, boolean isDestroyed) {
+    public void removeBlock(String worldId, Block block, boolean isDestroyed) {
         if (isDestroyed) {
-            destroyBlock(world, block);
+            destroyBlock(worldId, block);
         }
         switch (block.getBlockInfo().getType()) {
             case BlockConstants.BLOCK_TYPE_FLOOR:
             case BlockConstants.BLOCK_TYPE_WALL:
-                removeBlockFromGravitatedStack(world, block);
+                removeBlockFromGravitatedStack(worldId, block);
                 break;
             default:
                 break;
         }
-        unregisterBlock(world, block);
+        unregisterBlock(worldId, block);
     }
 
-    private void unregisterBlock(GameWorld world, Block block) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    private void unregisterBlock(String worldId, Block block) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         WorldCoordinate worldCoordinate = block.getWorldCoordinate();
         Region region = worldData.getRegionMap().get(worldCoordinate.getRegionNo());
         Scene scene = region.getScenes().get(worldCoordinate.getSceneCoordinate());
@@ -925,7 +924,7 @@ public class SceneManagerImpl implements SceneManager {
             case BlockConstants.BLOCK_TYPE_EFFECT:
                 switch (block.getBlockInfo().getCode()) {
                     case BlockConstants.BLOCK_CODE_TIMED_BOMB:
-                        eventManager.addEvent(world, BlockConstants.BLOCK_CODE_EXPLODE, worldData.getSourceMap().get(block.getBlockInfo().getId()), worldCoordinate);
+                        eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_EXPLODE, worldData.getSourceMap().get(block.getBlockInfo().getId()), worldCoordinate);
                         break;
                 }
                 break;
@@ -958,20 +957,20 @@ public class SceneManagerImpl implements SceneManager {
         if (BlockUtil.checkBlockTypeInteractive(block.getBlockInfo().getType())) {
             worldData.getInteractionInfoMap().entrySet().stream()
                     .filter(entry -> StringUtils.equals(entry.getValue().getId(), block.getBlockInfo().getId()))
-                    .forEach(entry -> interactionManager.focusOnBlock(world, entry.getKey(), null));
+                    .forEach(entry -> interactionManager.focusOnBlock(worldId, entry.getKey(), null));
         }
-        webSocketService.resetPlayerBlockMapByBlock(world, block.getBlockInfo().getId());
+        webSocketService.resetPlayerBlockMapByBlock(worldId, block.getBlockInfo().getId());
     }
 
-    private void destroyBlock(GameWorld world, Block block) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    private void destroyBlock(String worldId, Block block) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Block drop = null;
         switch (block.getBlockInfo().getType()) {
             case BlockConstants.BLOCK_TYPE_BED:
             case BlockConstants.BLOCK_TYPE_DRESSER:
             case BlockConstants.BLOCK_TYPE_STORAGE:
                 for (int i = 0; i < 1 + ThreadLocalRandom.current().nextInt(3); i++) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m031", 1));
+                    drop = addDropBlock(worldId, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m031", 1));
                 }
                 break;
             case BlockConstants.BLOCK_TYPE_CONTAINER:
@@ -979,11 +978,11 @@ public class SceneManagerImpl implements SceneManager {
             case BlockConstants.BLOCK_TYPE_ANIMAL_REMAIN_CONTAINER:
                 worldData.getBagInfoMap().get(block.getBlockInfo().getId()).getItems().entrySet().stream()
                         .filter(entry -> entry.getValue() > 0)
-                        .forEach(entry -> addDropBlock(world, block.getWorldCoordinate(), entry));
+                        .forEach(entry -> addDropBlock(worldId, block.getWorldCoordinate(), entry));
                 switch (block.getBlockInfo().getType()) {
                     case BlockConstants.BLOCK_TYPE_CONTAINER:
                         for (int i = 0; i < 1 + ThreadLocalRandom.current().nextInt(3); i++) {
-                            drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m031", 1));
+                            drop = addDropBlock(worldId, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m031", 1));
                         }
                         break;
                     case BlockConstants.BLOCK_TYPE_HUMAN_REMAIN_CONTAINER:
@@ -996,18 +995,18 @@ public class SceneManagerImpl implements SceneManager {
                 break;
             case BlockConstants.BLOCK_TYPE_TOILET:
                 for (int i = 0; i < 3 + ThreadLocalRandom.current().nextInt(3); i++) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m007", 1));
+                    drop = addDropBlock(worldId, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m007", 1));
                 }
                 break;
             case BlockConstants.BLOCK_TYPE_COOKER:
             case BlockConstants.BLOCK_TYPE_BUILDING:
                 for (int i = 0; i < 1 + ThreadLocalRandom.current().nextInt(3); i++) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m002", 1));
+                    drop = addDropBlock(worldId, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m002", 1));
                 }
                 break;
             case BlockConstants.BLOCK_TYPE_FARM:
                 for (int i = 0; i < ThreadLocalRandom.current().nextInt(2); i++) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m018", 1));
+                    drop = addDropBlock(worldId, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m018", 1));
                 }
                 break;
             case BlockConstants.BLOCK_TYPE_SINK:
@@ -1018,44 +1017,44 @@ public class SceneManagerImpl implements SceneManager {
             case BlockConstants.BLOCK_TYPE_WORKSHOP_CHEM:
             case BlockConstants.BLOCK_TYPE_WORKSHOP_RECYCLE:
                 for (int i = 0; i < 1 + ThreadLocalRandom.current().nextInt(3); i++) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m001", 1));
+                    drop = addDropBlock(worldId, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m001", 1));
                 }
                 break;
             case BlockConstants.BLOCK_TYPE_SPEAKER:
                 for (int i = 0; i < 1 + ThreadLocalRandom.current().nextInt(3); i++) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m003", 1));
+                    drop = addDropBlock(worldId, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m003", 1));
                 }
                 break;
             case BlockConstants.BLOCK_TYPE_TREE:
                 for (int i = 0; i < 1 + ThreadLocalRandom.current().nextInt(10); i++) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m031", 1));
+                    drop = addDropBlock(worldId, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m031", 1));
                 }
                 break;
             case BlockConstants.BLOCK_TYPE_ROCK:
                 for (int i = 0; i < 1 + ThreadLocalRandom.current().nextInt(3); i++) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m002", 1));
+                    drop = addDropBlock(worldId, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m002", 1));
                 }
                 int randomValue = ThreadLocalRandom.current().nextInt(100);
                 if (randomValue < 2) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m013", 1 + ThreadLocalRandom.current().nextInt(2)));
+                    drop = addDropBlock(worldId, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m013", 1 + ThreadLocalRandom.current().nextInt(2)));
                 } else if (randomValue < 5) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m025", 1 + ThreadLocalRandom.current().nextInt(2)));
+                    drop = addDropBlock(worldId, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m025", 1 + ThreadLocalRandom.current().nextInt(2)));
                 } else if (randomValue < 8) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m027", 1 + ThreadLocalRandom.current().nextInt(2)));
+                    drop = addDropBlock(worldId, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m027", 1 + ThreadLocalRandom.current().nextInt(2)));
                 } else if (randomValue < 12) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m011", 1 + ThreadLocalRandom.current().nextInt(2)));
+                    drop = addDropBlock(worldId, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m011", 1 + ThreadLocalRandom.current().nextInt(2)));
                 } else if (randomValue < 16) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m028", 1 + ThreadLocalRandom.current().nextInt(2)));
+                    drop = addDropBlock(worldId, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m028", 1 + ThreadLocalRandom.current().nextInt(2)));
                 } else if (randomValue < 20) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m015", 1 + ThreadLocalRandom.current().nextInt(2)));
+                    drop = addDropBlock(worldId, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m015", 1 + ThreadLocalRandom.current().nextInt(2)));
                 } else if (randomValue < 25) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m021", 1 + ThreadLocalRandom.current().nextInt(2)));
+                    drop = addDropBlock(worldId, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m021", 1 + ThreadLocalRandom.current().nextInt(2)));
                 } else if (randomValue < 27) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m006", 1 + ThreadLocalRandom.current().nextInt(2)));
+                    drop = addDropBlock(worldId, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m006", 1 + ThreadLocalRandom.current().nextInt(2)));
                 } else if (randomValue < 35) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m023", 1 + ThreadLocalRandom.current().nextInt(2)));
+                    drop = addDropBlock(worldId, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m023", 1 + ThreadLocalRandom.current().nextInt(2)));
                 } else if (randomValue < 45) {
-                    drop = addDropBlock(world, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m001", 1 + ThreadLocalRandom.current().nextInt(2)));
+                    drop = addDropBlock(worldId, block.getWorldCoordinate(), new AbstractMap.SimpleEntry<>("m001", 1 + ThreadLocalRandom.current().nextInt(2)));
                 }
                 break;
             default:
@@ -1064,8 +1063,8 @@ public class SceneManagerImpl implements SceneManager {
     }
 
     @Override
-    public int getGridBlockCode(GameWorld world, WorldCoordinate worldCoordinate) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public int getGridBlockCode(String worldId, WorldCoordinate worldCoordinate) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         int code = BlockConstants.BLOCK_CODE_BLACK;
         Region region = worldData.getRegionMap().get(worldCoordinate.getRegionNo());
         Scene scene = region.getScenes().get(worldCoordinate.getSceneCoordinate());
@@ -1077,8 +1076,8 @@ public class SceneManagerImpl implements SceneManager {
     }
 
     @Override
-    public void setGridBlockCode(GameWorld world, WorldCoordinate worldCoordinate, int code) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void setGridBlockCode(String worldId, WorldCoordinate worldCoordinate, int code) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Region region = worldData.getRegionMap().get(worldCoordinate.getRegionNo());
         Scene scene = region.getScenes().get(worldCoordinate.getSceneCoordinate());
 //        if (null != scene.getGrid() && null != scene.getGrid()[0]) {
@@ -1113,24 +1112,24 @@ public class SceneManagerImpl implements SceneManager {
     }
 
     @Override
-    public BigDecimal getAltitude(GameWorld world, WorldCoordinate worldCoordinate, boolean checkGravitatedStack) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public BigDecimal getAltitude(String worldId, WorldCoordinate worldCoordinate, boolean checkGravitatedStack) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Region region = worldData.getRegionMap().get(worldCoordinate.getRegionNo());
-        GravitatedStack gravitatedStack = locateGravitatedStack(world, worldCoordinate);
+        GravitatedStack gravitatedStack = locateGravitatedStack(worldId, worldCoordinate);
         return (!checkGravitatedStack || null == gravitatedStack) ? region.getAltitude()
                 : gravitatedStack.getMaxAltitude();
     }
 
     @Override
-    public void updateBlockAltitude(GameWorld world, Block block) {
+    public void updateBlockAltitude(String worldId, Block block) {
         if (BlockUtil.checkBlockTypeGravity(block.getBlockInfo().getType())) {
-            block.getWorldCoordinate().getCoordinate().setZ(getAltitude(world, block.getWorldCoordinate(), true));
-            webSocketService.resetPlayerBlockMapByBlock(world, block.getBlockInfo().getId());
+            block.getWorldCoordinate().getCoordinate().setZ(getAltitude(worldId, block.getWorldCoordinate(), true));
+            webSocketService.resetPlayerBlockMapByBlock(worldId, block.getBlockInfo().getId());
         }
     }
 
-    private GravitatedStack locateGravitatedStack(GameWorld world, WorldCoordinate worldCoordinate) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    private GravitatedStack locateGravitatedStack(String worldId, WorldCoordinate worldCoordinate) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Region region = worldData.getRegionMap().get(worldCoordinate.getRegionNo());
         IntegerCoordinate altitudeCoordinate = BlockUtil.convertCoordinate2ClosestIntegerCoordinate(worldCoordinate);
 //        WorldCoordinate locatedWorldCoordinate = new WorldCoordinate(worldCoordinate.getRegionNo(),
@@ -1140,15 +1139,15 @@ public class SceneManagerImpl implements SceneManager {
 //                        worldCoordinate.getCoordinate().getZ()));
 //        BlockUtil.fixWorldCoordinate(region, locatedWorldCoordinate);
         if (!region.getScenes().containsKey(worldCoordinate.getSceneCoordinate())) {
-            fillScene(world, region, worldCoordinate.getSceneCoordinate());
+            fillScene(worldId, region, worldCoordinate.getSceneCoordinate());
         }
         Scene scene = region.getScenes().get(worldCoordinate.getSceneCoordinate());
         return scene.getGravitatedStacks()[altitudeCoordinate.getX()][altitudeCoordinate.getY()];
     }
 
-    private void addBlockIntoGravitatedStack(final GameWorld world, Block block) {
+    private void addBlockIntoGravitatedStack(final String worldId, Block block) {
         WorldCoordinate worldCoordinate = block.getWorldCoordinate();
-        GravitatedStack gravitatedStack = locateGravitatedStack(world, worldCoordinate);
+        GravitatedStack gravitatedStack = locateGravitatedStack(worldId, worldCoordinate);
         if (gravitatedStack.getStack().stream()
                 .noneMatch(block1 -> StringUtils.equals(block.getBlockInfo().getId(), block1.getBlockInfo().getId()))) {
             gravitatedStack.getStack().push(block);
@@ -1161,9 +1160,9 @@ public class SceneManagerImpl implements SceneManager {
         }
     }
 
-    private void removeBlockFromGravitatedStack(final GameWorld world, Block block) {
+    private void removeBlockFromGravitatedStack(final String worldId, Block block) {
         WorldCoordinate worldCoordinate = block.getWorldCoordinate();
-        GravitatedStack gravitatedStack = locateGravitatedStack(world, worldCoordinate);
+        GravitatedStack gravitatedStack = locateGravitatedStack(worldId, worldCoordinate);
         Stack<Block> tempStack = new Stack<>();
         Block topBlock = null;
         Map<Integer, Structure> structureMap = staticDataRegistry.getStructureMap();
@@ -1188,7 +1187,7 @@ public class SceneManagerImpl implements SceneManager {
 //                .filter(block1 -> block1.getWorldCoordinate().getSceneCoordinate() == worldCoordinate.getSceneCoordinate())
 //                .filter(block1 -> BlockUtil.convertCoordinate2ClosestIntegerCoordinate(block1.getWorldCoordinate())
 //                        .equals(BlockUtil.convertCoordinate2ClosestIntegerCoordinate(worldCoordinate)))
-//                .forEach(block1 -> updateBlockAltitude(world, block1));
+//                .forEach(block1 -> updateBlockAltitude(worldId, block1));
         // Update blocks altitude
 //        Region region = worldData.getRegionMap().get(worldCoordinate.getRegionNo());
 //        region.getScenes().get(worldCoordinate.getSceneCoordinate()).getBlocks().values().stream()
@@ -1197,14 +1196,14 @@ public class SceneManagerImpl implements SceneManager {
 //                .filter(block1 -> BlockUtil.checkBlockTypeGravity(block1.getBlockInfo().getType()))
 //                .filter(block1 -> BlockUtil.convertCoordinate2ClosestIntegerCoordinate(block1.getWorldCoordinate())
 //                        .equals(BlockUtil.convertCoordinate2ClosestIntegerCoordinate(worldCoordinate)))
-//                .forEach(block1 -> updateBlockAltitude(world, block1));
+//                .forEach(block1 -> updateBlockAltitude(worldId, block1));
     }
 
     @Override
-    public Optional<Block> queryGravitatedStackByWorldCoordinate(final GameWorld world,
+    public Optional<Block> queryGravitatedStackByWorldCoordinate(final String worldId,
                                                                  final WorldCoordinate worldCoordinate) {
         Map<Integer, Structure> structureMap = staticDataRegistry.getStructureMap();
-        GravitatedStack gravitatedStack = locateGravitatedStack(world, worldCoordinate);
+        GravitatedStack gravitatedStack = locateGravitatedStack(worldId, worldCoordinate);
         if (null == gravitatedStack) {
             return Optional.empty();
         }

@@ -1,20 +1,16 @@
 package com.github.ltprc.gamepal.service.impl;
 
-import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.github.ltprc.gamepal.config.GameConstants;
-import com.github.ltprc.gamepal.config.GamePalConstants;
 import com.github.ltprc.gamepal.dto.UserResponse;
 import com.github.ltprc.gamepal.model.game.Cash;
 import com.github.ltprc.gamepal.model.game.Dice;
 import com.github.ltprc.gamepal.model.game.lv.LasVegasGame;
 import com.github.ltprc.gamepal.model.game.lv.LasVegasPlayer;
-import com.github.ltprc.gamepal.model.map.world.GameWorld;
 import com.github.ltprc.gamepal.registry.WorldDataRegistry;
 import com.github.ltprc.gamepal.service.StateMachineService;
 import com.github.ltprc.gamepal.service.UserService;
 import com.github.ltprc.gamepal.terminal.GameTerminal;
-import com.github.ltprc.gamepal.terminal.Terminal;
 import com.github.ltprc.gamepal.service.PlayerService;
 import com.github.ltprc.gamepal.util.ContentUtil;
 import com.github.ltprc.gamepal.util.ErrorUtil;
@@ -45,8 +41,8 @@ public class StateMachineServiceImpl implements StateMachineService {
     @Override
     public UserResponse gameTerminalState(GameTerminal gameTerminal) {
         UserResponse rst = UserResponse.success();
-        GameWorld world = gameTerminal.getWorld();
-        if (null == world) {
+        String worldId = gameTerminal.getWorldId();
+        if (null == worldId) {
             gameTerminal.addOutput("用户信息错误，终端机载入失败。");
             return UserResponse.error(ErrorUtil.ERROR_1021);
         }
@@ -134,12 +130,12 @@ public class StateMachineServiceImpl implements StateMachineService {
 
     @Override
     public UserResponse gameTerminalInput(GameTerminal gameTerminal, String input) {
-        GameWorld world = gameTerminal.getWorld();
-        if (null == world) {
+        String worldId = gameTerminal.getWorldId();
+        if (null == worldId) {
             gameTerminal.addOutput("用户信息错误，终端机载入失败。");
             return UserResponse.error(ErrorUtil.ERROR_1021);
         }
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         int inputInt;
         switch (gameTerminal.getStatus()) {
             case GameConstants.GAME_PLAYER_STATUS_START:
@@ -245,7 +241,7 @@ public class StateMachineServiceImpl implements StateMachineService {
     @Override
     public UserResponse lasVegasState(GameTerminal gameTerminal) {
         UserResponse rst = UserResponse.success();
-        GameWorld world = gameTerminal.getWorld();
+        String worldId = gameTerminal.getWorldId();
         LasVegasGame game = (LasVegasGame) gameTerminal.getGame();
 //        if (game.getPlayerMap().entrySet().stream().filter(entry -> entry.getValue().getId().equals(gameTerminal.getId())).count() == 0) {
 //            gameTerminal.addOutput("游戏已开始，请寻找其他房间。");
@@ -352,8 +348,8 @@ public class StateMachineServiceImpl implements StateMachineService {
     }
 
     private void notifyAllTerminals(GameTerminal gameTerminal, String content) {
-        GameWorld world = gameTerminal.getWorld();
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        String worldId = gameTerminal.getWorldId();
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         gameTerminal.getGame().getPlayerMap().entrySet().stream().forEach(entry -> {
             GameTerminal gameTerminal2 =
                     (GameTerminal) worldData.getTerminalMap().get(entry.getValue().getId());

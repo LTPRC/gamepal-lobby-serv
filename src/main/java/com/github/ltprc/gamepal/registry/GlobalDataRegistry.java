@@ -1,12 +1,11 @@
 package com.github.ltprc.gamepal.registry;
 
-import com.github.ltprc.gamepal.model.map.world.GameWorld;
+import com.github.ltprc.gamepal.model.map.world.WorldInfo;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentSkipListSet;
 
 /**
  * Server-global game data registry.
@@ -15,12 +14,12 @@ import java.util.concurrent.ConcurrentSkipListSet;
 @Component
 public class GlobalDataRegistry {
 
-    private final Map<String, GameWorld> worldMap = new ConcurrentHashMap<>(); // worldId, world
+    private final Map<String, WorldInfo> worldInfoMap = new ConcurrentHashMap<>(); // worldId, worldInfo
     private final Map<String, String> userWorldMap = new ConcurrentHashMap<>(); // userCode, worldId
     private final Map<String, Set<String>> contactMap = new ConcurrentHashMap<>(); // userCode, contacts
 
-    public Map<String, GameWorld> getWorldMap() {
-        return worldMap;
+    public Map<String, WorldInfo> getWorldInfoMap() {
+        return worldInfoMap;
     }
 
     public Map<String, String> getUserWorldMap() {

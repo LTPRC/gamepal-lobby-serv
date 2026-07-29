@@ -23,7 +23,7 @@ import com.github.ltprc.gamepal.manager.NpcManager;
 import com.github.ltprc.gamepal.model.external.QwenResponse;
 import com.github.ltprc.gamepal.model.creature.MissionInfo;
 import com.github.ltprc.gamepal.model.map.block.Block;
-import com.github.ltprc.gamepal.model.map.world.GameWorld;
+import com.github.ltprc.gamepal.model.map.world.WorldInfo;
 import com.github.ltprc.gamepal.service.PlayerService;
 import com.github.ltprc.gamepal.service.UserService;
 import com.github.ltprc.gamepal.service.WebService;
@@ -41,6 +41,7 @@ import com.github.ltprc.gamepal.repository.entity.UserInfo;
 import com.github.ltprc.gamepal.repository.UserInfoRepository;
 import com.github.ltprc.gamepal.util.ErrorUtil;
 
+import com.github.ltprc.gamepal.registry.GlobalDataRegistry;
 import com.github.ltprc.gamepal.registry.StaticDataRegistry;
 import com.github.ltprc.gamepal.registry.WorldDataRegistry;
 @Service
@@ -68,6 +69,9 @@ public class UserServiceImpl implements UserService {
 
     @Autowired
     private WorldDataRegistry worldDataRegistry;
+
+    @Autowired
+    private GlobalDataRegistry globalDataRegistry;
 
     @Autowired
     private StaticDataRegistry staticDataRegistry;
@@ -129,18 +133,18 @@ public class UserServiceImpl implements UserService {
             return UserResponse.error(ErrorUtil.ERROR_1005);
         }
         String userCode = userInfoList.get(0).getUserCode();
-        GameWorld world = worldService.getWorldMap().get(worldId);
-        if (null == world) {
+        WorldInfo worldInfo = worldService.getWorldInfoMap().get(worldId);
+        if (null == worldInfo) {
             return UserResponse.error(ErrorUtil.ERROR_1016);
         }
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         if (!worldData.getCreatureMap().containsKey(userCode)) {
             // Initialize creature info
-            worldData.getCreatureMap().put(userCode, npcManager.createCreature(world, GamePalConstants.PLAYER_TYPE_HUMAN,
+            worldData.getCreatureMap().put(userCode, npcManager.createCreature(worldId, GamePalConstants.PLAYER_TYPE_HUMAN,
                     CreatureConstants.CREATURE_TYPE_HUMAN, userCode));
         }
         Block player = worldData.getCreatureMap().get(userCode);
-        npcManager.putCreature(world, userCode, player.getWorldCoordinate());
+        npcManager.putCreature(worldId, userCode, player.getWorldCoordinate());
         if (worldData.getPlayerInfoMap().get(userCode).getPlayerStatus() == GamePalConstants.PLAYER_STATUS_INIT) {
             // Initialize items
             staticDataRegistry.getItemMap().keySet()
@@ -148,13 +152,13 @@ public class UserServiceImpl implements UserService {
                         switch (itemNo.charAt(0)) {
                             case ItemConstants.ITEM_CHARACTER_TOOL:
                             case ItemConstants.ITEM_CHARACTER_OUTFIT:
-                                itemManager.getItem(world, userCode, itemNo, 1, false);
+                                itemManager.getItem(worldId, userCode, itemNo, 1, false);
                                 break;
                             case ItemConstants.ITEM_CHARACTER_CONSUMABLE:
-                                itemManager.getItem(world, userCode, itemNo, 5, false);
+                                itemManager.getItem(worldId, userCode, itemNo, 5, false);
                                 break;
                             case ItemConstants.ITEM_CHARACTER_AMMO:
-                                itemManager.getItem(world, userCode, itemNo, 10, false);
+                                itemManager.getItem(worldId, userCode, itemNo, 10, false);
                                 break;
                             default:
                                 break;
@@ -212,15 +216,15 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public UserResponse logoff(String userCode, String token, boolean needToken) {
         UserResponse rst = UserResponse.success();
-        GameWorld world = getWorldByUserCode(userCode);
-        if (null == world) {
+        String worldId = getWorldIdByUserCode(userCode);
+        if (null == worldId) {
             return UserResponse.error(ErrorUtil.ERROR_1018);
         }
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         if (needToken && !token.equals(worldData.getTokenMap().get(userCode))) {
             return UserResponse.error(ErrorUtil.ERROR_1006);
         }
-        worldService.registerOffline(world, userCode);
+        worldService.registerOffline(worldId, userCode);
         worldData.getMessageMap().remove(userCode);
         return rst;
     }
@@ -229,10 +233,10 @@ public class UserServiceImpl implements UserService {
     public UserResponse getWorldNames() {
         UserResponse rst = UserResponse.success();
         JSONArray worldNames = new JSONArray();
-        worldService.getWorldMap().values().stream().map(world -> {
+        worldService.getWorldInfoMap().values().stream().map(worldInfo -> {
             JSONObject worldName = new JSONObject();
-            worldName.put("id", world.getId());
-            worldName.put("name", world.getName());
+            worldName.put("id", worldInfo.getId());
+            worldName.put("name", worldInfo.getName());
             return worldName;
         }).forEach(worldNames::add);
         rst.put("worldNames", worldNames);
@@ -240,12 +244,13 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public GameWorld getWorldByUserCode(String userCode) {
-        GameWorld world = worldService.getWorldMap().get(userWorldMap.get(userCode));
-        if (null == world) {
+    public String getWorldIdByUserCode(String userCode) {
+        String worldId = userWorldMap.get(userCode);
+        if (worldId == null || !globalDataRegistry.getWorldInfoMap().containsKey(worldId)) {
             logger.error(ErrorUtil.ERROR_1016 + "userCode: " + userCode);
+            return null;
         }
-        return world;
+        return worldId;
     }
 
     @Override

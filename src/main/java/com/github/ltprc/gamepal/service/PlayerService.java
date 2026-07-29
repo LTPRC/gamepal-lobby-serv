@@ -4,7 +4,6 @@ import com.alibaba.fastjson.JSONObject;
 import com.github.ltprc.gamepal.dto.UserResponse;
 import com.github.ltprc.gamepal.model.creature.PlayerInfo;
 import com.github.ltprc.gamepal.model.map.block.Block;
-import com.github.ltprc.gamepal.model.map.world.GameWorld;
 
 import java.util.Map;
 
@@ -49,7 +48,7 @@ public interface PlayerService {
 
     UserResponse updateSkillsByTool(String userCode);
 
-    boolean validateActiveness(final GameWorld world, final String id);
+    boolean validateActiveness(final String worldId, final String id);
 
     String toReadableString(Block player, PlayerInfo playerInfo);
 

@@ -1,7 +1,5 @@
 package com.github.ltprc.gamepal.manager.impl;
 
-import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONObject;
 import com.github.ltprc.gamepal.config.BlockConstants;
 import com.github.ltprc.gamepal.config.BuffConstants;
 import com.github.ltprc.gamepal.config.CreatureConstants;
@@ -18,14 +16,12 @@ import com.github.ltprc.gamepal.model.creature.PlayerInfo;
 import com.github.ltprc.gamepal.model.map.coordinate.Coordinate;
 import com.github.ltprc.gamepal.model.map.block.Block;
 import com.github.ltprc.gamepal.model.map.region.Region;
-import com.github.ltprc.gamepal.model.map.world.GameWorld;
 import com.github.ltprc.gamepal.model.map.coordinate.WorldCoordinate;
 import com.github.ltprc.gamepal.service.PlayerService;
 import com.github.ltprc.gamepal.service.UserService;
 import com.github.ltprc.gamepal.util.BlockUtil;
 import com.github.ltprc.gamepal.util.ErrorUtil;
 import com.github.ltprc.gamepal.registry.WorldDataRegistry;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -64,11 +60,11 @@ public class CommandManagerImpl implements CommandManager {
     @Override
     public UserResponse useCommand(String userCode, String commandContent) {
         UserResponse rst = UserResponse.success();
-        GameWorld world = userService.getWorldByUserCode(userCode);
-        if (null == world) {
+        String worldId = userService.getWorldIdByUserCode(userCode);
+        if (null == worldId) {
             return UserResponse.error(ErrorUtil.ERROR_1016);
         }
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         if (!creatureMap.containsKey(userCode)) {
             return UserResponse.error(ErrorUtil.ERROR_1007);
@@ -79,15 +75,15 @@ public class CommandManagerImpl implements CommandManager {
             case "nwcagents":
                 playerService.generateNotificationMessage(userCode, "特工们，准备战斗。");
                 for (int i = 0; i < 3; i++) {
-                    Block agent = npcManager.putSpecificCreatureByRole(world, userCode,
+                    Block agent = npcManager.putSpecificCreatureByRole(worldId, userCode,
                             new WorldCoordinate(player.getWorldCoordinate()), CreatureConstants.NPC_ROLE_MINION);
                     PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(agent.getBlockInfo().getId());
                     CreatureFactory.randomlyPersonalizePlayerInfo(playerInfo, CreatureConstants.GENDER_MALE);
-                    itemManager.getItem(world, agent.getBlockInfo().getId(), "o005", 1, false);
-                    itemManager.useItem(world, agent.getBlockInfo().getId(), "o005", 1);
-                    itemManager.getItem(world, agent.getBlockInfo().getId(), "t002", 1, false);
-                    itemManager.useItem(world, agent.getBlockInfo().getId(), "t002", 1);
-                    itemManager.getItem(world, agent.getBlockInfo().getId(), "a002", 7, false);
+                    itemManager.getItem(worldId, agent.getBlockInfo().getId(), "o005", 1, false);
+                    itemManager.useItem(worldId, agent.getBlockInfo().getId(), "o005", 1);
+                    itemManager.getItem(worldId, agent.getBlockInfo().getId(), "t002", 1, false);
+                    itemManager.useItem(worldId, agent.getBlockInfo().getId(), "t002", 1);
+                    itemManager.getItem(worldId, agent.getBlockInfo().getId(), "a002", 7, false);
                 }
                 break;
             case "nwclotsofguns":
@@ -113,15 +109,15 @@ public class CommandManagerImpl implements CommandManager {
                 break;
             case "nwctrinity":
                 playerService.generateNotificationMessage(userCode, "枪在手，跟我走。");
-                Block trinity = npcManager.putSpecificCreatureByRole(world, userCode,
+                Block trinity = npcManager.putSpecificCreatureByRole(worldId, userCode,
                         new WorldCoordinate(player.getWorldCoordinate()), CreatureConstants.NPC_ROLE_PEER);
                 playerInfo = worldData.getPlayerInfoMap().get(trinity.getBlockInfo().getId());
                 CreatureFactory.randomlyPersonalizePlayerInfo(playerInfo, CreatureConstants.GENDER_FEMALE);
-                itemManager.getItem(world, trinity.getBlockInfo().getId(), "o004", 1, false);
-                itemManager.useItem(world, trinity.getBlockInfo().getId(), "o004", 1);
-                itemManager.getItem(world, trinity.getBlockInfo().getId(), "t000", 1, false);
-                itemManager.useItem(world, trinity.getBlockInfo().getId(), "t000", 1);
-                itemManager.getItem(world, trinity.getBlockInfo().getId(), "a001", 20, false);
+                itemManager.getItem(worldId, trinity.getBlockInfo().getId(), "o004", 1, false);
+                itemManager.useItem(worldId, trinity.getBlockInfo().getId(), "o004", 1);
+                itemManager.getItem(worldId, trinity.getBlockInfo().getId(), "t000", 1, false);
+                itemManager.useItem(worldId, trinity.getBlockInfo().getId(), "t000", 1);
+                itemManager.getItem(worldId, trinity.getBlockInfo().getId(), "a001", 20, false);
                 break;
             case "nwcnebuchadnezzar":
                 playerService.generateNotificationMessage(userCode, "跑得快。");
@@ -146,7 +142,7 @@ public class CommandManagerImpl implements CommandManager {
                 playerService.generateNotificationMessage(userCode, "先知带你看世界。");
 
                 String animalUserCode = UUID.randomUUID().toString();
-                Block animal = npcManager.createCreature(world, GamePalConstants.PLAYER_TYPE_NPC,
+                Block animal = npcManager.createCreature(worldId, GamePalConstants.PLAYER_TYPE_NPC,
                         CreatureConstants.CREATURE_TYPE_ANIMAL, animalUserCode);
                 playerInfo = worldData.getPlayerInfoMap().get(animal.getBlockInfo().getId());
                 playerInfo.setPlayerStatus(GamePalConstants.PLAYER_STATUS_RUNNING);
@@ -158,10 +154,10 @@ public class CommandManagerImpl implements CommandManager {
                                 player.getWorldCoordinate().getCoordinate().getY(),
                                 player.getWorldCoordinate().getCoordinate().getZ()));
                 BlockUtil.fixWorldCoordinate(region, worldCoordinate);
-                npcManager.putCreature(world, animalUserCode, worldCoordinate);
+                npcManager.putCreature(worldId, animalUserCode, worldCoordinate);
 
                 animalUserCode = UUID.randomUUID().toString();
-                animal = npcManager.createCreature(world, GamePalConstants.PLAYER_TYPE_NPC,
+                animal = npcManager.createCreature(worldId, GamePalConstants.PLAYER_TYPE_NPC,
                         CreatureConstants.CREATURE_TYPE_ANIMAL, animalUserCode);
                 playerInfo = worldData.getPlayerInfoMap().get(animal.getBlockInfo().getId());
                 playerInfo.setPlayerStatus(GamePalConstants.PLAYER_STATUS_RUNNING);
@@ -173,10 +169,10 @@ public class CommandManagerImpl implements CommandManager {
                                 player.getWorldCoordinate().getCoordinate().getY().add(BigDecimal.valueOf(3)),
                                 player.getWorldCoordinate().getCoordinate().getZ()));
                 BlockUtil.fixWorldCoordinate(region, worldCoordinate);
-                npcManager.putCreature(world, animalUserCode, worldCoordinate);
+                npcManager.putCreature(worldId, animalUserCode, worldCoordinate);
 
                 animalUserCode = UUID.randomUUID().toString();
-                animal = npcManager.createCreature(world, GamePalConstants.PLAYER_TYPE_NPC,
+                animal = npcManager.createCreature(worldId, GamePalConstants.PLAYER_TYPE_NPC,
                         CreatureConstants.CREATURE_TYPE_ANIMAL, animalUserCode);
                 playerInfo = worldData.getPlayerInfoMap().get(animal.getBlockInfo().getId());
                 playerInfo.setPlayerStatus(GamePalConstants.PLAYER_STATUS_RUNNING);
@@ -188,10 +184,10 @@ public class CommandManagerImpl implements CommandManager {
                                 player.getWorldCoordinate().getCoordinate().getY(),
                                 player.getWorldCoordinate().getCoordinate().getZ()));
                 BlockUtil.fixWorldCoordinate(region, worldCoordinate);
-                npcManager.putCreature(world, animalUserCode, worldCoordinate);
+                npcManager.putCreature(worldId, animalUserCode, worldCoordinate);
 
                 animalUserCode = UUID.randomUUID().toString();
-                animal = npcManager.createCreature(world, GamePalConstants.PLAYER_TYPE_NPC,
+                animal = npcManager.createCreature(worldId, GamePalConstants.PLAYER_TYPE_NPC,
                         CreatureConstants.CREATURE_TYPE_ANIMAL, animalUserCode);
                 playerInfo = worldData.getPlayerInfoMap().get(animal.getBlockInfo().getId());
                 playerInfo.setPlayerStatus(GamePalConstants.PLAYER_STATUS_RUNNING);
@@ -203,7 +199,7 @@ public class CommandManagerImpl implements CommandManager {
                                 player.getWorldCoordinate().getCoordinate().getY().subtract(BigDecimal.valueOf(3)),
                                 player.getWorldCoordinate().getCoordinate().getZ()));
                 BlockUtil.fixWorldCoordinate(region, worldCoordinate);
-                npcManager.putCreature(world, animalUserCode, worldCoordinate);
+                npcManager.putCreature(worldId, animalUserCode, worldCoordinate);
                 break;
             case "nwcignoranceisbliss":
                 playerService.generateNotificationMessage(userCode, "无知是福，不要抬头。");
@@ -212,7 +208,7 @@ public class CommandManagerImpl implements CommandManager {
                             player.getWorldCoordinate(),
                             BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 360),
                             BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 10));
-                    eventManager.addEvent(world, BlockConstants.BLOCK_CODE_TIMED_BOMB, userCode, timedBombWc);
+                    eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_TIMED_BOMB, userCode, timedBombWc);
 
                 }
                 break;
@@ -223,7 +219,7 @@ public class CommandManagerImpl implements CommandManager {
                 break;
             case "nwcbluepill":
                 playerService.generateNotificationMessage(userCode, "真香，嗝。");
-                eventManager.changeHp(world, player, 0, true);
+                eventManager.changeHp(worldId, player, 0, true);
                 break;
             case "nwcredpill":
                 playerService.generateNotificationMessage(userCode, "我复活辣。");
@@ -240,7 +236,7 @@ public class CommandManagerImpl implements CommandManager {
                 break;
             case "nwczion":
                 playerService.generateNotificationMessage(userCode, "欢迎回家。");
-                movementManager.settleCoordinate(world, player,
+                movementManager.settleCoordinate(worldId, player,
                         worldData.getPlayerInfoMap().get(userCode).getRespawnPoint(), true);
                 break;
             default:

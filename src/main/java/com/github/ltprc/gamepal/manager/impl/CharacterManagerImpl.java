@@ -14,7 +14,6 @@ import com.github.ltprc.gamepal.model.creature.PlayerInfo;
 import com.github.ltprc.gamepal.model.creature.Skill;
 import com.github.ltprc.gamepal.model.item.Tool;
 import com.github.ltprc.gamepal.model.map.block.Block;
-import com.github.ltprc.gamepal.model.map.world.GameWorld;
 import com.github.ltprc.gamepal.registry.StaticDataRegistry;
 import com.github.ltprc.gamepal.registry.WorldDataRegistry;
 import com.github.ltprc.gamepal.service.UserService;
@@ -53,8 +52,8 @@ public class CharacterManagerImpl implements CharacterManager {
     private WorldDataRegistry worldDataRegistry;
 
     @Override
-    public void changeVp(GameWorld world, String userCode, int value, boolean isAbsolute) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void changeVp(String worldId, String userCode, int value, boolean isAbsolute) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(userCode);
         if (playerInfo == null) return;
         int newVp = isAbsolute ? value : playerInfo.getVp() + value;
@@ -62,8 +61,8 @@ public class CharacterManagerImpl implements CharacterManager {
     }
 
     @Override
-    public void changeHunger(GameWorld world, String userCode, int value, boolean isAbsolute) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void changeHunger(String worldId, String userCode, int value, boolean isAbsolute) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(userCode);
         if (playerInfo == null) return;
         int newHunger = isAbsolute ? value : playerInfo.getHunger() + value;
@@ -71,8 +70,8 @@ public class CharacterManagerImpl implements CharacterManager {
     }
 
     @Override
-    public void changeThirst(GameWorld world, String userCode, int value, boolean isAbsolute) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void changeThirst(String worldId, String userCode, int value, boolean isAbsolute) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(userCode);
         if (playerInfo == null) return;
         int newThirst = isAbsolute ? value : playerInfo.getThirst() + value;
@@ -80,8 +79,8 @@ public class CharacterManagerImpl implements CharacterManager {
     }
 
     @Override
-    public void changePrecision(GameWorld world, String userCode, int value, boolean isAbsolute) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void changePrecision(String worldId, String userCode, int value, boolean isAbsolute) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(userCode);
         if (playerInfo == null) return;
         int newPrecision = isAbsolute ? value : playerInfo.getPrecision() + value;
@@ -89,8 +88,8 @@ public class CharacterManagerImpl implements CharacterManager {
     }
 
     @Override
-    public void addExp(GameWorld world, String userCode, int expVal) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void addExp(String worldId, String userCode, int expVal) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         Block player = creatureMap.get(userCode);
@@ -101,13 +100,13 @@ public class CharacterManagerImpl implements CharacterManager {
             playerInfo.setExp(0);
             playerInfo.setLevel(playerInfo.getLevel() + 1);
             SkillUtil.updateExpMax(playerInfo);
-            eventManager.addEvent(world, BlockConstants.BLOCK_CODE_UPGRADE, userCode, player.getWorldCoordinate());
+            eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_UPGRADE, userCode, player.getWorldCoordinate());
         }
     }
 
     @Override
-    public void updateSkillsByTool(GameWorld world, String userCode) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void updateSkillsByTool(String worldId, String userCode) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         Block player = creatureMap.get(userCode);
@@ -128,8 +127,8 @@ public class CharacterManagerImpl implements CharacterManager {
     }
 
     @Override
-    public void destroyPlayer(GameWorld world, String userCode) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void destroyPlayer(String worldId, String userCode) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         Block player = creatureMap.get(userCode);
@@ -172,7 +171,7 @@ public class CharacterManagerImpl implements CharacterManager {
                 .filter(entry -> entry.getValue().getBossId().equals(userCode))
                 .forEach(entry -> {
                     entry.getValue().setBossId("");
-                    entry.getValue().setTopBossId(relationManager.findTopBossId(world, entry.getKey()));
+                    entry.getValue().setTopBossId(relationManager.findTopBossId(worldId, entry.getKey()));
                 });
 
         // Logoff and remove from world

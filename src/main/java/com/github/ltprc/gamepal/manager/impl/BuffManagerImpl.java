@@ -2,16 +2,13 @@ package com.github.ltprc.gamepal.manager.impl;
 
 import com.github.ltprc.gamepal.config.BlockConstants;
 import com.github.ltprc.gamepal.config.BuffConstants;
-import com.github.ltprc.gamepal.config.CreatureConstants;
 import com.github.ltprc.gamepal.config.GamePalConstants;
 import com.github.ltprc.gamepal.manager.BuffManager;
 import com.github.ltprc.gamepal.manager.EventManager;
 import com.github.ltprc.gamepal.model.creature.BagInfo;
 import com.github.ltprc.gamepal.model.creature.PlayerInfo;
 import com.github.ltprc.gamepal.model.map.region.Region;
-import com.github.ltprc.gamepal.model.map.coordinate.WorldCoordinate;
 import com.github.ltprc.gamepal.model.map.block.Block;
-import com.github.ltprc.gamepal.model.map.world.GameWorld;
 import com.github.ltprc.gamepal.registry.WorldDataRegistry;
 import com.github.ltprc.gamepal.service.PlayerService;
 import com.github.ltprc.gamepal.util.BlockUtil;
@@ -41,8 +38,8 @@ public class BuffManagerImpl implements BuffManager {
     private WorldDataRegistry worldDataRegistry;
 
     @Override
-    public void updateBuffTime(GameWorld world, String userCode) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void updateBuffTime(String worldId, String userCode) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         if (!creatureMap.containsKey(userCode)) {
             logger.error(ErrorUtil.ERROR_1007);
@@ -76,7 +73,7 @@ public class BuffManagerImpl implements BuffManager {
                     playerService.generateNotificationMessage(userCode, "濒死结束。");
                 } else {
                     if (playerInfo.getBuff()[i] % GamePalConstants.FRAME_PER_SECOND == 0) {
-                        eventManager.addEvent(world, BlockConstants.BLOCK_CODE_BLEED, userCode,
+                        eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_BLEED, userCode,
                                 BlockUtil.locateCoordinateWithDirectionAndDistance(
                                         region, player.getWorldCoordinate(),
                                         BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 360),
@@ -96,12 +93,12 @@ public class BuffManagerImpl implements BuffManager {
 
     /**
      * After activating buff
-     * @param world
+     * @param worldId
      * @param userCode
      */
     @Override
-    public void checkBuff(GameWorld world, String userCode) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void checkBuff(String worldId, String userCode) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         if (!creatureMap.containsKey(userCode)) {
             logger.error(ErrorUtil.ERROR_1007);

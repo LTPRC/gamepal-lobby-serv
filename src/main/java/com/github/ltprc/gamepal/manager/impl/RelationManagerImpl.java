@@ -6,7 +6,6 @@ import com.github.ltprc.gamepal.config.MessageConstants;
 import com.github.ltprc.gamepal.manager.RelationManager;
 import com.github.ltprc.gamepal.model.creature.PlayerInfo;
 import com.github.ltprc.gamepal.model.map.block.Block;
-import com.github.ltprc.gamepal.model.map.world.GameWorld;
 import com.github.ltprc.gamepal.model.message.Message;
 import com.github.ltprc.gamepal.service.MessageService;
 import com.github.ltprc.gamepal.service.UserService;
@@ -35,8 +34,8 @@ public class RelationManagerImpl implements RelationManager {
     private WorldDataRegistry worldDataRegistry;
 
     @Override
-    public Map<String, Integer> getRelationMap(GameWorld world, String userCode) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public Map<String, Integer> getRelationMap(String worldId, String userCode) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         if (GamePalConstants.PLAYER_TYPE_HUMAN != playerInfoMap.get(userCode).getPlayerType()
                 && CreatureConstants.CREATURE_TYPE_HUMAN != playerInfoMap.get(userCode).getCreatureType()) {
@@ -50,8 +49,8 @@ public class RelationManagerImpl implements RelationManager {
     }
 
     @Override
-    public int setRelation(GameWorld world, String userCode, String nextUserCode, int newRelation, boolean isAbsolute) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public int setRelation(String worldId, String userCode, String nextUserCode, int newRelation, boolean isAbsolute) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         Map<String, Map<String, Integer>> relationMap = worldData.getRelationMap();
 
@@ -88,8 +87,8 @@ public class RelationManagerImpl implements RelationManager {
     }
 
     @Override
-    public String findTopBossId(GameWorld world, String userCode) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public String findTopBossId(String worldId, String userCode) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         if (!creatureMap.containsKey(userCode) || !playerInfoMap.containsKey(userCode)) {
@@ -117,8 +116,8 @@ public class RelationManagerImpl implements RelationManager {
      * @return result code: 0=success(submitted), 1=self-styled, 2=cyclic rejected, 3=relation rejected, 4=not subordinate, 5=dismissed
      */
     @Override
-    public int setMember(GameWorld world, String userCode, String userCode1, String userCode2) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public int setMember(String worldId, String userCode, String userCode1, String userCode2) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
 
@@ -126,7 +125,7 @@ public class RelationManagerImpl implements RelationManager {
             if (StringUtils.isBlank(userCode2)) {
                 // Self-style: become independent
                 playerInfoMap.get(userCode).setBossId(null);
-                playerInfoMap.get(userCode).setTopBossId(findTopBossId(world, userCode));
+                playerInfoMap.get(userCode).setTopBossId(findTopBossId(worldId, userCode));
                 return 1; // self-styled
             }
             if (!creatureMap.containsKey(userCode2)) {
@@ -141,12 +140,12 @@ public class RelationManagerImpl implements RelationManager {
                 nextUserCodeBossId = playerInfoMap.get(nextUserCodeBossId).getBossId();
             }
             // Check relation
-            if (ThreadLocalRandom.current().nextInt(CreatureConstants.RELATION_MAX) > getRelationMap(world, userCode).getOrDefault(userCode2, 0)) {
+            if (ThreadLocalRandom.current().nextInt(CreatureConstants.RELATION_MAX) > getRelationMap(worldId, userCode).getOrDefault(userCode2, 0)) {
                 return 3; // relation rejected
             }
             // Submit to target
             playerInfoMap.get(userCode).setBossId(userCode2);
-            playerInfoMap.get(userCode).setTopBossId(findTopBossId(world, userCode));
+            playerInfoMap.get(userCode).setTopBossId(findTopBossId(worldId, userCode));
             return 0; // success - submitted
         } else {
             PlayerInfo playerInfo1 = playerInfoMap.get(userCode1);
@@ -157,16 +156,16 @@ public class RelationManagerImpl implements RelationManager {
             } else {
                 // Dismiss subordinate
                 playerInfo1.setBossId("");
-                playerInfo1.setTopBossId(findTopBossId(world, userCode1));
+                playerInfo1.setTopBossId(findTopBossId(worldId, userCode1));
                 return 5; // dismissed
             }
         }
     }
 
     private void sendNotification(String userCode, String content) {
-        GameWorld world = userService.getWorldByUserCode(userCode);
-        if (world == null) return;
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        String worldId = userService.getWorldIdByUserCode(userCode);
+        if (worldId == null) return;
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         if (!creatureMap.containsKey(userCode)) return;
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();

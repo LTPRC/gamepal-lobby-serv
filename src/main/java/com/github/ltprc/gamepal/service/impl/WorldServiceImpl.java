@@ -24,8 +24,7 @@ import com.github.ltprc.gamepal.model.map.coordinate.IntegerCoordinate;
 import com.github.ltprc.gamepal.model.map.coordinate.WorldCoordinate;
 import com.github.ltprc.gamepal.model.map.region.Region;
 import com.github.ltprc.gamepal.model.map.scene.Scene;
-import com.github.ltprc.gamepal.model.map.structure.Structure;
-import com.github.ltprc.gamepal.model.map.world.GameWorld;
+import com.github.ltprc.gamepal.model.map.world.WorldInfo;
 import com.github.ltprc.gamepal.registry.GlobalDataRegistry;
 import com.github.ltprc.gamepal.registry.StaticDataRegistry;
 import com.github.ltprc.gamepal.registry.WorldDataRegistry;
@@ -80,50 +79,49 @@ public class WorldServiceImpl implements WorldService {
     private WorldDataRegistry worldDataRegistry;
 
     @Override
-    public Map<String, GameWorld> getWorldMap() {
-        return globalDataRegistry.getWorldMap();
+    public Map<String, WorldInfo> getWorldInfoMap() {
+        return globalDataRegistry.getWorldInfoMap();
     }
 
     @Override
     public UserResponse addWorld(String worldId) {
         UserResponse rst = UserResponse.success();
-        Map<String, GameWorld> worldMap = globalDataRegistry.getWorldMap();
-        if (globalDataRegistry.getWorldMap().containsKey(worldId)) {
+        if (globalDataRegistry.getWorldInfoMap().containsKey(worldId)) {
             return UserResponse.error(ErrorUtil.ERROR_1015);
         }
-        GameWorld world = new GameWorld();
-        world.setId(worldId);
-        initiateWorld(world);
-        globalDataRegistry.getWorldMap().put(worldId, world);
+        WorldInfo worldInfo = new WorldInfo();
+        worldInfo.setId(worldId);
+        initiateWorld(worldInfo);
+        globalDataRegistry.getWorldInfoMap().put(worldId, worldInfo);
         return rst;
     }
 
     @Override
     public UserResponse removeWorld(String worldId) {
         UserResponse rst = UserResponse.success();
-        Map<String, GameWorld> worldMap = globalDataRegistry.getWorldMap();
-        GameWorld world = worldMap.get(worldId);
-        if (null == world) {
+        Map<String, WorldInfo> worldInfoMap = globalDataRegistry.getWorldInfoMap();
+        WorldInfo worldInfo = worldInfoMap.get(worldId);
+        if (null == worldInfo) {
             return UserResponse.error(ErrorUtil.ERROR_1019);
         }
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         worldData.getOnlineMap().forEach((key, value) -> userService.logoff(key, "", false));
-        worldMap.remove(worldId);
+        worldInfoMap.remove(worldId);
         return rst;
     }
 
-    private void initiateWorld(GameWorld world) {
-        world.setName("默认世界");
-        world.setWorldTime(ThreadLocalRandom.current().nextInt(GamePalConstants.MAX_WORLD_TIME));
-        world.setWindDirection(BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 360));
-        world.setWindSpeed(BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble()).multiply(GamePalConstants.MAX_WIND_SPEED));
+    private void initiateWorld(WorldInfo worldInfo) {
+        worldInfo.setName("默认世界");
+        worldInfo.setWorldTime(ThreadLocalRandom.current().nextInt(GamePalConstants.MAX_WORLD_TIME));
+        worldInfo.setWindDirection(BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 360));
+        worldInfo.setWindSpeed(BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble()).multiply(GamePalConstants.MAX_WIND_SPEED));
 
         // WorldDataRegistry initializes all maps internally
-        loadScenes(world);
+        loadScenes(worldInfo.getId());
     }
 
-    private void loadScenes(GameWorld world) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    private void loadScenes(String worldId) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         JSONArray regions = ContentUtil.jsonFile2JSONArray(regionsPath);
         if (null == regions) {
             logger.error(ErrorUtil.ERROR_1032);
@@ -168,7 +166,7 @@ public class WorldServiceImpl implements WorldService {
                                     newScene.getSceneCoordinate(),
                                     new Coordinate(BigDecimal.valueOf(j), BigDecimal.valueOf(i), newRegion.getAltitude()));
                             for (int k = 0; k < value / 10000; k++) {
-                                sceneManager.addOtherBlock(world, worldCoordinate, value % 10000);
+                                sceneManager.addOtherBlock(worldId, worldCoordinate, value % 10000);
                             }
                         }
                     }
@@ -188,7 +186,7 @@ public class WorldServiceImpl implements WorldService {
                         Block block;
                         switch (type) {
                             case BlockConstants.BLOCK_TYPE_DROP:
-                                block = sceneManager.addDropBlock(world, worldCoordinate, new AbstractMap.SimpleEntry<>(blockRow.getString(4), blockRow.getInteger(5)));
+                                block = sceneManager.addDropBlock(worldId, worldCoordinate, new AbstractMap.SimpleEntry<>(blockRow.getString(4), blockRow.getInteger(5)));
                                 break;
                             case BlockConstants.BLOCK_TYPE_TELEPORT:
                                 Region toRegion = worldData.getRegionMap().get(blockRow.getInteger(4));
@@ -196,7 +194,7 @@ public class WorldServiceImpl implements WorldService {
                                 if (null != toRegion) {
                                     toAltitude = toRegion.getAltitude();
                                 }
-                                block = sceneManager.addTeleportBlock(world, worldCoordinate, blockRow.getInteger(1), new WorldCoordinate(blockRow.getInteger(4),
+                                block = sceneManager.addTeleportBlock(worldId, worldCoordinate, blockRow.getInteger(1), new WorldCoordinate(blockRow.getInteger(4),
                                         new IntegerCoordinate(blockRow.getInteger(5),
                                                 blockRow.getInteger(6)),
                                         new Coordinate(
@@ -205,7 +203,7 @@ public class WorldServiceImpl implements WorldService {
                                                 toAltitude)));
                                 break;
                             default:
-                                block = sceneManager.addOtherBlock(world, worldCoordinate, blockRow.getInteger(1));
+                                block = sceneManager.addOtherBlock(worldId, worldCoordinate, blockRow.getInteger(1));
                                 break;
                         }
                     }
@@ -271,12 +269,12 @@ public class WorldServiceImpl implements WorldService {
     }
 
     @Override
-    public void expandByCoordinate(GameWorld world, WorldCoordinate fromWorldCoordinate,
+    public void expandByCoordinate(String worldId, WorldCoordinate fromWorldCoordinate,
                                    WorldCoordinate toWorldCoordinate, int depth) {
         boolean isRegionChanged = null == fromWorldCoordinate
                 || fromWorldCoordinate.getRegionNo() != toWorldCoordinate.getRegionNo();
         if (isRegionChanged) {
-            expandRegion(world, toWorldCoordinate.getRegionNo());
+            expandRegion(worldId, toWorldCoordinate.getRegionNo());
         }
         boolean isSceneChanged = isRegionChanged
                 || !fromWorldCoordinate.getSceneCoordinate().getX()
@@ -284,13 +282,13 @@ public class WorldServiceImpl implements WorldService {
                 || !fromWorldCoordinate.getSceneCoordinate().getY()
                 .equals(toWorldCoordinate.getSceneCoordinate().getY());
         if (isSceneChanged) {
-            expandScene(world, toWorldCoordinate, depth);
+            expandScene(worldId, toWorldCoordinate, depth);
         }
     }
 
     @Override
-    public void expandRegion(GameWorld world, int regionNo) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void expandRegion(String worldId, int regionNo) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<Integer, Region> regionMap = worldData.getRegionMap();
         if (!regionMap.containsKey(regionNo)) {
             Region region = RegionFactory.generateRegion(regionNo, RegionConstants.REGION_TYPE_ISLAND,
@@ -302,11 +300,11 @@ public class WorldServiceImpl implements WorldService {
     }
 
     @Override
-    public void expandScene(GameWorld world, WorldCoordinate worldCoordinate, int depth) {
+    public void expandScene(String worldId, WorldCoordinate worldCoordinate, int depth) {
         if (depth < 0) {
             return;
         }
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<Integer, Region> regionMap = worldData.getRegionMap();
         Region region = regionMap.get(worldCoordinate.getRegionNo());
         for (int i = - depth; i <= depth; i++) {
@@ -315,26 +313,27 @@ public class WorldServiceImpl implements WorldService {
                         worldCoordinate.getSceneCoordinate().getX() + i,
                         worldCoordinate.getSceneCoordinate().getY() + j);
                 if (RegionUtil.validateSceneCoordinate(region, sceneCoordinate)) {
-                    sceneManager.fillScene(world, region, sceneCoordinate);
+                    sceneManager.fillScene(worldId, region, sceneCoordinate);
                 }
             }
         }
     }
 
     @Override
-    public void updateWorldTime(GameWorld world, int increment) {
-        world.setWorldTime((world.getWorldTime() + increment) % GamePalConstants.MAX_WORLD_TIME);
+    public void updateWorldTime(String worldId, int increment) {
+        WorldInfo worldInfo = globalDataRegistry.getWorldInfoMap().get(worldId);
+        worldInfo.setWorldTime((worldInfo.getWorldTime() + increment) % GamePalConstants.MAX_WORLD_TIME);
     }
 
     @Override
-    public void registerOnline(GameWorld world, String id, long timestamp) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void registerOnline(String worldId, String id, long timestamp) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         worldData.getOnlineMap().put(id, timestamp);
     }
 
     @Override
-    public void registerOffline(GameWorld world, String id) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void registerOffline(String worldId, String id) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         worldData.getOnlineMap().remove(id);
     }
 }

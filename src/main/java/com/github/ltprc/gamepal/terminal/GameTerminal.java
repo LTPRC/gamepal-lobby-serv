@@ -4,7 +4,6 @@ import com.alibaba.fastjson.JSONObject;
 import com.github.ltprc.gamepal.config.GameConstants;
 import com.github.ltprc.gamepal.model.game.BoardGame;
 import com.github.ltprc.gamepal.model.game.Player;
-import com.github.ltprc.gamepal.model.map.world.GameWorld;
 import com.github.ltprc.gamepal.service.PlayerService;
 import lombok.Data;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,15 +19,15 @@ public class GameTerminal implements Terminal {
     private int status;
     private List<String> outputs;
     private JSONObject gameOutput;
-    private GameWorld world;
+    private String worldId;
     private BoardGame game;
     private Player player;
 
     @Autowired
     private PlayerService playerService;
 
-    public GameTerminal(GameWorld world) {
-        this.world = world;
+    public GameTerminal(String worldId) {
+        this.worldId = worldId;
     }
 
     @Override

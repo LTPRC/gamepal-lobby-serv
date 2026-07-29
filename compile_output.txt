@@ -1,0 +1,22 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] Building gamepal-lobby-serv 0.0.2-SNAPSHOT
+[INFO] ------------------------------------------------------------------------
+[INFO] 
+[INFO] --- maven-resources-plugin:3.2.0:resources (default-resources) @ gamepal-lobby-serv ---
+[INFO] Using 'UTF-8' encoding to copy filtered resources.
+[INFO] Using 'UTF-8' encoding to copy filtered properties files.
+[INFO] Copying 1 resource
+[INFO] Copying 8 resources
+[INFO] 
+[INFO] --- maven-compiler-plugin:3.8.1:compile (default-compile) @ gamepal-lobby-serv ---
+[INFO] Changes detected - recompiling the module!
+[INFO] Compiling 141 source files to D:\workspace-spring-tool-suite-4-4.9.0.RELEASE\gamepal-lobby-serv\target\classes
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time: 11.356 s
+[INFO] Finished at: 2026-07-29T17:55:49+08:00
+[INFO] Final Memory: 36M/604M
+[INFO] ------------------------------------------------------------------------

@@ -1,0 +1,380 @@
+﻿[INFO] Scanning for projects...
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] Building gamepal-lobby-serv 0.0.2-SNAPSHOT
+[INFO] ------------------------------------------------------------------------
+[INFO] 
+[INFO] --- maven-clean-plugin:3.1.0:clean (default-clean) @ gamepal-lobby-serv ---
+[INFO] Deleting D:\workspace-spring-tool-suite-4-4.9.0.RELEASE\gamepal-lobby-serv\target
+[INFO] 
+[INFO] --- maven-resources-plugin:3.2.0:resources (default-resources) @ gamepal-lobby-serv ---
+[INFO] Using 'UTF-8' encoding to copy filtered resources.
+[INFO] Using 'UTF-8' encoding to copy filtered properties files.
+[INFO] Copying 1 resource
+[INFO] Copying 8 resources
+[INFO] 
+[INFO] --- maven-compiler-plugin:3.8.1:compile (default-compile) @ gamepal-lobby-serv ---
+[INFO] Changes detected - recompiling the module!
+[INFO] Compiling 142 source files to D:\workspace-spring-tool-suite-4-4.9.0.RELEASE\gamepal-lobby-serv\target\classes
+[INFO] -------------------------------------------------------------
+[ERROR] COMPILATION ERROR : 
+[INFO] -------------------------------------------------------------
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/service/impl/WorldServiceImpl.java:[106,9] cannot find symbol
+  symbol:   variable worldDataRegistry
+  location: class com.github.ltprc.gamepal.service.impl.WorldServiceImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/service/impl/WorldServiceImpl.java:[122,49] cannot find symbol
+  symbol:   variable worldDataRegistry
+  location: class com.github.ltprc.gamepal.service.impl.WorldServiceImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/service/impl/WorldServiceImpl.java:[289,42] cannot find symbol
+  symbol:   variable worldDataRegistry
+  location: class com.github.ltprc.gamepal.service.impl.WorldServiceImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/service/impl/WorldServiceImpl.java:[304,42] cannot find symbol
+  symbol:   variable worldDataRegistry
+  location: class com.github.ltprc.gamepal.service.impl.WorldServiceImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/service/impl/WorldServiceImpl.java:[325,9] cannot find symbol
+  symbol:   variable worldDataRegistry
+  location: class com.github.ltprc.gamepal.service.impl.WorldServiceImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/service/impl/WorldServiceImpl.java:[330,9] cannot find symbol
+  symbol:   variable worldDataRegistry
+  location: class com.github.ltprc.gamepal.service.impl.WorldServiceImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[106,9] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[107,9] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[110,9] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[113,9] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[120,24] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[121,33] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[124,38] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[129,9] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[130,9] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[133,13] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[136,13] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[234,24] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[235,45] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[254,46] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[274,33] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[307,41] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[338,42] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[339,49] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[340,45] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[341,43] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[346,81] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[370,33] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[380,33] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[390,37] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[391,37] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[392,48] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[393,40] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[398,42] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[401,42] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[413,32] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[418,63] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[451,13] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[454,45] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[457,13] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[458,39] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[459,17] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[461,20] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[462,20] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[463,20] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[471,28] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[472,33] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[473,29] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[481,26] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[487,27] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[488,33] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[489,29] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[491,17] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[530,45] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[548,27] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[550,17] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[551,57] cannot find symbol
+  symbol:   variable worldData
+  location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[INFO] 57 errors 
+[INFO] -------------------------------------------------------------
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time: 13.908 s
+[INFO] Finished at: 2026-07-29T16:53:51+08:00
+[INFO] Final Memory: 36M/524M
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.8.1:compile (default-compile) on project gamepal-lobby-serv: Compilation failure: Compilation failure: 
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/service/impl/WorldServiceImpl.java:[106,9] cannot find symbol
+[ERROR]   symbol:   variable worldDataRegistry
+[ERROR]   location: class com.github.ltprc.gamepal.service.impl.WorldServiceImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/service/impl/WorldServiceImpl.java:[122,49] cannot find symbol
+[ERROR]   symbol:   variable worldDataRegistry
+[ERROR]   location: class com.github.ltprc.gamepal.service.impl.WorldServiceImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/service/impl/WorldServiceImpl.java:[289,42] cannot find symbol
+[ERROR]   symbol:   variable worldDataRegistry
+[ERROR]   location: class com.github.ltprc.gamepal.service.impl.WorldServiceImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/service/impl/WorldServiceImpl.java:[304,42] cannot find symbol
+[ERROR]   symbol:   variable worldDataRegistry
+[ERROR]   location: class com.github.ltprc.gamepal.service.impl.WorldServiceImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/service/impl/WorldServiceImpl.java:[325,9] cannot find symbol
+[ERROR]   symbol:   variable worldDataRegistry
+[ERROR]   location: class com.github.ltprc.gamepal.service.impl.WorldServiceImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/service/impl/WorldServiceImpl.java:[330,9] cannot find symbol
+[ERROR]   symbol:   variable worldDataRegistry
+[ERROR]   location: class com.github.ltprc.gamepal.service.impl.WorldServiceImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[106,9] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[107,9] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[110,9] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[113,9] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[120,24] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[121,33] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[124,38] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[129,9] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[130,9] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[133,13] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[136,13] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[234,24] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[235,45] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[254,46] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[274,33] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[307,41] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[338,42] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[339,49] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[340,45] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[341,43] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[346,81] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[370,33] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[380,33] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[390,37] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[391,37] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[392,48] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[393,40] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[398,42] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[401,42] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[413,32] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[418,63] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[451,13] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[454,45] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[457,13] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[458,39] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[459,17] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[461,20] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[462,20] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[463,20] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[471,28] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[472,33] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[473,29] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[481,26] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[487,27] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[488,33] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[489,29] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[491,17] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[530,45] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[548,27] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[550,17] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] /D:/workspace-spring-tool-suite-4-4.9.0.RELEASE/gamepal-lobby-serv/src/main/java/com/github/ltprc/gamepal/manager/impl/NpcManagerImpl.java:[551,57] cannot find symbol
+[ERROR]   symbol:   variable worldData
+[ERROR]   location: class com.github.ltprc.gamepal.manager.impl.NpcManagerImpl
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException

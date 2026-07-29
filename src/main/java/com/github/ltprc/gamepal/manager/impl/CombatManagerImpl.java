@@ -6,7 +6,6 @@ import com.github.ltprc.gamepal.config.CreatureConstants;
 import com.github.ltprc.gamepal.config.FlagConstants;
 import com.github.ltprc.gamepal.config.GamePalConstants;
 import com.github.ltprc.gamepal.config.MessageConstants;
-import com.github.ltprc.gamepal.config.MovementConstants;
 import com.github.ltprc.gamepal.manager.BuffManager;
 import com.github.ltprc.gamepal.manager.CharacterManager;
 import com.github.ltprc.gamepal.manager.CombatManager;
@@ -20,8 +19,6 @@ import com.github.ltprc.gamepal.model.creature.BagInfo;
 import com.github.ltprc.gamepal.model.creature.PlayerInfo;
 import com.github.ltprc.gamepal.model.map.block.Block;
 import com.github.ltprc.gamepal.model.map.coordinate.Coordinate;
-import com.github.ltprc.gamepal.model.map.coordinate.WorldCoordinate;
-import com.github.ltprc.gamepal.model.map.world.GameWorld;
 import com.github.ltprc.gamepal.model.message.Message;
 import com.github.ltprc.gamepal.registry.WorldDataRegistry;
 import com.github.ltprc.gamepal.service.MessageService;
@@ -73,8 +70,8 @@ public class CombatManagerImpl implements CombatManager {
     private WorldDataRegistry worldDataRegistry;
 
     @Override
-    public void knockPlayer(GameWorld world, String userCode) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void knockPlayer(String worldId, String userCode) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         Block player = creatureMap.get(userCode);
@@ -102,30 +99,30 @@ public class CombatManagerImpl implements CombatManager {
         } else if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] == 0) {
             playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] = BuffConstants.BUFF_DEFAULT_FRAME_KNOCKED;
         }
-        eventManager.addEvent(world, BlockConstants.BLOCK_CODE_BLEED_SEVERE, userCode,
+        eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_BLEED_SEVERE, userCode,
                 player.getWorldCoordinate());
     }
 
     @Override
-    public void killPlayer(GameWorld world, String userCode) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void killPlayer(String worldId, String userCode) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         Block player = creatureMap.get(userCode);
         PlayerInfo playerInfo = playerInfoMap.get(userCode);
 
         BlockUtil.limitSpeed(player.getMovementInfo().getSpeed(), BigDecimal.ZERO, BigDecimal.ZERO, null);
-        addPlayerTrophy(world, userCode, playerInfo.getBuff()[BuffConstants.BUFF_CODE_TROPHY] != 0);
-        eventManager.changeHp(world, player, 0, true);
-        characterManager.changeVp(world, userCode, 0, true);
-        characterManager.changeHunger(world, userCode, 0, true);
-        characterManager.changeThirst(world, userCode, 0, true);
-        characterManager.changePrecision(world, userCode, 0, true);
-        eventManager.addEvent(world, BlockConstants.BLOCK_CODE_DECAY, userCode, player.getWorldCoordinate());
+        addPlayerTrophy(worldId, userCode, playerInfo.getBuff()[BuffConstants.BUFF_CODE_TROPHY] != 0);
+        eventManager.changeHp(worldId, player, 0, true);
+        characterManager.changeVp(worldId, userCode, 0, true);
+        characterManager.changeHunger(worldId, userCode, 0, true);
+        characterManager.changeThirst(worldId, userCode, 0, true);
+        characterManager.changePrecision(worldId, userCode, 0, true);
+        eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_DECAY, userCode, player.getWorldCoordinate());
         buffManager.resetBuff(playerInfo);
         if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_REALISTIC] != 0) {
             playerInfo.getBuff()[BuffConstants.BUFF_CODE_DEAD] = -1;
-            characterManager.destroyPlayer(world, userCode);
+            characterManager.destroyPlayer(worldId, userCode);
         } else if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_REVIVED] != 0) {
             playerInfo.getBuff()[BuffConstants.BUFF_CODE_DEAD] = BuffConstants.BUFF_DEFAULT_FRAME_DEAD;
         } else {
@@ -134,52 +131,52 @@ public class CombatManagerImpl implements CombatManager {
     }
 
     @Override
-    public void pullPlayer(GameWorld world, String fromUserCode, String toUserCode) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void pullPlayer(String worldId, String fromUserCode, String toUserCode) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         Block player = creatureMap.get(toUserCode);
         PlayerInfo playerInfo = playerInfoMap.get(toUserCode);
         playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] = 0;
-        eventManager.changeHp(world, player, BigDecimal.valueOf(player.getBlockInfo().getHpMax().get())
+        eventManager.changeHp(worldId, player, BigDecimal.valueOf(player.getBlockInfo().getHpMax().get())
                 .multiply(BlockConstants.HP_PULL_RATIO).intValue(), true);
         sendNotification(fromUserCode, "你将对方从濒死状态救助了。");
         sendNotification(toUserCode, "你从濒死状态被救助了。");
     }
 
     @Override
-    public void revivePlayer(GameWorld world, String userCode) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void revivePlayer(String worldId, String userCode) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         Block player = creatureMap.get(userCode);
         PlayerInfo playerInfo = playerInfoMap.get(userCode);
         playerInfo.getBuff()[BuffConstants.BUFF_CODE_DEAD] = 0;
         playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] = 0;
-        eventManager.changeHp(world, player, BigDecimal.valueOf(player.getBlockInfo().getHpMax().get())
+        eventManager.changeHp(worldId, player, BigDecimal.valueOf(player.getBlockInfo().getHpMax().get())
                 .multiply(BlockConstants.HP_RESPAWN_RATIO).intValue(), true);
-        characterManager.changeVp(world, userCode, playerInfo.getVpMax(), true);
-        characterManager.changeHunger(world, userCode, playerInfo.getHungerMax(), true);
-        characterManager.changeThirst(world, userCode, playerInfo.getThirstMax(), true);
-        characterManager.changePrecision(world, userCode, playerInfo.getPrecisionMax(), true);
+        characterManager.changeVp(worldId, userCode, playerInfo.getVpMax(), true);
+        characterManager.changeHunger(worldId, userCode, playerInfo.getHungerMax(), true);
+        characterManager.changeThirst(worldId, userCode, playerInfo.getThirstMax(), true);
+        characterManager.changePrecision(worldId, userCode, playerInfo.getPrecisionMax(), true);
 
-        movementManager.settleCoordinate(world, player, playerInfo.getRespawnPoint(), true);
+        movementManager.settleCoordinate(worldId, player, playerInfo.getRespawnPoint(), true);
 
-        eventManager.addEvent(world, BlockConstants.BLOCK_CODE_SACRIFICE, userCode, player.getWorldCoordinate());
+        eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SACRIFICE, userCode, player.getWorldCoordinate());
 
         buffManager.resetBuff(playerInfo);
     }
 
     @Override
-    public void addPlayerTrophy(GameWorld world, String userCode, boolean hasTrophy) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void addPlayerTrophy(String worldId, String userCode, boolean hasTrophy) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         Block player = creatureMap.get(userCode);
         PlayerInfo playerInfo = playerInfoMap.get(userCode);
         BagInfo bagInfo = worldData.getBagInfoMap().get(userCode);
 
-        Block remainContainer = sceneManager.addOtherBlock(world, player.getWorldCoordinate(),
+        Block remainContainer = sceneManager.addOtherBlock(worldId, player.getWorldCoordinate(),
                 playerInfo.getCreatureType() == CreatureConstants.CREATURE_TYPE_HUMAN
                         ? BlockConstants.BLOCK_CODE_HUMAN_REMAIN_DEFAULT
                         : BlockConstants.BLOCK_CODE_ANIMAL_REMAIN_DEFAULT);
@@ -193,15 +190,15 @@ public class CombatManagerImpl implements CombatManager {
             playerInfoMap.put(remainId, remainPlayerInfo);
         }
 
-        movementManager.settleAcceleration(world, remainContainer, BlockUtil.locateCoordinateWithDirectionAndDistance(
+        movementManager.settleAcceleration(worldId, remainContainer, BlockUtil.locateCoordinateWithDirectionAndDistance(
                 new Coordinate(), BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 360),
                 BlockConstants.REMAIN_CONTAINER_THROW_RADIUS), null, null);
 
         if (hasTrophy) {
             Map<String, Integer> itemsMap = new HashMap<>(bagInfo.getItems());
             itemsMap.forEach((key, value) -> {
-                itemManager.getItem(world, userCode, key, -value, false);
-                itemManager.getItem(world, remainId, key, value, false);
+                itemManager.getItem(worldId, userCode, key, -value, false);
+                itemManager.getItem(worldId, remainId, key, value, false);
             });
         }
         switch (playerInfo.getCreatureType()) {
@@ -211,117 +208,117 @@ public class CombatManagerImpl implements CombatManager {
                 switch (playerInfo.getSkinColor()) {
                     case CreatureConstants.SKIN_COLOR_PAOFU:
                     case CreatureConstants.SKIN_COLOR_CAT:
-                        itemManager.getItem(world, remainId, "c038", ThreadLocalRandom.current().nextInt(2) + 1, false);
+                        itemManager.getItem(worldId, remainId, "c038", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         break;
                     case CreatureConstants.SKIN_COLOR_FROG:
                     case CreatureConstants.SKIN_COLOR_MONKEY:
                     case CreatureConstants.SKIN_COLOR_RACOON:
-                        itemManager.getItem(world, remainId, "m004", 1, false);
+                        itemManager.getItem(worldId, remainId, "m004", 1, false);
                         break;
                     case CreatureConstants.SKIN_COLOR_CHICKEN:
                         if (ThreadLocalRandom.current().nextDouble() < 0.25D) {
-                            itemManager.getItem(world, remainId, "c040", ThreadLocalRandom.current().nextInt(1) + 1, false);
+                            itemManager.getItem(worldId, remainId, "c040", ThreadLocalRandom.current().nextInt(1) + 1, false);
                         }
-                        itemManager.getItem(world, remainId, "c031", ThreadLocalRandom.current().nextInt(2) + 1, false);
+                        itemManager.getItem(worldId, remainId, "c031", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         break;
                     case CreatureConstants.SKIN_COLOR_BUFFALO:
                         if (ThreadLocalRandom.current().nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "j037", ThreadLocalRandom.current().nextInt(2) + 1, false);
+                            itemManager.getItem(worldId, remainId, "j037", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
                         if (ThreadLocalRandom.current().nextDouble() < 0.4D) {
-                            itemManager.getItem(world, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
+                            itemManager.getItem(worldId, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
                         if (ThreadLocalRandom.current().nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "m004", ThreadLocalRandom.current().nextInt(3) + 1, false);
+                            itemManager.getItem(worldId, remainId, "m004", ThreadLocalRandom.current().nextInt(3) + 1, false);
                         }
-                        itemManager.getItem(world, remainId, "c032", ThreadLocalRandom.current().nextInt(4) + 1, false);
+                        itemManager.getItem(worldId, remainId, "c032", ThreadLocalRandom.current().nextInt(4) + 1, false);
                         break;
                     case CreatureConstants.SKIN_COLOR_FOX:
                         if (ThreadLocalRandom.current().nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
+                            itemManager.getItem(worldId, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
                         if (ThreadLocalRandom.current().nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "m004", ThreadLocalRandom.current().nextInt(2) + 1, false);
+                            itemManager.getItem(worldId, remainId, "m004", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
-                        itemManager.getItem(world, remainId, "c037", ThreadLocalRandom.current().nextInt(2) + 1, false);
+                        itemManager.getItem(worldId, remainId, "c037", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         break;
                     case CreatureConstants.SKIN_COLOR_POLAR_BEAR:
                         if (ThreadLocalRandom.current().nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "j191", ThreadLocalRandom.current().nextInt(4) + 1, false);
+                            itemManager.getItem(worldId, remainId, "j191", ThreadLocalRandom.current().nextInt(4) + 1, false);
                         }
                         if (ThreadLocalRandom.current().nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
+                            itemManager.getItem(worldId, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
                         if (ThreadLocalRandom.current().nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "m004", ThreadLocalRandom.current().nextInt(2) + 1, false);
+                            itemManager.getItem(worldId, remainId, "m004", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
                         break;
                     case CreatureConstants.SKIN_COLOR_SHEEP:
                         if (ThreadLocalRandom.current().nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
+                            itemManager.getItem(worldId, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
-                        itemManager.getItem(world, remainId, "c034", ThreadLocalRandom.current().nextInt(2) + 1, false);
+                        itemManager.getItem(worldId, remainId, "c034", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         break;
                     case CreatureConstants.SKIN_COLOR_TIGER:
                         if (ThreadLocalRandom.current().nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "j191", ThreadLocalRandom.current().nextInt(4) + 1, false);
+                            itemManager.getItem(worldId, remainId, "j191", ThreadLocalRandom.current().nextInt(4) + 1, false);
                         }
                         if (ThreadLocalRandom.current().nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
+                            itemManager.getItem(worldId, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
                         if (ThreadLocalRandom.current().nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "m004", ThreadLocalRandom.current().nextInt(3) + 1, false);
+                            itemManager.getItem(worldId, remainId, "m004", ThreadLocalRandom.current().nextInt(3) + 1, false);
                         }
                         break;
                     case CreatureConstants.SKIN_COLOR_DOG:
                         if (ThreadLocalRandom.current().nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "j063", 1, false);
+                            itemManager.getItem(worldId, remainId, "j063", 1, false);
                         }
                         if (ThreadLocalRandom.current().nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "j193", 1, false);
+                            itemManager.getItem(worldId, remainId, "j193", 1, false);
                         }
                         if (ThreadLocalRandom.current().nextDouble() < 0.25D) {
-                            itemManager.getItem(world, remainId, "j191", ThreadLocalRandom.current().nextInt(4) + 1, false);
+                            itemManager.getItem(worldId, remainId, "j191", ThreadLocalRandom.current().nextInt(4) + 1, false);
                         }
                         if (ThreadLocalRandom.current().nextDouble() < 0.2D) {
-                            itemManager.getItem(world, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
+                            itemManager.getItem(worldId, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
                         if (ThreadLocalRandom.current().nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "m004", ThreadLocalRandom.current().nextInt(2) + 1, false);
+                            itemManager.getItem(worldId, remainId, "m004", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
-                        itemManager.getItem(world, remainId, "c037", ThreadLocalRandom.current().nextInt(2) + 1, false);
+                        itemManager.getItem(worldId, remainId, "c037", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         break;
                     case CreatureConstants.SKIN_COLOR_WOLF:
                         if (ThreadLocalRandom.current().nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "j191", ThreadLocalRandom.current().nextInt(4) + 1, false);
+                            itemManager.getItem(worldId, remainId, "j191", ThreadLocalRandom.current().nextInt(4) + 1, false);
                         }
                         if (ThreadLocalRandom.current().nextDouble() < 0.2D) {
-                            itemManager.getItem(world, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
+                            itemManager.getItem(worldId, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
                         if (ThreadLocalRandom.current().nextDouble() < 0.2D) {
-                            itemManager.getItem(world, remainId, "m004", ThreadLocalRandom.current().nextInt(2) + 1, false);
+                            itemManager.getItem(worldId, remainId, "m004", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
-                        itemManager.getItem(world, remainId, "c037", ThreadLocalRandom.current().nextInt(3) + 1, false);
+                        itemManager.getItem(worldId, remainId, "c037", ThreadLocalRandom.current().nextInt(3) + 1, false);
                         break;
                     case CreatureConstants.SKIN_COLOR_BOAR:
                         if (ThreadLocalRandom.current().nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "j191", ThreadLocalRandom.current().nextInt(4) + 1, false);
+                            itemManager.getItem(worldId, remainId, "j191", ThreadLocalRandom.current().nextInt(4) + 1, false);
                         }
                         if (ThreadLocalRandom.current().nextDouble() < 0.4D) {
-                            itemManager.getItem(world, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
+                            itemManager.getItem(worldId, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
                         if (ThreadLocalRandom.current().nextDouble() < 0.5D) {
-                            itemManager.getItem(world, remainId, "m004", ThreadLocalRandom.current().nextInt(3) + 1, false);
+                            itemManager.getItem(worldId, remainId, "m004", ThreadLocalRandom.current().nextInt(3) + 1, false);
                         }
                         break;
                     case CreatureConstants.SKIN_COLOR_HORSE:
                         if (ThreadLocalRandom.current().nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
+                            itemManager.getItem(worldId, remainId, "m006", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
                         if (ThreadLocalRandom.current().nextDouble() < 0.1D) {
-                            itemManager.getItem(world, remainId, "m004", ThreadLocalRandom.current().nextInt(2) + 1, false);
+                            itemManager.getItem(worldId, remainId, "m004", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         }
-                        itemManager.getItem(world, remainId, "c036", ThreadLocalRandom.current().nextInt(2) + 1, false);
+                        itemManager.getItem(worldId, remainId, "c036", ThreadLocalRandom.current().nextInt(2) + 1, false);
                         break;
                     default:
                         logger.warn("Unknown animal skin color: " + playerInfo.getSkinColor());
@@ -337,9 +334,9 @@ public class CombatManagerImpl implements CombatManager {
     }
 
     private void sendNotification(String userCode, String content) {
-        GameWorld world = userService.getWorldByUserCode(userCode);
-        if (world == null) return;
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+        String worldId = userService.getWorldIdByUserCode(userCode);
+        if (worldId == null) return;
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         if (!creatureMap.containsKey(userCode)) return;
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();

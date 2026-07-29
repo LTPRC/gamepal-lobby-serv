@@ -15,7 +15,6 @@ import com.github.ltprc.gamepal.model.creature.InteractionInfo;
 import com.github.ltprc.gamepal.model.map.region.Region;
 import com.github.ltprc.gamepal.model.map.block.Block;
 import com.github.ltprc.gamepal.model.map.block.BlockInfo;
-import com.github.ltprc.gamepal.model.map.world.GameWorld;
 import com.github.ltprc.gamepal.service.PlayerService;
 import com.github.ltprc.gamepal.service.WorldService;
 import com.github.ltprc.gamepal.util.BlockUtil;
@@ -32,7 +31,6 @@ import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 public class InteractionManagerImpl implements InteractionManager {
@@ -57,8 +55,8 @@ public class InteractionManagerImpl implements InteractionManager {
     private WorldDataRegistry worldDataRegistry;
 
     @Override
-    public void focusOnBlock(GameWorld world, String userCode, Block block) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void focusOnBlock(String worldId, String userCode, Block block) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         if (!creatureMap.containsKey(userCode)) {
             logger.error(ErrorUtil.ERROR_1007);
@@ -83,7 +81,7 @@ public class InteractionManagerImpl implements InteractionManager {
         }
         Region region = worldData.getRegionMap().get(player.getWorldCoordinate().getRegionNo());
         if (checkFocusOnBlock(region, player, block)) {
-            worldData.getInteractionInfoMap().put(userCode, generateInteractionInfo(world, block.getBlockInfo()));
+            worldData.getInteractionInfoMap().put(userCode, generateInteractionInfo(worldId, block.getBlockInfo()));
         }
     }
 
@@ -101,8 +99,8 @@ public class InteractionManagerImpl implements InteractionManager {
                 < InteractionConstants.MAX_INTERACTION_ANGLE.doubleValue();
     }
 
-    private InteractionInfo generateInteractionInfo(GameWorld world, BlockInfo blockInfo) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    private InteractionInfo generateInteractionInfo(String worldId, BlockInfo blockInfo) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         InteractionInfo interactionInfo = new InteractionInfo();
         interactionInfo.setType(blockInfo.getType());
         interactionInfo.setId(blockInfo.getId());
@@ -117,7 +115,7 @@ public class InteractionManagerImpl implements InteractionManager {
                     break;
                 }
                 PlayerInfo playerInfo = playerInfoMap.get(blockInfo.getId());
-                if (playerService.validateActiveness(world, blockInfo.getId())) {
+                if (playerService.validateActiveness(worldId, blockInfo.getId())) {
                     if (CreatureConstants.CREATURE_TYPE_HUMAN == playerInfo.getCreatureType()) {
                         list.add(InteractionConstants.INTERACTION_TALK);
                         list.add(InteractionConstants.INTERACTION_SUCCUMB);
@@ -190,8 +188,8 @@ public class InteractionManagerImpl implements InteractionManager {
      * @return
      */
     @Override
-    public void interactBlocks(GameWorld world, String userCode, int interactionCode) {
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(world.getId());
+    public void interactBlocks(String worldId, String userCode, int interactionCode) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         if (!creatureMap.containsKey(userCode)) {
             logger.error(ErrorUtil.ERROR_1007);
@@ -243,7 +241,7 @@ public class InteractionManagerImpl implements InteractionManager {
                     case BlockConstants.BLOCK_TYPE_GAME:
 //                        playerService.generateNotificationMessage(userCode, "你开启了桌游。");
 //                        if (!worldData.getTerminalMap().containsKey(id)) {
-//                            GameTerminal gameTerminal = new GameTerminal(world);
+//                            GameTerminal gameTerminal = new GameTerminal(worldId);
 //                            gameTerminal.setId(id);
 //                            gameTerminal.setUserCode(userCode);
 //                            gameTerminal.setStatus(GameConstants.GAME_PLAYER_STATUS_START);
@@ -313,15 +311,15 @@ public class InteractionManagerImpl implements InteractionManager {
                 playerService.generateNotificationMessage(userCode, "你捯饬了起来。");
                 break;
             case InteractionConstants.INTERACTION_PACK:
-                Block packedDrop = sceneManager.addDropBlock(world, block.getWorldCoordinate(),
+                Block packedDrop = sceneManager.addDropBlock(worldId, block.getWorldCoordinate(),
                         new AbstractMap.SimpleEntry<>(BlockUtil.convertBlockInfo2ItemNo(block.getBlockInfo()), 1));
-                sceneManager.removeBlock(world, block, false);
+                sceneManager.removeBlock(worldId, block, false);
                 break;
             case InteractionConstants.INTERACTION_PLANT:
-                farmManager.plant(world, userCode, id, "c064");
+                farmManager.plant(worldId, userCode, id, "c064");
                 break;
             case InteractionConstants.INTERACTION_GATHER:
-                farmManager.gather(world, userCode, id);
+                farmManager.gather(worldId, userCode, id);
                 break;
             case InteractionConstants.INTERACTION_PULL:
                 playerService.pullPlayer(userCode, id);

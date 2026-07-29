@@ -1,6 +1,5 @@
 package com.github.ltprc.gamepal.service;
 
-import com.github.ltprc.gamepal.model.map.world.GameWorld;
 
 import javax.websocket.Session;
 
@@ -14,7 +13,7 @@ public interface WebSocketService {
 
     void resetPlayerBlockMapByUser(String userCode);
 
-    void resetPlayerBlockMapByBlock(GameWorld world, String id);
+    void resetPlayerBlockMapByBlock(String worldId, String id);
 
-    void resetPlayerBlockMapByUserAndBlock(GameWorld world, String userCode, String id);
+    void resetPlayerBlockMapByUserAndBlock(String worldId, String userCode, String id);
 }

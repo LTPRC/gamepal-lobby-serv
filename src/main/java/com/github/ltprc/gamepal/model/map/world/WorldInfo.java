@@ -9,7 +9,7 @@ import java.math.BigDecimal;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class GameWorldInfo {
+public class WorldInfo {
     private String id;
     private String name;
     private int worldTime;
