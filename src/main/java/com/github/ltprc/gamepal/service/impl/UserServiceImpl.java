@@ -138,27 +138,33 @@ public class UserServiceImpl implements UserService {
             return UserResponse.error(ErrorUtil.ERROR_1016);
         }
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
-        if (!worldData.getCreatureMap().containsKey(userCode)) {
-            // Initialize creature info
-            worldData.getCreatureMap().put(userCode, npcManager.createCreature(worldId, GamePalConstants.PLAYER_TYPE_HUMAN,
-                    CreatureConstants.CREATURE_TYPE_HUMAN, userCode));
+        String blockId = worldData.getUserCodeToBlockId().get(userCode);
+        if (blockId == null || !worldData.getCreatureMap().containsKey(blockId)) {
+            // Initialize creature info (re-create if creature was removed from map)
+            String newBlockId = UUID.randomUUID().toString();
+            npcManager.createCreature(worldId, GamePalConstants.PLAYER_TYPE_HUMAN,
+                    CreatureConstants.CREATURE_TYPE_HUMAN, newBlockId);
+            blockId = newBlockId;
+            worldData.getUserCodeToBlockId().put(userCode, blockId);
+            worldData.getPlayerInfoMap().get(blockId).setTopBossBlockId(blockId);
         }
-        Block player = worldData.getCreatureMap().get(userCode);
-        npcManager.putCreature(worldId, userCode, player.getWorldCoordinate());
-        if (worldData.getPlayerInfoMap().get(userCode).getPlayerStatus() == GamePalConstants.PLAYER_STATUS_INIT) {
+        Block player = worldData.getCreatureMap().get(blockId);
+        npcManager.putCreature(worldId, blockId, player.getWorldCoordinate());
+        final String finalBlockId = blockId;
+        if (worldData.getPlayerInfoMap().get(blockId).getPlayerStatus() == GamePalConstants.PLAYER_STATUS_INIT) {
             // Initialize items
             staticDataRegistry.getItemMap().keySet()
                     .forEach(itemNo -> {
                         switch (itemNo.charAt(0)) {
                             case ItemConstants.ITEM_CHARACTER_TOOL:
                             case ItemConstants.ITEM_CHARACTER_OUTFIT:
-                                itemManager.getItem(worldId, userCode, itemNo, 1, false);
+                                itemManager.getItem(worldId, finalBlockId, itemNo, 1, false);
                                 break;
                             case ItemConstants.ITEM_CHARACTER_CONSUMABLE:
-                                itemManager.getItem(worldId, userCode, itemNo, 5, false);
+                                itemManager.getItem(worldId, finalBlockId, itemNo, 5, false);
                                 break;
                             case ItemConstants.ITEM_CHARACTER_AMMO:
-                                itemManager.getItem(worldId, userCode, itemNo, 10, false);
+                                itemManager.getItem(worldId, finalBlockId, itemNo, 10, false);
                                 break;
                             default:
                                 break;
@@ -185,7 +191,7 @@ public class UserServiceImpl implements UserService {
                                         List<MissionInfo> missions = qwenResponseList.stream()
                                                 .map(content -> new MissionInfo(MissionConstants.MISSION_STATUS_INITIATED, content))
                                                 .collect(Collectors.toList());
-                                        worldData.getPlayerInfoMap().get(userCode).getMissions().addAll(missions);
+                                        worldData.getPlayerInfoMap().get(finalBlockId).getMissions().addAll(missions);
                                     } catch (NumberFormatException e) {
                                         logger.error(ErrorUtil.ERROR_1046 + "userCode: " + userCode);
                                         return;
@@ -199,9 +205,10 @@ public class UserServiceImpl implements UserService {
         }
         // Update online token
         String token = UUID.randomUUID().toString();
-        worldData.getTokenMap().put(userCode, token);
+        worldData.getTokenMap().put(blockId, token);
+        addUserIntoWorldMap(userCode, worldId);
         rst.put("userCode", userCode);
-        rst.put("token", worldData.getTokenMap().get(userCode));
+        rst.put("token", worldData.getTokenMap().get(blockId));
         return rst;
     }
 
@@ -209,23 +216,33 @@ public class UserServiceImpl implements UserService {
     public UserResponse logoff(LogoffRequest request) {
         String userCode = request.getUserCode();
         String token = request.getToken();
-        return logoff(userCode, token, true);
+        // Resolve userCode to blockId for human players
+        String blockId = userCode; // fallback
+        String worldId = null;
+        for (Map.Entry<String, WorldDataRegistry.WorldData> entry : worldDataRegistry.getWorlds().entrySet()) {
+            String resolved = entry.getValue().getUserCodeToBlockId().get(userCode);
+            if (resolved != null) {
+                blockId = resolved;
+                worldId = entry.getKey();
+                break;
+            }
+        }
+        return logoff(blockId, worldId, token, true);
     }
 
     @Override
     @Transactional
-    public UserResponse logoff(String userCode, String token, boolean needToken) {
+    public UserResponse logoff(String blockId, String worldId, String token, boolean needToken) {
         UserResponse rst = UserResponse.success();
-        String worldId = getWorldIdByUserCode(userCode);
         if (null == worldId) {
             return UserResponse.error(ErrorUtil.ERROR_1018);
         }
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
-        if (needToken && !token.equals(worldData.getTokenMap().get(userCode))) {
+        if (needToken && !token.equals(worldData.getTokenMap().get(blockId))) {
             return UserResponse.error(ErrorUtil.ERROR_1006);
         }
-        worldService.registerOffline(worldId, userCode);
-        worldData.getMessageMap().remove(userCode);
+        worldService.registerOffline(worldId, blockId);
+        worldData.getMessageMap().remove(blockId);
         return rst;
     }
 

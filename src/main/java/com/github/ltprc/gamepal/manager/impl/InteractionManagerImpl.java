@@ -55,33 +55,33 @@ public class InteractionManagerImpl implements InteractionManager {
     private WorldDataRegistry worldDataRegistry;
 
     @Override
-    public void focusOnBlock(String worldId, String userCode, Block block) {
+    public void focusOnBlock(String worldId, String blockId, Block block) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
-        if (!creatureMap.containsKey(userCode)) {
+        if (!creatureMap.containsKey(blockId)) {
             logger.error(ErrorUtil.ERROR_1007);
             return;
         }
         if (null == block) {
-            worldData.getInteractionInfoMap().remove(userCode);
+            worldData.getInteractionInfoMap().remove(blockId);
             return;
         }
-        Block player = creatureMap.get(userCode);
+        Block player = creatureMap.get(blockId);
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
-        if (!playerInfoMap.containsKey(userCode)) {
+        if (!playerInfoMap.containsKey(blockId)) {
             logger.error(ErrorUtil.ERROR_1007);
             return;
         }
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
+        PlayerInfo playerInfo = playerInfoMap.get(blockId);
         if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_DEAD] != 0
                 || playerInfo.getBuff()[BuffConstants.BUFF_CODE_STUNNED] != 0
                 || playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] != 0) {
-            worldData.getInteractionInfoMap().remove(userCode);
+            worldData.getInteractionInfoMap().remove(blockId);
             return;
         }
         Region region = worldData.getRegionMap().get(player.getWorldCoordinate().getRegionNo());
         if (checkFocusOnBlock(region, player, block)) {
-            worldData.getInteractionInfoMap().put(userCode, generateInteractionInfo(worldId, block.getBlockInfo()));
+            worldData.getInteractionInfoMap().put(blockId, generateInteractionInfo(worldId, block.getBlockInfo()));
         }
     }
 
@@ -90,7 +90,7 @@ public class InteractionManagerImpl implements InteractionManager {
                 block.getWorldCoordinate());
         BigDecimal angle = BlockUtil.calculateAngle(region, player.getWorldCoordinate(), block.getWorldCoordinate());
         return BlockUtil.checkBlockTypeInteractive(block.getBlockInfo().getType())
-                && !StringUtils.equals(block.getBlockInfo().getId(), player.getBlockInfo().getId())
+                && !block.getBlockInfo().getId().equals(player.getBlockInfo().getId())
                 && null != distance
                 && distance.doubleValue() < InteractionConstants.MAX_INTERACTION_DISTANCE.doubleValue()
                 && null != angle
@@ -109,13 +109,14 @@ public class InteractionManagerImpl implements InteractionManager {
         List<Integer> list = new ArrayList<>();
         switch (blockInfo.getType()) {
             case BlockConstants.BLOCK_TYPE_PLAYER:
+                String targetBlockId = blockInfo.getId();
                 Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
-                if (!playerInfoMap.containsKey(blockInfo.getId())) {
+                if (targetBlockId == null || !playerInfoMap.containsKey(targetBlockId)) {
                     logger.error(ErrorUtil.ERROR_1007);
                     break;
                 }
-                PlayerInfo playerInfo = playerInfoMap.get(blockInfo.getId());
-                if (playerService.validateActiveness(worldId, blockInfo.getId())) {
+                PlayerInfo playerInfo = playerInfoMap.get(targetBlockId);
+                if (playerService.validateActiveness(worldId, targetBlockId)) {
                     if (CreatureConstants.CREATURE_TYPE_HUMAN == playerInfo.getCreatureType()) {
                         list.add(InteractionConstants.INTERACTION_TALK);
                         list.add(InteractionConstants.INTERACTION_SUCCUMB);
@@ -183,30 +184,30 @@ public class InteractionManagerImpl implements InteractionManager {
 
     /**
      * Not all cases need to be implemented
-     * @param userCode
+     * @param blockId
      * @param interactionCode
      * @return
      */
     @Override
-    public void interactBlocks(String worldId, String userCode, int interactionCode) {
+    public void interactBlocks(String worldId, String blockId, int interactionCode) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
-        if (!creatureMap.containsKey(userCode)) {
+        if (!creatureMap.containsKey(blockId)) {
             logger.error(ErrorUtil.ERROR_1007);
             return;
         }
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
-        if (!playerInfoMap.containsKey(userCode)) {
+        if (!playerInfoMap.containsKey(blockId)) {
             logger.error(ErrorUtil.ERROR_1007);
             return;
         }
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
+        PlayerInfo playerInfo = playerInfoMap.get(blockId);
         if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] != 0) {
-            playerService.generateNotificationMessage(userCode, "濒死状态无法进行交互！");
+            playerService.generateNotificationMessage(worldId, blockId, "濒死状态无法进行交互！");
             logger.error(ErrorUtil.ERROR_1043);
             return;
         }
-        InteractionInfo interactionInfo = worldData.getInteractionInfoMap().get(userCode);
+        InteractionInfo interactionInfo = worldData.getInteractionInfoMap().get(blockId);
         if (null == interactionInfo) {
             logger.error(ErrorUtil.ERROR_1034);
             return;
@@ -230,20 +231,20 @@ public class InteractionManagerImpl implements InteractionManager {
             logger.error(ErrorUtil.ERROR_1012);
             return;
         }
-        worldData.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_ITEMS] = true;
-        worldData.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_INTERACTED_ITEMS] = true;
+        worldData.getFlagMap().get(blockId)[FlagConstants.FLAG_UPDATE_ITEMS] = true;
+        worldData.getFlagMap().get(blockId)[FlagConstants.FLAG_UPDATE_INTERACTED_ITEMS] = true;
         switch (interactionCode) {
             case InteractionConstants.INTERACTION_USE:
                 switch (block.getBlockInfo().getType()) {
                     case BlockConstants.BLOCK_TYPE_TOILET:
-                        playerService.generateNotificationMessage(userCode, "你正在使用马桶。");
+                        playerService.generateNotificationMessage(worldId, blockId, "你正在使用马桶。");
                         break;
                     case BlockConstants.BLOCK_TYPE_GAME:
-//                        playerService.generateNotificationMessage(userCode, "你开启了桌游。");
+//                        playerService.generateNotificationMessage(worldId, blockId, "你开启了桌游。");
 //                        if (!worldData.getTerminalMap().containsKey(id)) {
 //                            GameTerminal gameTerminal = new GameTerminal(worldId);
 //                            gameTerminal.setId(id);
-//                            gameTerminal.setUserCode(userCode);
+//                            gameTerminal.setUserCode(blockId);
 //                            gameTerminal.setStatus(GameConstants.GAME_PLAYER_STATUS_START);
 //                            gameTerminal.setOutputs(new ArrayList<>());
 //                            worldData.getTerminalMap().put(id, gameTerminal);
@@ -251,28 +252,28 @@ public class InteractionManagerImpl implements InteractionManager {
 //                        stateMachineService.gameTerminalInput((GameTerminal) worldData.getTerminalMap().get(id), "1");
                         break;
                     case BlockConstants.BLOCK_TYPE_COOKER:
-                        playerService.generateNotificationMessage(userCode, "你正在使用灶台。");
+                        playerService.generateNotificationMessage(worldId, blockId, "你正在使用灶台。");
                         break;
                     case BlockConstants.BLOCK_TYPE_SINK:
-                        playerService.generateNotificationMessage(userCode, "你正在使用饮水台。");
+                        playerService.generateNotificationMessage(worldId, blockId, "你正在使用饮水台。");
                         break;
                     case BlockConstants.BLOCK_TYPE_WORKSHOP:
-                        playerService.generateNotificationMessage(userCode, "你正在使用工作台。");
+                        playerService.generateNotificationMessage(worldId, blockId, "你正在使用工作台。");
                         break;
                     case BlockConstants.BLOCK_TYPE_WORKSHOP_TOOL:
-                        playerService.generateNotificationMessage(userCode, "你正在使用工具工坊。");
+                        playerService.generateNotificationMessage(worldId, blockId, "你正在使用工具工坊。");
                         break;
                     case BlockConstants.BLOCK_TYPE_WORKSHOP_AMMO:
-                        playerService.generateNotificationMessage(userCode, "你正在使用弹药工坊。");
+                        playerService.generateNotificationMessage(worldId, blockId, "你正在使用弹药工坊。");
                         break;
                     case BlockConstants.BLOCK_TYPE_WORKSHOP_OUTFIT:
-                        playerService.generateNotificationMessage(userCode, "你正在使用服装工坊。");
+                        playerService.generateNotificationMessage(worldId, blockId, "你正在使用服装工坊。");
                         break;
                     case BlockConstants.BLOCK_TYPE_WORKSHOP_CHEM:
-                        playerService.generateNotificationMessage(userCode, "你正在使用化学工坊。");
+                        playerService.generateNotificationMessage(worldId, blockId, "你正在使用化学工坊。");
                         break;
                     case BlockConstants.BLOCK_TYPE_WORKSHOP_RECYCLE:
-                        playerService.generateNotificationMessage(userCode, "你正在使用回收站。");
+                        playerService.generateNotificationMessage(worldId, blockId, "你正在使用回收站。");
                         break;
                     default:
                         break;
@@ -281,16 +282,16 @@ public class InteractionManagerImpl implements InteractionManager {
             case InteractionConstants.INTERACTION_EXCHANGE:
                 switch (block.getBlockInfo().getType()) {
                     case BlockConstants.BLOCK_TYPE_STORAGE:
-                        playerService.generateNotificationMessage(userCode, "你正在整理个人物品。");
+                        playerService.generateNotificationMessage(worldId, blockId, "你正在整理个人物品。");
                         break;
                     case BlockConstants.BLOCK_TYPE_CONTAINER:
-                        playerService.generateNotificationMessage(userCode, "你正在整理容器。");
+                        playerService.generateNotificationMessage(worldId, blockId, "你正在整理容器。");
                         break;
                     case BlockConstants.BLOCK_TYPE_HUMAN_REMAIN_CONTAINER:
-                        playerService.generateNotificationMessage(userCode, "你正在整理人类躯体。");
+                        playerService.generateNotificationMessage(worldId, blockId, "你正在整理人类躯体。");
                         break;
                     case BlockConstants.BLOCK_TYPE_ANIMAL_REMAIN_CONTAINER:
-                        playerService.generateNotificationMessage(userCode, "你正在整理动物躯体。");
+                        playerService.generateNotificationMessage(worldId, blockId, "你正在整理动物躯体。");
                         break;
                     default:
                         break;
@@ -299,16 +300,16 @@ public class InteractionManagerImpl implements InteractionManager {
             case InteractionConstants.INTERACTION_SLEEP:
                 playerInfo.setVp(playerInfo.getVpMax());
                 playerInfo.setRespawnPoint(block.getWorldCoordinate());
-                playerService.generateNotificationMessage(userCode, "你打了一个盹。");
+                playerService.generateNotificationMessage(worldId, blockId, "你打了一个盹。");
                 break;
             case InteractionConstants.INTERACTION_DRINK:
                 playerInfo.setThirst(playerInfo.getThirstMax());
-                playerService.generateNotificationMessage(userCode, "你痛饮了起来。");
+                playerService.generateNotificationMessage(worldId, blockId, "你痛饮了起来。");
                 break;
             case InteractionConstants.INTERACTION_DECOMPOSE:
                 break;
             case InteractionConstants.INTERACTION_SET:
-                playerService.generateNotificationMessage(userCode, "你捯饬了起来。");
+                playerService.generateNotificationMessage(worldId, blockId, "你捯饬了起来。");
                 break;
             case InteractionConstants.INTERACTION_PACK:
                 Block packedDrop = sceneManager.addDropBlock(worldId, block.getWorldCoordinate(),
@@ -316,13 +317,13 @@ public class InteractionManagerImpl implements InteractionManager {
                 sceneManager.removeBlock(worldId, block, false);
                 break;
             case InteractionConstants.INTERACTION_PLANT:
-                farmManager.plant(worldId, userCode, id, "c064");
+                farmManager.plant(worldId, blockId, id, "c064");
                 break;
             case InteractionConstants.INTERACTION_GATHER:
-                farmManager.gather(worldId, userCode, id);
+                farmManager.gather(worldId, blockId, id);
                 break;
             case InteractionConstants.INTERACTION_PULL:
-                playerService.pullPlayer(userCode, id);
+                playerService.pullPlayer(worldId, blockId, id);
                 break;
             default:
                 break;

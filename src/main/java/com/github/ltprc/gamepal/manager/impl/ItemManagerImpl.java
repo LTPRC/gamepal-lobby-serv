@@ -57,16 +57,16 @@ public class ItemManagerImpl implements ItemManager {
     private WorldDataRegistry worldDataRegistry;
 
     @Override
-    public boolean useItem(String worldId, String userCode, String itemNo, int itemAmount) {
+    public boolean useItem(String worldId, String blockId, String itemNo, int itemAmount) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, BagInfo> bagInfoMap = worldData.getBagInfoMap();
-        BagInfo bagInfo = bagInfoMap.get(userCode);
+        BagInfo bagInfo = bagInfoMap.get(blockId);
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
-        if (!playerInfoMap.containsKey(userCode)) {
+        if (!playerInfoMap.containsKey(blockId)) {
             logger.error(ErrorUtil.ERROR_1007);
             return false;
         }
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
+        PlayerInfo playerInfo = playerInfoMap.get(blockId);
         if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] != 0) {
             logger.warn(ErrorUtil.ERROR_1043);
             return false;
@@ -81,13 +81,13 @@ public class ItemManagerImpl implements ItemManager {
         }
         switch (itemNo.charAt(0)) {
             case ItemConstants.ITEM_CHARACTER_TOOL:
-                useTools(worldId, userCode, itemNo);
+                useTools(worldId, blockId, itemNo);
                 break;
             case ItemConstants.ITEM_CHARACTER_OUTFIT:
-                useOutfits(worldId, userCode, itemNo);
+                useOutfits(worldId, blockId, itemNo);
                 break;
             case ItemConstants.ITEM_CHARACTER_CONSUMABLE:
-                useConsumable(worldId, userCode, itemNo, itemAmount);
+                useConsumable(worldId, blockId, itemNo, itemAmount);
                 break;
             case ItemConstants.ITEM_CHARACTER_MATERIAL:
             case ItemConstants.ITEM_CHARACTER_JUNK:
@@ -97,13 +97,13 @@ public class ItemManagerImpl implements ItemManager {
             default:
                 break;
         }
-        worldData.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_ITEMS] = true;
-        worldData.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_INTERACTED_ITEMS] = true;
+        worldData.getFlagMap().get(blockId)[FlagConstants.FLAG_UPDATE_ITEMS] = true;
+        worldData.getFlagMap().get(blockId)[FlagConstants.FLAG_UPDATE_INTERACTED_ITEMS] = true;
         return true;
     }
 
     @Override
-    public boolean getItem(String worldId, String userCode, String itemNo, int itemAmount, boolean isNotified) {
+    public boolean getItem(String worldId, String blockId, String itemNo, int itemAmount, boolean isNotified) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         if (itemAmount == 0) {
             logger.warn(ErrorUtil.ERROR_1035);
@@ -111,11 +111,11 @@ public class ItemManagerImpl implements ItemManager {
         }
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         Map<String, BagInfo> bagInfoMap = worldData.getBagInfoMap();
-        if (!bagInfoMap.containsKey(userCode)) {
+        if (!bagInfoMap.containsKey(blockId)) {
             logger.error(ErrorUtil.ERROR_1007);
             return false;
         }
-        BagInfo bagInfo = bagInfoMap.get(userCode);
+        BagInfo bagInfo = bagInfoMap.get(blockId);
         int oldItemAmount = bagInfo.getItems().getOrDefault(itemNo, 0);
         if (oldItemAmount + itemAmount < 0) {
             logger.error(ErrorUtil.ERROR_1035);
@@ -125,16 +125,16 @@ public class ItemManagerImpl implements ItemManager {
         if (bagInfo.getItems().getOrDefault(itemNo, 0) == 0) {
             switch (itemNo.charAt(0)) {
                 case ItemConstants.ITEM_CHARACTER_TOOL:
-                    if (playerInfoMap.containsKey(userCode)) {
-                        playerInfoMap.get(userCode).getTools().remove(itemNo);
+                    if (playerInfoMap.containsKey(blockId)) {
+                        playerInfoMap.get(blockId).getTools().remove(itemNo);
                     }
-                    playerService.updateSkillsByTool(userCode);
+                    playerService.updateSkillsByTool(worldId, blockId);
                     break;
                 case ItemConstants.ITEM_CHARACTER_OUTFIT:
-                    if (playerInfoMap.containsKey(userCode)) {
-                        playerInfoMap.get(userCode).getOutfits().remove(itemNo);
+                    if (playerInfoMap.containsKey(blockId)) {
+                        playerInfoMap.get(blockId).getOutfits().remove(itemNo);
                     }
-                    playerService.updateSkillsByTool(userCode);
+                    playerService.updateSkillsByTool(worldId, blockId);
                     break;
                 default:
                     break;
@@ -146,30 +146,30 @@ public class ItemManagerImpl implements ItemManager {
             bagInfo.setCapacity(capacity.add(item.getWeight().multiply(BigDecimal.valueOf(itemAmount))));
             if (isNotified) {
                 if (itemAmount < 0) {
-                    playerService.generateNotificationMessage(userCode,
+                    playerService.generateNotificationMessage(worldId, blockId,
                             "失去 " + item.getName() + "(" + (-1) * itemAmount + ")");
                 } else {
-                    playerService.generateNotificationMessage(userCode,
+                    playerService.generateNotificationMessage(worldId, blockId,
                             "获得 " + item.getName() + "(" + itemAmount + ")");
                 }
             }
         }
-        if (worldData.getFlagMap().containsKey(userCode)) {
-            worldData.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_ITEMS] = true;
-            worldData.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_INTERACTED_ITEMS] = true;
+        if (worldData.getFlagMap().containsKey(blockId)) {
+            worldData.getFlagMap().get(blockId)[FlagConstants.FLAG_UPDATE_ITEMS] = true;
+            worldData.getFlagMap().get(blockId)[FlagConstants.FLAG_UPDATE_INTERACTED_ITEMS] = true;
         }
         return true;
     }
 
     @Override
-    public boolean getPreservedItem(String worldId, String userCode, String itemNo, int itemAmount) {
+    public boolean getPreservedItem(String worldId, String blockId, String itemNo, int itemAmount) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         if (itemAmount == 0) {
             logger.warn(ErrorUtil.ERROR_1035);
             return true;
         }
         Map<String, BagInfo> preservedBagInfoMap = worldData.getPreservedBagInfoMap();
-        BagInfo preservedBagInfo = preservedBagInfoMap.get(userCode);
+        BagInfo preservedBagInfo = preservedBagInfoMap.get(blockId);
         int oldItemAmount = preservedBagInfo.getItems().getOrDefault(itemNo, 0);
         if (oldItemAmount + itemAmount < 0) {
             logger.error(ErrorUtil.ERROR_1035);
@@ -177,21 +177,21 @@ public class ItemManagerImpl implements ItemManager {
         }
         preservedBagInfo.getItems().put(itemNo, Math.max(0, Math.min(oldItemAmount + itemAmount, Integer.MAX_VALUE)));
         if (itemAmount < 0) {
-            playerService.generateNotificationMessage(userCode,
+            playerService.generateNotificationMessage(worldId, blockId,
                     "失去 " + staticDataRegistry.getItemMap().get(itemNo).getName() + "(" + (-1) * itemAmount + ")");
         } else {
-            playerService.generateNotificationMessage(userCode,
+            playerService.generateNotificationMessage(worldId, blockId,
                     "储存 " + staticDataRegistry.getItemMap().get(itemNo).getName() + "(" + itemAmount + ")");
         }
-        if (worldData.getFlagMap().containsKey(userCode)) {
-            worldData.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_ITEMS] = true;
-            worldData.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_INTERACTED_ITEMS] = true;
+        if (worldData.getFlagMap().containsKey(blockId)) {
+            worldData.getFlagMap().get(blockId)[FlagConstants.FLAG_UPDATE_ITEMS] = true;
+            worldData.getFlagMap().get(blockId)[FlagConstants.FLAG_UPDATE_INTERACTED_ITEMS] = true;
         }
         return true;
     }
 
     @Override
-    public void getInteractedItem(String worldId, String userCode, String itemNo, int itemAmount) {
+    public void getInteractedItem(String worldId, String blockId, String itemNo, int itemAmount) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         if (itemAmount == 0) {
             logger.warn(ErrorUtil.ERROR_1035);
@@ -199,13 +199,13 @@ public class ItemManagerImpl implements ItemManager {
         }
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         Map<String, BagInfo> bagInfoMap = worldData.getBagInfoMap();
-        BagInfo bagInfo = bagInfoMap.get(userCode);
+        BagInfo bagInfo = bagInfoMap.get(blockId);
         int oldItemAmount = bagInfo.getItems().getOrDefault(itemNo, 0);
         if (oldItemAmount + itemAmount < 0) {
             logger.error(ErrorUtil.ERROR_1035);
             return;
         }
-        InteractionInfo interactionInfo = worldData.getInteractionInfoMap().get(userCode);
+        InteractionInfo interactionInfo = worldData.getInteractionInfoMap().get(blockId);
         if (null == interactionInfo) {
             logger.error(ErrorUtil.ERROR_1034);
             return;
@@ -221,7 +221,7 @@ public class ItemManagerImpl implements ItemManager {
         switch (block.getBlockInfo().getType()) {
             case BlockConstants.BLOCK_TYPE_STORAGE:
                 Map<String, BagInfo> preservedBagInfoMap = worldData.getPreservedBagInfoMap();
-                interactedBagInfo = preservedBagInfoMap.get(userCode);
+                interactedBagInfo = preservedBagInfoMap.get(blockId);
                 oldInteractedItemAmount = interactedBagInfo.getItems().getOrDefault(itemNo, 0);
                 break;
             case BlockConstants.BLOCK_TYPE_CONTAINER:
@@ -243,13 +243,13 @@ public class ItemManagerImpl implements ItemManager {
         if (bagInfo.getItems().getOrDefault(itemNo, 0) == 0) {
             switch (itemNo.charAt(0)) {
                 case ItemConstants.ITEM_CHARACTER_TOOL:
-                    if (playerInfoMap.containsKey(userCode)) {
-                        playerInfoMap.get(userCode).getTools().remove(itemNo);
+                    if (playerInfoMap.containsKey(blockId)) {
+                        playerInfoMap.get(blockId).getTools().remove(itemNo);
                     }
                     break;
                 case ItemConstants.ITEM_CHARACTER_OUTFIT:
-                    if (playerInfoMap.containsKey(userCode)) {
-                        playerInfoMap.get(userCode).getOutfits().remove(itemNo);
+                    if (playerInfoMap.containsKey(blockId)) {
+                        playerInfoMap.get(blockId).getOutfits().remove(itemNo);
                     }
                     break;
                 default:
@@ -260,23 +260,23 @@ public class ItemManagerImpl implements ItemManager {
         bagInfo.setCapacity(capacity.add(staticDataRegistry.getItemMap().get(itemNo).getWeight()
                 .multiply(BigDecimal.valueOf(itemAmount))));
         if (itemAmount < 0) {
-            playerService.generateNotificationMessage(userCode,
+            playerService.generateNotificationMessage(worldId, blockId,
                     "存入 " + staticDataRegistry.getItemMap().get(itemNo).getName() + "(" + (-1) * itemAmount + ")");
         } else {
-            playerService.generateNotificationMessage(userCode,
+            playerService.generateNotificationMessage(worldId, blockId,
                     "取出 " + staticDataRegistry.getItemMap().get(itemNo).getName() + "(" + itemAmount + ")");
         }
-        if (worldData.getFlagMap().containsKey(userCode)) {
-            worldData.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_ITEMS] = true;
-            worldData.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_INTERACTED_ITEMS] = true;
+        if (worldData.getFlagMap().containsKey(blockId)) {
+            worldData.getFlagMap().get(blockId)[FlagConstants.FLAG_UPDATE_ITEMS] = true;
+            worldData.getFlagMap().get(blockId)[FlagConstants.FLAG_UPDATE_INTERACTED_ITEMS] = true;
         }
     }
 
     @Override
-    public void recycleItem(String worldId, String userCode, String itemNo, int itemAmount) {
+    public void recycleItem(String worldId, String blockId, String itemNo, int itemAmount) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, BagInfo> bagInfoMap = worldData.getBagInfoMap();
-        BagInfo bagInfo = bagInfoMap.get(userCode);
+        BagInfo bagInfo = bagInfoMap.get(blockId);
         if (StringUtils.isBlank(itemNo) || !bagInfo.getItems().containsKey(itemNo)) {
             logger.error(ErrorUtil.ERROR_1020);
             return;
@@ -287,9 +287,9 @@ public class ItemManagerImpl implements ItemManager {
         }
         switch (itemNo.charAt(0)) {
             case ItemConstants.ITEM_CHARACTER_JUNK:
-                getItem(worldId, userCode, itemNo, -1, true);
+                getItem(worldId, blockId, itemNo, -1, true);
                 ((Junk) staticDataRegistry.getItemMap().get(itemNo)).getMaterials()
-                        .forEach((key, value) -> getItem(worldId, userCode, key, value, true));
+                        .forEach((key, value) -> getItem(worldId, blockId, key, value, true));
                 break;
             case ItemConstants.ITEM_CHARACTER_TOOL:
             case ItemConstants.ITEM_CHARACTER_OUTFIT:
@@ -301,15 +301,15 @@ public class ItemManagerImpl implements ItemManager {
             default:
                 break;
         }
-        worldData.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_ITEMS] = true;
-        worldData.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_INTERACTED_ITEMS] = true;
+        worldData.getFlagMap().get(blockId)[FlagConstants.FLAG_UPDATE_ITEMS] = true;
+        worldData.getFlagMap().get(blockId)[FlagConstants.FLAG_UPDATE_INTERACTED_ITEMS] = true;
     }
 
     @Override
-    public void useRecipe(String worldId, String userCode, String recipeNo, int recipeAmount) {
+    public void useRecipe(String worldId, String blockId, String recipeNo, int recipeAmount) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, BagInfo> bagInfoMap = worldData.getBagInfoMap();
-        BagInfo bagInfo = bagInfoMap.get(userCode);
+        BagInfo bagInfo = bagInfoMap.get(blockId);
         Map<String, Recipe> recipeMap = staticDataRegistry.getRecipeMap();
         if (StringUtils.isBlank(recipeNo) || !recipeMap.containsKey(recipeNo)) {
             logger.error(ErrorUtil.ERROR_1023);
@@ -321,26 +321,26 @@ public class ItemManagerImpl implements ItemManager {
             logger.error(ErrorUtil.ERROR_1024);
             return;
         }
-        recipe.getCost().forEach((key1, value1) -> getItem(worldId, userCode, key1, -value1 * recipeAmount, true));
-        recipe.getValue().forEach((key, value) -> getItem(worldId, userCode, key, value * recipeAmount, true));
-        worldData.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_RECIPES] = true;
+        recipe.getCost().forEach((key1, value1) -> getItem(worldId, blockId, key1, -value1 * recipeAmount, true));
+        recipe.getValue().forEach((key, value) -> getItem(worldId, blockId, key, value * recipeAmount, true));
+        worldData.getFlagMap().get(blockId)[FlagConstants.FLAG_UPDATE_RECIPES] = true;
     }
 
     @Override
-    public boolean useTools(String worldId, String userCode, String itemNo) {
+    public boolean useTools(String worldId, String blockId, String itemNo) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
-        if (!creatureMap.containsKey(userCode)) {
+        if (!creatureMap.containsKey(blockId)) {
             logger.error(ErrorUtil.ERROR_1007);
             return false;
         }
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
-        if (!playerInfoMap.containsKey(userCode)) {
+        if (!playerInfoMap.containsKey(blockId)) {
             logger.error(ErrorUtil.ERROR_1007);
             return false;
         }
-        Block player = creatureMap.get(userCode);
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
+        Block player = creatureMap.get(blockId);
+        PlayerInfo playerInfo = playerInfoMap.get(blockId);
         int toolIndex = ((Tool) staticDataRegistry.getItemMap().get(itemNo)).getItemIndex();
         Set<String> newTools = new ConcurrentSkipListSet<>();
         if (playerInfo.getTools().contains(itemNo)) {
@@ -358,27 +358,27 @@ public class ItemManagerImpl implements ItemManager {
         } else {
             playerInfo.getTools().add(itemNo);
         }
-        playerService.updateSkillsByTool(userCode);
+        playerService.updateSkillsByTool(worldId, blockId);
         long timestamp = System.currentTimeMillis();
         player.getBlockInfo().setTimeUpdated(timestamp);
         return true;
     }
 
     @Override
-    public boolean useOutfits(String worldId, String userCode, String itemNo) {
+    public boolean useOutfits(String worldId, String blockId, String itemNo) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
-        if (!creatureMap.containsKey(userCode)) {
+        if (!creatureMap.containsKey(blockId)) {
             logger.error(ErrorUtil.ERROR_1007);
             return false;
         }
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
-        if (!playerInfoMap.containsKey(userCode)) {
+        if (!playerInfoMap.containsKey(blockId)) {
             logger.error(ErrorUtil.ERROR_1007);
             return false;
         }
-        Block player = creatureMap.get(userCode);
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
+        Block player = creatureMap.get(blockId);
+        PlayerInfo playerInfo = playerInfoMap.get(blockId);
         int outfitIndex = ((Outfit) staticDataRegistry.getItemMap().get(itemNo)).getItemIndex();
         Set<String> newOutfits = new ConcurrentSkipListSet<>();
         if (playerInfo.getOutfits().contains(itemNo)) {
@@ -396,27 +396,27 @@ public class ItemManagerImpl implements ItemManager {
         } else {
             playerInfo.getOutfits().add(itemNo);
         }
-        playerService.updateSkillsByTool(userCode);
+        playerService.updateSkillsByTool(worldId, blockId);
         long timestamp = System.currentTimeMillis();
         player.getBlockInfo().setTimeUpdated(timestamp);
         return true;
     }
 
     @Override
-    public boolean useConsumable(String worldId, String userCode, String itemNo, int itemAmount) {
+    public boolean useConsumable(String worldId, String blockId, String itemNo, int itemAmount) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
-        if (!creatureMap.containsKey(userCode)) {
+        if (!creatureMap.containsKey(blockId)) {
             logger.error(ErrorUtil.ERROR_1007);
             return false;
         }
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
-        if (!playerInfoMap.containsKey(userCode)) {
+        if (!playerInfoMap.containsKey(blockId)) {
             logger.error(ErrorUtil.ERROR_1007);
             return false;
         }
-        Block player = creatureMap.get(userCode);
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
+        Block player = creatureMap.get(blockId);
+        PlayerInfo playerInfo = playerInfoMap.get(blockId);
         for (int i = 0; i < itemAmount; i++) {
             ((Consumable) staticDataRegistry.getItemMap().get(itemNo)).getEffects().entrySet()
                     .forEach((Map.Entry<String, Integer> entry) -> {
@@ -425,13 +425,13 @@ public class ItemManagerImpl implements ItemManager {
                                 eventManager.changeHp(worldId, player, entry.getValue(), false);
                                 break;
                             case "vp":
-                                playerService.changeVp(userCode, entry.getValue(), false);
+                                playerService.changeVp(worldId, blockId, entry.getValue(), false);
                                 break;
                             case "hunger":
-                                playerService.changeHunger(userCode, entry.getValue(), false);
+                                playerService.changeHunger(worldId, blockId, entry.getValue(), false);
                                 break;
                             case "thirst":
-                                playerService.changeThirst(userCode, entry.getValue(), false);
+                                playerService.changeThirst(worldId, blockId, entry.getValue(), false);
                                 break;
                             default:
                                 break;
@@ -443,7 +443,7 @@ public class ItemManagerImpl implements ItemManager {
                 eventManager.changeHp(worldId, player, 0, true);
                 break;
             case "c006":
-                playerService.revivePlayer(userCode);
+                playerService.revivePlayer(worldId, blockId);
                 break;
             case "c007":
                 playerInfo.getBuff()[BuffConstants.BUFF_CODE_STUNNED] = -1;
@@ -482,18 +482,18 @@ public class ItemManagerImpl implements ItemManager {
             default:
                 break;
         }
-        return getItem(worldId, userCode, itemNo, -1 * itemAmount, true);
+        return getItem(worldId, blockId, itemNo, -1 * itemAmount, true);
     }
 
     @Override
-    public Optional<Junk> peekRandomJunk(String worldId, String userCode) {
+    public Optional<Junk> peekRandomJunk(String worldId, String blockId) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, BagInfo> bagInfoMap = worldData.getBagInfoMap();
-        if (!bagInfoMap.containsKey(userCode)) {
+        if (!bagInfoMap.containsKey(blockId)) {
             logger.error(ErrorUtil.ERROR_1007);
             return Optional.empty();
         }
-        BagInfo bagInfo = bagInfoMap.get(userCode);
+        BagInfo bagInfo = bagInfoMap.get(blockId);
         var junks = bagInfo.getItems().keySet().stream()
                 .map(itemNo -> staticDataRegistry.getItemMap().get(itemNo))
                 .filter(item -> ItemConstants.ITEM_CHARACTER_JUNK == item.getItemNo().charAt(0))

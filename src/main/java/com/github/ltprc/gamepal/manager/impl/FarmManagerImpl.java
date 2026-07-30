@@ -48,9 +48,9 @@ public class FarmManagerImpl implements FarmManager {
     }
 
     @Override
-    public void plant(String worldId, String userCode, String farmId, String cropCode) {
+    public void plant(String worldId, String blockId, String farmId, String cropCode) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
-        if (!worldData.getPlayerInfoMap().containsKey(userCode) || !worldData.getFarmMap().containsKey(farmId)) {
+        if (!worldData.getPlayerInfoMap().containsKey(blockId) || !worldData.getFarmMap().containsKey(farmId)) {
             logger.error(ErrorUtil.ERROR_1007);
             return;
         }
@@ -60,9 +60,9 @@ public class FarmManagerImpl implements FarmManager {
             logger.error(ErrorUtil.ERROR_1014);
             return;
         }
-        if (!worldData.getBagInfoMap().containsKey(userCode)
-                || !worldData.getBagInfoMap().get(userCode).getItems().containsKey(cropCode)
-                || worldData.getBagInfoMap().get(userCode).getItems().get(cropCode) < 1) {
+        if (!worldData.getBagInfoMap().containsKey(blockId)
+                || !worldData.getBagInfoMap().get(blockId).getItems().containsKey(cropCode)
+                || worldData.getBagInfoMap().get(blockId).getItems().get(cropCode) < 1) {
             logger.error(ErrorUtil.ERROR_1035);
             return;
         }
@@ -70,17 +70,17 @@ public class FarmManagerImpl implements FarmManager {
             logger.error(ErrorUtil.ERROR_1042);
             return;
         }
-        playerService.generateNotificationMessage(userCode, "种植成功。");
-        itemManager.getItem(worldId, userCode, cropCode, -1, true);
+        playerService.generateNotificationMessage(worldId, blockId, "种植成功。");
+        itemManager.getItem(worldId, blockId, cropCode, -1, true);
         farmInfo.setCropStatus(BlockConstants.CROP_STATUS_PLANTED);
         farmInfo.setCropAmount(ThreadLocalRandom.current().nextInt(3) + 3);
         farmInfo.setCropCode(ItemConstants.ITEM_PLANT_MAP.get(cropCode));
     }
 
     @Override
-    public void gather(String worldId, String userCode, String farmId) {
+    public void gather(String worldId, String blockId, String farmId) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
-        if (!worldData.getPlayerInfoMap().containsKey(userCode) || !worldData.getFarmMap().containsKey(farmId)) {
+        if (!worldData.getPlayerInfoMap().containsKey(blockId) || !worldData.getFarmMap().containsKey(farmId)) {
             logger.error(ErrorUtil.ERROR_1007);
             return;
         }
@@ -89,8 +89,8 @@ public class FarmManagerImpl implements FarmManager {
             logger.error(ErrorUtil.ERROR_1014);
             return;
         }
-        playerService.generateNotificationMessage(userCode, "采集成功。");
-        itemManager.getItem(worldId, userCode, farmInfo.getCropCode(), farmInfo.getCropAmount(), true);
+        playerService.generateNotificationMessage(worldId, blockId, "采集成功。");
+        itemManager.getItem(worldId, blockId, farmInfo.getCropCode(), farmInfo.getCropAmount(), true);
         farmInfo.setCropStatus(BlockConstants.CROP_STATUS_GATHERED);
         farmInfo.setCropAmount(0);
     }

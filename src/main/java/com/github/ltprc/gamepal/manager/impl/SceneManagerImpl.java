@@ -423,10 +423,10 @@ public class SceneManagerImpl implements SceneManager {
         for (int i = 0; i < weightList.size() && randomInt >= 0; i++) {
             if (randomInt < weightList.get(i).getValue()
                     && BlockConstants.BLOCK_CODE_BLACK != weightList.get(i).getKey()) {
-                String animalUserCode = UUID.randomUUID().toString();
+                String animalBlockId = UUID.randomUUID().toString();
                 Block animal = npcManager.createCreature(worldId, GamePalConstants.PLAYER_TYPE_NPC,
-                        CreatureConstants.CREATURE_TYPE_ANIMAL, animalUserCode);
-                PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(animal.getBlockInfo().getId());
+                        CreatureConstants.CREATURE_TYPE_ANIMAL, animalBlockId);
+                PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(animalBlockId);
                 playerInfo.setPlayerStatus(GamePalConstants.PLAYER_STATUS_RUNNING);
                 int skinColor = weightList.get(i).getKey();
                 playerInfo.setSkinColor(skinColor);
@@ -436,7 +436,7 @@ public class SceneManagerImpl implements SceneManager {
                                 x.add(BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 0.49D)),
                                 y.add(BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 0.49D)),
                                 regionInfo.getAltitude()));
-                npcManager.putCreature(worldId, animalUserCode, worldCoordinate);
+                npcManager.putCreature(worldId, animalBlockId, worldCoordinate);
                 break;
             }
             randomInt -= weightList.get(i).getValue();
@@ -462,6 +462,7 @@ public class SceneManagerImpl implements SceneManager {
         Queue<StructuredBlock> rankingQueue = BlockFactory.createRankingQueue(region);
         IntegerCoordinate sceneCoordinate = player.getWorldCoordinate().getSceneCoordinate();
         Map<Integer, Structure> structureMap = staticDataRegistry.getStructureMap();
+        String playerBlockId = player.getBlockInfo().getId();
         // Collect blocks from SCENE_SCAN_RADIUS * SCENE_SCAN_RADIUS scenes 24/03/16
         for (int i = sceneCoordinate.getY() - sceneScanRadius;
              i <= sceneCoordinate.getY() + sceneScanRadius; i++) {
@@ -476,12 +477,12 @@ public class SceneManagerImpl implements SceneManager {
                 scene.getBlocks().values().stream()
                         .filter(block -> PlayerInfoUtil.checkPerceptionCondition(region, player,
                                 player.getBlockInfo().getType() == BlockConstants.BLOCK_TYPE_PLAYER
-                                        ? worldData.getPlayerInfoMap().get(player.getBlockInfo().getId()).getPerceptionInfo()
+                                        ? worldData.getPlayerInfoMap().get(playerBlockId).getPerceptionInfo()
                                         : null, block))
                         .forEach(block -> {
                             rankingQueue.add(new StructuredBlock(block,
                                     structureMap.getOrDefault(block.getBlockInfo().getCode(), Structure.EMPTY)));
-                            collectTransformedBlocks(worldId, player.getBlockInfo().getId(), rankingQueue, block);
+                            collectTransformedBlocks(worldId, playerBlockId, rankingQueue, block);
                         });
             }
         }
@@ -500,16 +501,16 @@ public class SceneManagerImpl implements SceneManager {
         // Collect detected creature blocks
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         Map<Integer, Structure> structureMap = staticDataRegistry.getStructureMap();
-        creatureMap.values().stream()
+        creatureMap.entrySet().stream()
                 // Creature blocks contain running player or NPC 24/03/25
-                .filter(player1 -> playerService.validateActiveness(worldId, player1.getBlockInfo().getId()))
-                .filter(player1 -> SkillUtil.isSceneDetected(player, player1.getWorldCoordinate(), sceneScanRadius))
-                .filter(block -> PlayerInfoUtil.checkPerceptionCondition(region, player,
+                .filter(e -> playerService.validateActiveness(worldId, e.getKey()))
+                .filter(e -> SkillUtil.isSceneDetected(player, e.getValue().getWorldCoordinate(), sceneScanRadius))
+                .filter(e -> PlayerInfoUtil.checkPerceptionCondition(region, player,
                         player.getBlockInfo().getType() == BlockConstants.BLOCK_TYPE_PLAYER
                                 ? worldData.getPlayerInfoMap().get(player.getBlockInfo().getId()).getPerceptionInfo()
-                                : null, block))
-                .forEach(player1 -> rankingQueue.add(new StructuredBlock(player1,
-                        structureMap.getOrDefault(player1.getBlockInfo().getCode(), Structure.EMPTY))));
+                                : null, e.getValue()))
+                .forEach(e -> rankingQueue.add(new StructuredBlock(e.getValue(),
+                        structureMap.getOrDefault(e.getValue().getBlockInfo().getCode(), Structure.EMPTY))));
         return rankingQueue;
     }
 
@@ -631,11 +632,12 @@ public class SceneManagerImpl implements SceneManager {
                 ? worldData.getSourceMap().get(eventBlock.getBlockInfo().getId())
                 : eventBlock.getBlockInfo().getId();
         // Pre-select blocks including creatures
-        List<Block> preSelectedBlocks = worldData.getCreatureMap().values().stream()
-                .filter(creature -> !StringUtils.equals(creature.getBlockInfo().getId(), sourceId))
-                .filter(creature -> creature.getWorldCoordinate().getRegionNo() == region.getRegionNo())
-                .filter(creature -> preSelectedSceneCoordinates.contains(creature.getWorldCoordinate().getSceneCoordinate()))
-                .filter(creature -> playerService.validateActiveness(worldId, creature.getBlockInfo().getId()))
+        List<Block> preSelectedBlocks = worldData.getCreatureMap().entrySet().stream()
+                .filter(e -> !StringUtils.equals(e.getKey(), sourceId))
+                .filter(e -> e.getValue().getWorldCoordinate().getRegionNo() == region.getRegionNo())
+                .filter(e -> preSelectedSceneCoordinates.contains(e.getValue().getWorldCoordinate().getSceneCoordinate()))
+                .filter(e -> playerService.validateActiveness(worldId, e.getKey()))
+                .map(Map.Entry::getValue)
                 .collect(Collectors.toList());
         // Collect all collided blocks
         preSelectedSceneCoordinates.forEach(sceneCoordinate ->
@@ -644,11 +646,10 @@ public class SceneManagerImpl implements SceneManager {
     }
 
     @Override
-    public int[][] collectGridsByUserCode(String userCode, int sceneScanRadius) {
-        String worldId = userService.getWorldIdByUserCode(userCode);
+    public int[][] collectGridsByBlockId(String worldId, String blockId, int sceneScanRadius) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
-        Block player = creatureMap.get(userCode);
+        Block player = creatureMap.get(blockId);
         IntegerCoordinate sceneCoordinate = player.getWorldCoordinate().getSceneCoordinate();
         Region region = worldData.getRegionMap().get(player.getWorldCoordinate().getRegionNo());
         int[][] grids = new int[region.getWidth() * (sceneScanRadius * 2 + 1) + 1]
@@ -677,11 +678,10 @@ public class SceneManagerImpl implements SceneManager {
     }
 
     @Override
-    public BigDecimal[][] collectAltitudesByUserCode(String userCode, int sceneScanRadius) {
-        String worldId = userService.getWorldIdByUserCode(userCode);
+    public BigDecimal[][] collectAltitudesByBlockId(String worldId, String blockId, int sceneScanRadius) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
-        Block player = creatureMap.get(userCode);
+        Block player = creatureMap.get(blockId);
         IntegerCoordinate sceneCoordinate = player.getWorldCoordinate().getSceneCoordinate();
         Region region = worldData.getRegionMap().get(player.getWorldCoordinate().getRegionNo());
         BigDecimal[][] altitudes = new BigDecimal[region.getWidth() * (sceneScanRadius * 2 + 1)]
@@ -712,7 +712,7 @@ public class SceneManagerImpl implements SceneManager {
     }
 
     @Override
-    public JSONObject convertBlock2OldBlockInstance(final String worldId, final String userCode, final Block block,
+    public JSONObject convertBlock2OldBlockInstance(final String worldId, final String blockId, final Block block,
                                                     final boolean useWorldCoordinate, final long timestamp) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         JSONObject rst = new JSONObject();
@@ -720,7 +720,7 @@ public class SceneManagerImpl implements SceneManager {
             rst.putAll((JSONObject) JSON.toJSON(block.getWorldCoordinate()));
         } else {
             Region region = worldData.getRegionMap().get(block.getWorldCoordinate().getRegionNo());
-            Block from = worldData.getCreatureMap().get(userCode);
+            Block from = worldData.getCreatureMap().get(blockId);
             Coordinate coordinate = BlockUtil.adjustCoordinate(block.getWorldCoordinate().getCoordinate(),
                     BlockUtil.getCoordinateRelation(from.getWorldCoordinate().getSceneCoordinate(),
                             block.getWorldCoordinate().getSceneCoordinate()), region.getHeight(), region.getWidth());
@@ -749,10 +749,10 @@ public class SceneManagerImpl implements SceneManager {
 //            case BlockConstants.BLOCK_TYPE_TRAP:
 //                switch (block.getBlockInfo().getCode()) {
 //                    case BlockConstants.BLOCK_CODE_MINE:
-//                        if (StringUtils.equals(userCode, worldData.getSourceMap().get(block.getBlockInfo().getId()))) {
+//                        if (StringUtils.equals(blockId, worldData.getSourceMap().get(block.getBlockInfo().getId()))) {
 //                            // Only for the master of the mine
 //                            block.getBlockInfo().setCode(BlockConstants.BLOCK_CODE_MINE_FLAG);
-//                            webSocketService.resetPlayerBlockMapByUserAndBlock(worldId, userCode,
+//                            webSocketService.resetPlayerBlockMapByUserAndBlock(worldId, blockId,
 //                                    block.getBlockInfo().getId());
 //                        }
 //                        break;
@@ -929,7 +929,7 @@ public class SceneManagerImpl implements SceneManager {
                 }
                 break;
             case BlockConstants.BLOCK_TYPE_PLAYER:
-                playerService.destroyPlayer(block.getBlockInfo().getId());
+                playerService.destroyPlayer(worldId, block.getBlockInfo().getId());
                 break;
             case BlockConstants.BLOCK_TYPE_DROP:
                 worldData.getDropMap().remove(block.getBlockInfo().getId());

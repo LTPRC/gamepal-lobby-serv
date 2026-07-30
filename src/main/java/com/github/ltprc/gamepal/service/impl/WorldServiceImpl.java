@@ -105,7 +105,7 @@ public class WorldServiceImpl implements WorldService {
             return UserResponse.error(ErrorUtil.ERROR_1019);
         }
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
-        worldData.getOnlineMap().forEach((key, value) -> userService.logoff(key, "", false));
+        worldData.getOnlineMap().forEach((key, value) -> userService.logoff(key, worldId, "", false));
         worldInfoMap.remove(worldId);
         return rst;
     }

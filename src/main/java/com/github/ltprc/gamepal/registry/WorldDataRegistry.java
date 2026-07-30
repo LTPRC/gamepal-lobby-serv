@@ -44,6 +44,13 @@ public class WorldDataRegistry {
     }
 
     /**
+     * Get all world data entries.
+     */
+    public Map<String, WorldData> getWorlds() {
+        return worlds;
+    }
+
+    /**
      * Per-world runtime data container.
      * Holds all runtime maps scoped to a single game world.
      */
@@ -79,6 +86,7 @@ public class WorldDataRegistry {
         private final Map<String, Block> blockMap = new ConcurrentSkipListMap<>();
         private final Map<String, String> sourceMap = new ConcurrentHashMap<>();
         private final Map<String, Block> creatureMap = new ConcurrentHashMap<>();
+        private final Map<String, String> userCodeToBlockId = new ConcurrentHashMap<>();
         private final Map<String, BagInfo> bagInfoMap = new ConcurrentHashMap<>();
         private final Map<String, BagInfo> preservedBagInfoMap = new ConcurrentHashMap<>();
         private final Map<String, Map.Entry<String, Integer>> dropMap = new ConcurrentHashMap<>();
@@ -116,6 +124,7 @@ public class WorldDataRegistry {
         public Map<String, Block> getBlockMap() { return blockMap; }
         public Map<String, String> getSourceMap() { return sourceMap; }
         public Map<String, Block> getCreatureMap() { return creatureMap; }
+        public Map<String, String> getUserCodeToBlockId() { return userCodeToBlockId; }
         public Map<String, BagInfo> getBagInfoMap() { return bagInfoMap; }
         public Map<String, BagInfo> getPreservedBagInfoMap() { return preservedBagInfoMap; }
         public Map<String, Map.Entry<String, Integer>> getDropMap() { return dropMap; }

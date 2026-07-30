@@ -60,12 +60,12 @@ public class SkillManagerImpl implements SkillManager {
     private WorldDataRegistry worldDataRegistry;
 
     @Override
-    public boolean executeSkill(String worldId, String userCode, int skillNo) {
+    public boolean executeSkill(String worldId, String blockId, int skillNo) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
-        Block player = creatureMap.get(userCode);
+        PlayerInfo playerInfo = playerInfoMap.get(blockId);
+        Block player = creatureMap.get(blockId);
         Map<Integer, Structure> structureMap = staticDataRegistry.getStructureMap();
         BigDecimal height = structureMap.getOrDefault(player.getBlockInfo().getCode(), Structure.EMPTY)
                 .getShape().getRadius().getZ();
@@ -87,67 +87,67 @@ public class SkillManagerImpl implements SkillManager {
                 if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_BLOCKED] != -1) {
                     playerInfo.getBuff()[BuffConstants.BUFF_CODE_BLOCKED] = BuffConstants.BUFF_DEFAULT_FRAME_BLOCKED;
                 }
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_BLOCK, userCode, bottomWorldCoordinate);
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_BLOCK, blockId, bottomWorldCoordinate);
                 break;
             case SkillConstants.SKILL_CODE_HEAL:
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_HEAL, userCode, bottomWorldCoordinate);
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_HEAL, blockId, bottomWorldCoordinate);
                 break;
             case SkillConstants.SKILL_CODE_CHEER:
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_CHEER, userCode, bottomWorldCoordinate);
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_CHEER, blockId, bottomWorldCoordinate);
                 break;
             case SkillConstants.SKILL_CODE_CURSE:
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_CURSE, userCode, bottomWorldCoordinate);
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_CURSE, blockId, bottomWorldCoordinate);
                 break;
             case SkillConstants.SKILL_CODE_MELEE_HIT:
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOCK, userCode, middleWorldCoordinate);
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_MELEE_HIT, userCode,
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOCK, blockId, middleWorldCoordinate);
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_MELEE_HIT, blockId,
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
                                 BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
                 break;
             case SkillConstants.SKILL_CODE_MELEE_KICK:
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOCK, userCode, middleWorldCoordinate);
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_MELEE_KICK, userCode,
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOCK, blockId, middleWorldCoordinate);
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_MELEE_KICK, blockId,
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
                                 BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
                 break;
             case SkillConstants.SKILL_CODE_MELEE_SCRATCH:
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOCK, userCode, middleWorldCoordinate);
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_MELEE_SCRATCH, userCode,
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOCK, blockId, middleWorldCoordinate);
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_MELEE_SCRATCH, blockId,
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
                                 BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
                 break;
             case SkillConstants.SKILL_CODE_MELEE_SMASH:
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOCK, userCode, middleWorldCoordinate);
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_MELEE_SMASH, userCode,
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOCK, blockId, middleWorldCoordinate);
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_MELEE_SMASH, blockId,
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
                                 BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
                 break;
             case SkillConstants.SKILL_CODE_MELEE_CLEAVE:
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOCK, userCode, middleWorldCoordinate);
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_MELEE_CLEAVE, userCode,
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOCK, blockId, middleWorldCoordinate);
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_MELEE_CLEAVE, blockId,
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
                                 BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
                 break;
             case SkillConstants.SKILL_CODE_MELEE_CHOP:
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOCK, userCode, middleWorldCoordinate);
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_MELEE_CHOP, userCode,
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOCK, blockId, middleWorldCoordinate);
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_MELEE_CHOP, blockId,
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
                                 BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
                 break;
             case SkillConstants.SKILL_CODE_MELEE_PICK:
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOCK, userCode, middleWorldCoordinate);
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_MELEE_PICK, userCode,
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOCK, blockId, middleWorldCoordinate);
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_MELEE_PICK, blockId,
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
                                 BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
                 break;
             case SkillConstants.SKILL_CODE_MELEE_STAB:
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOCK, userCode, middleWorldCoordinate);
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_MELEE_STAB, userCode,
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOCK, blockId, middleWorldCoordinate);
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_MELEE_STAB, blockId,
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
                                 BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
                 break;
             case SkillConstants.SKILL_CODE_SHOOT_HIT:
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOOT_HIT, userCode,
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOOT_HIT, blockId,
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
                                 BlockUtil.changeAngle(BlockUtil.changeAngle(direction, shakingAngle),
                                         BigDecimal.valueOf(SkillConstants.SKILL_ANGLE_SHOOT_MAX.doubleValue()
@@ -155,7 +155,7 @@ public class SkillManagerImpl implements SkillManager {
                                 playerInfo.getSkills().get(skillNo).getRange()));
                 break;
             case SkillConstants.SKILL_CODE_SHOOT_ARROW:
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOOT_ARROW, userCode,
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOOT_ARROW, blockId,
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
                                 BlockUtil.changeAngle(BlockUtil.changeAngle(direction, shakingAngle),
                                         BigDecimal.valueOf(SkillConstants.SKILL_ANGLE_SHOOT_MAX.doubleValue()
@@ -163,7 +163,7 @@ public class SkillManagerImpl implements SkillManager {
                                 playerInfo.getSkills().get(skillNo).getRange()));
                 break;
             case SkillConstants.SKILL_CODE_SHOOT_GUN:
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOOT_SLUG, userCode,
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOOT_SLUG, blockId,
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
                                 BlockUtil.changeAngle(BlockUtil.changeAngle(direction, shakingAngle),
                                         BigDecimal.valueOf(SkillConstants.SKILL_ANGLE_SHOOT_MAX.doubleValue()
@@ -172,7 +172,7 @@ public class SkillManagerImpl implements SkillManager {
                 break;
             case SkillConstants.SKILL_CODE_SHOOT_SHOTGUN:
                 for (int i = 0; i < 10; i++) {
-                    eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOOT_SLUG, userCode,
+                    eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOOT_SLUG, blockId,
                             BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
                                     BlockUtil.changeAngle(BlockUtil.changeAngle(direction, shakingAngle),
                                             BigDecimal.valueOf(SkillConstants.SKILL_ANGLE_SHOOT_MAX.doubleValue()
@@ -181,7 +181,7 @@ public class SkillManagerImpl implements SkillManager {
                 }
                 break;
             case SkillConstants.SKILL_CODE_SHOOT_MAGNUM:
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOOT_MAGNUM, userCode,
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOOT_MAGNUM, blockId,
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
                                 BlockUtil.changeAngle(BlockUtil.changeAngle(direction, shakingAngle),
                                         BigDecimal.valueOf(SkillConstants.SKILL_ANGLE_SHOOT_MAX.doubleValue()
@@ -189,7 +189,7 @@ public class SkillManagerImpl implements SkillManager {
                                 playerInfo.getSkills().get(skillNo).getRange()));
                 break;
             case SkillConstants.SKILL_CODE_SHOOT_ROCKET:
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOOT_ROCKET, userCode,
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOOT_ROCKET, blockId,
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
                                 BlockUtil.changeAngle(BlockUtil.changeAngle(direction, shakingAngle),
                                         BigDecimal.valueOf(SkillConstants.SKILL_ANGLE_SHOOT_MAX.doubleValue()
@@ -197,7 +197,7 @@ public class SkillManagerImpl implements SkillManager {
                                 playerInfo.getSkills().get(skillNo).getRange()));
                 break;
             case SkillConstants.SKILL_CODE_SHOOT_FIRE:
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOOT_FIRE, userCode,
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOOT_FIRE, blockId,
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
                                 BlockUtil.changeAngle(BlockUtil.changeAngle(direction, shakingAngle),
                                         BigDecimal.valueOf(SkillConstants.SKILL_ANGLE_SHOOT_MAX.doubleValue()
@@ -205,15 +205,15 @@ public class SkillManagerImpl implements SkillManager {
                                 playerInfo.getSkills().get(skillNo).getRange()));
                 break;
             case SkillConstants.SKILL_CODE_SHOOT_SPRAY:
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOOT_SPRAY, userCode,
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOOT_SPRAY, blockId,
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
                                 BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
                 break;
             case SkillConstants.SKILL_CODE_SHOOT_THROW_JUNK:
-                Optional<Junk> junk = itemManager.peekRandomJunk(worldId, userCode);
+                Optional<Junk> junk = itemManager.peekRandomJunk(worldId, blockId);
                 if (junk.isPresent()) {
-                    itemManager.getItem(worldId, userCode, junk.get().getItemNo(), -1, true);
-                    eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOOT_THROW_JUNK, userCode,
+                    itemManager.getItem(worldId, blockId, junk.get().getItemNo(), -1, true);
+                    eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SHOOT_THROW_JUNK, blockId,
                             BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
                                     BlockUtil.changeAngle(direction, shakingAngle), SkillUtil.calculateThrowJunkDistance(junk.get())));
                 } else {
@@ -253,7 +253,7 @@ public class SkillManagerImpl implements SkillManager {
                 }
                 sceneManager.setGridBlockCode(worldId, buildingWorldCoordinate, gridBlockCode);
                 fakeBuilding = sceneManager.addOtherBlock(worldId, buildingWorldCoordinate, blockInfo1.get().getCode());
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_TAIL_SMOKE, userCode,
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_TAIL_SMOKE, blockId,
                         fakeBuilding.getWorldCoordinate());
                 break;
             case SkillConstants.SKILL_CODE_FISH:
@@ -263,17 +263,17 @@ public class SkillManagerImpl implements SkillManager {
                 if (sceneManager.getGridBlockCode(worldId, buildingWorldCoordinate) == BlockConstants.BLOCK_CODE_WATER_SHALLOW
                         || sceneManager.getGridBlockCode(worldId, buildingWorldCoordinate) == BlockConstants.BLOCK_CODE_WATER_MEDIUM
                         || sceneManager.getGridBlockCode(worldId, buildingWorldCoordinate) == BlockConstants.BLOCK_CODE_WATER_DEEP) {
-                    fishingResult = goFishing(worldId, userCode);
-                    eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SPRAY, userCode, buildingWorldCoordinate);
+                    fishingResult = goFishing(worldId, blockId);
+                    eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SPRAY, blockId, buildingWorldCoordinate);
                 } else {
-                    eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_LIGHT_SMOKE, userCode, buildingWorldCoordinate);
+                    eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_LIGHT_SMOKE, blockId, buildingWorldCoordinate);
                 }
                 if (!fishingResult) {
                     return false;
                 }
                 break;
             case SkillConstants.SKILL_CODE_SHOVEL:
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_MELEE_SMASH, userCode,
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_MELEE_SMASH, blockId,
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, middleWorldCoordinate,
                                 BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
                 buildingWorldCoordinate = BlockUtil.locateCoordinateWithDirectionAndDistance(region,
@@ -285,7 +285,7 @@ public class SkillManagerImpl implements SkillManager {
                 }
                 break;
             case SkillConstants.SKILL_CODE_DODGE:
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_LIGHT_SMOKE, userCode, bottomWorldCoordinate);
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_LIGHT_SMOKE, blockId, bottomWorldCoordinate);
                 movementManager.settleAcceleration(worldId, player, BlockUtil.locateCoordinateWithDirectionAndDistance(
                         new Coordinate(), BlockUtil.changeAngle(direction, BigDecimal.valueOf(180)),
                         BlockConstants.DODGE_RADIUS), null, null);
@@ -293,10 +293,10 @@ public class SkillManagerImpl implements SkillManager {
                 player.getMovementInfo().setFaceDirection(direction);
                 break;
             case SkillConstants.SKILL_CODE_LAY_MINE:
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_MINE, userCode,
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_MINE, blockId,
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, bottomWorldCoordinate,
                                 BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_LIGHT_SMOKE, userCode,
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_LIGHT_SMOKE, blockId,
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, bottomWorldCoordinate,
                                 BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
                 break;
@@ -305,7 +305,7 @@ public class SkillManagerImpl implements SkillManager {
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, bottomWorldCoordinate,
                                 BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()),
                         BlockConstants.BLOCK_CODE_ASH_PILE);
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_LIGHT_SMOKE, userCode,
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_LIGHT_SMOKE, blockId,
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, bottomWorldCoordinate,
                                 BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
                 break;
@@ -314,7 +314,7 @@ public class SkillManagerImpl implements SkillManager {
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, bottomWorldCoordinate,
                                 BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()),
                         BlockConstants.BLOCK_CODE_WIRE_NETTING);
-                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_LIGHT_SMOKE, userCode,
+                eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_LIGHT_SMOKE, blockId,
                         BlockUtil.locateCoordinateWithDirectionAndDistance(region, bottomWorldCoordinate,
                                 BlockUtil.changeAngle(direction, shakingAngle), playerInfo.getSkills().get(skillNo).getRange()));
                 break;
@@ -324,22 +324,22 @@ public class SkillManagerImpl implements SkillManager {
         return true;
     }
 
-    private boolean goFishing(String worldId, String userCode) {
+    private boolean goFishing(String worldId, String blockId) {
         int randomValue = ThreadLocalRandom.current().nextInt(100);
         if (randomValue < 5) {
-            itemManager.getItem(worldId, userCode, "c035", 1, true);
+            itemManager.getItem(worldId, blockId, "c035", 1, true);
         } else if (randomValue < 10) {
-            itemManager.getItem(worldId, userCode, "m006", 1, true);
+            itemManager.getItem(worldId, blockId, "m006", 1, true);
         } else if (randomValue < 12) {
-            itemManager.getItem(worldId, userCode, "j082", 1, true);
+            itemManager.getItem(worldId, blockId, "j082", 1, true);
         } else if (randomValue < 15) {
-            itemManager.getItem(worldId, userCode, "j126", 1, true);
+            itemManager.getItem(worldId, blockId, "j126", 1, true);
         } else if (randomValue < 18) {
-            itemManager.getItem(worldId, userCode, "j135", 1, true);
+            itemManager.getItem(worldId, blockId, "j135", 1, true);
         } else if (randomValue < 20) {
-            itemManager.getItem(worldId, userCode, "j145", 1, true);
+            itemManager.getItem(worldId, blockId, "j145", 1, true);
         } else if (randomValue < 22) {
-            itemManager.getItem(worldId, userCode, "j191", 1, true);
+            itemManager.getItem(worldId, blockId, "j191", 1, true);
         } else {
             return false;
         }

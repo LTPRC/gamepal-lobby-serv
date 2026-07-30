@@ -4,9 +4,9 @@ import com.github.ltprc.gamepal.model.creature.PlayerInfo;
 
 public interface BuffManager {
 
-    void updateBuffTime(String worldId, String userCode);
+    void updateBuffTime(String worldId, String blockId);
 
-    void checkBuff(String worldId, String userCode);
+    void checkBuff(String worldId, String blockId);
 
     void resetBuff(PlayerInfo playerInfo);
 

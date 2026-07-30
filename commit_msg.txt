@@ -1,8 +1,12 @@
-refactor: centralize per-world map management into WorldDataRegistry
+wip: getWorldIdByBlockId -> getWorldIdByUserCode refactoring + playerInfos key fix
 
-- Refactor WorldDataRegistry to @Component singleton with WorldData inner class
-- Simplify GameWorld to pure identity object (remove all map getter methods)
-- Add sessionMap and tokenMap to WorldDataRegistry
-- Update all callers (24 files) to use local worldData variable pattern
-- Replace world.getXxxMap() with worldData.getXxxMap() across all managers/services
-- Add new registry package: ConnectionRegistry, GlobalDataRegistry, StaticDataRegistry, WorldDataRegistry
+- Replace getWorldIdByBlockId with getWorldIdByUserCode across codebase
+- Callers with userCode use getWorldIdByUserCode(userCode)
+- Callers without userCode pass worldId as first parameter
+- Fix playerInfos to include userCode-keyed entry for current player
+  (frontend looks up playerInfos[userCode] which differs from blockId)
+- Update resetPlayerBlockMapByUser to accept (worldId, blockId)
+- Fix resolveUserCode to use getWorldIdByUserCode fallback
+- Fix playerInfoMap references in PlayerServiceImpl.setMember
+- Add worldId param to playerService calls in EventManagerImpl,
+  FarmManagerImpl, ItemManagerImpl, MovementManagerImpl, etc.

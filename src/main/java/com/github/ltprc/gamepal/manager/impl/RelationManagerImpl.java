@@ -8,7 +8,6 @@ import com.github.ltprc.gamepal.model.creature.PlayerInfo;
 import com.github.ltprc.gamepal.model.map.block.Block;
 import com.github.ltprc.gamepal.model.message.Message;
 import com.github.ltprc.gamepal.service.MessageService;
-import com.github.ltprc.gamepal.service.UserService;
 import com.github.ltprc.gamepal.registry.WorldDataRegistry;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
@@ -24,8 +23,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public class RelationManagerImpl implements RelationManager {
 
     private static final Log logger = LogFactory.getLog(RelationManagerImpl.class);
-    @Autowired
-    private UserService userService;
 
     @Autowired
     private MessageService messageService;
@@ -34,79 +31,79 @@ public class RelationManagerImpl implements RelationManager {
     private WorldDataRegistry worldDataRegistry;
 
     @Override
-    public Map<String, Integer> getRelationMap(String worldId, String userCode) {
+    public Map<String, Integer> getRelationMap(String worldId, String blockId) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
-        if (GamePalConstants.PLAYER_TYPE_HUMAN != playerInfoMap.get(userCode).getPlayerType()
-                && CreatureConstants.CREATURE_TYPE_HUMAN != playerInfoMap.get(userCode).getCreatureType()) {
+        if (GamePalConstants.PLAYER_TYPE_HUMAN != playerInfoMap.get(blockId).getPlayerType()
+                && CreatureConstants.CREATURE_TYPE_HUMAN != playerInfoMap.get(blockId).getCreatureType()) {
             return new ConcurrentHashMap<>();
         }
         Map<String, Map<String, Integer>> relationMap = worldData.getRelationMap();
-        if (!relationMap.containsKey(userCode)) {
-            relationMap.put(userCode, new ConcurrentHashMap<>());
+        if (!relationMap.containsKey(blockId)) {
+            relationMap.put(blockId, new ConcurrentHashMap<>());
         }
-        return relationMap.get(userCode);
+        return relationMap.get(blockId);
     }
 
     @Override
-    public int setRelation(String worldId, String userCode, String nextUserCode, int newRelation, boolean isAbsolute) {
+    public int setRelation(String worldId, String blockId, String nextBlockId, int newRelation, boolean isAbsolute) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         Map<String, Map<String, Integer>> relationMap = worldData.getRelationMap();
 
-        if (!relationMap.containsKey(userCode)) {
-            relationMap.put(userCode, new ConcurrentHashMap<>());
+        if (!relationMap.containsKey(blockId)) {
+            relationMap.put(blockId, new ConcurrentHashMap<>());
         }
-        if (!relationMap.containsKey(nextUserCode)) {
-            relationMap.put(nextUserCode, new ConcurrentHashMap<>());
+        if (!relationMap.containsKey(nextBlockId)) {
+            relationMap.put(nextBlockId, new ConcurrentHashMap<>());
         }
-        if (!relationMap.get(userCode).containsKey(nextUserCode)) {
-            relationMap.get(userCode).put(nextUserCode, CreatureConstants.RELATION_INIT);
+        if (!relationMap.get(blockId).containsKey(nextBlockId)) {
+            relationMap.get(blockId).put(nextBlockId, CreatureConstants.RELATION_INIT);
         }
-        if (!relationMap.get(nextUserCode).containsKey(userCode)) {
-            relationMap.get(nextUserCode).put(userCode, CreatureConstants.RELATION_INIT);
+        if (!relationMap.get(nextBlockId).containsKey(blockId)) {
+            relationMap.get(nextBlockId).put(blockId, CreatureConstants.RELATION_INIT);
         }
         if (!isAbsolute) {
-            newRelation += relationMap.get(userCode).get(nextUserCode);
+            newRelation += relationMap.get(blockId).get(nextBlockId);
         }
         newRelation = Math.min(CreatureConstants.RELATION_MAX, Math.max(CreatureConstants.RELATION_MIN, newRelation));
 
-        int oldRelation = relationMap.get(userCode).get(nextUserCode);
+        int oldRelation = relationMap.get(blockId).get(nextBlockId);
         if (newRelation != oldRelation) {
             // Send notifications
             String direction = newRelation > oldRelation ? "提高" : "降低";
-            String nextNickname = playerInfoMap.get(nextUserCode).getNickname();
-            String myNickname = playerInfoMap.get(userCode).getNickname();
-            sendNotification(userCode, "你将对" + nextNickname + "的关系" + direction + "为" + newRelation);
-            sendNotification(nextUserCode, myNickname + "将对你的关系" + direction + "为" + newRelation);
+            String nextNickname = playerInfoMap.get(nextBlockId).getNickname();
+            String myNickname = playerInfoMap.get(blockId).getNickname();
+            sendNotification(worldId, blockId, "你将对" + nextNickname + "的关系" + direction + "为" + newRelation);
+            sendNotification(worldId, nextBlockId, myNickname + "将对你的关系" + direction + "为" + newRelation);
 
-            relationMap.get(userCode).put(nextUserCode, newRelation);
-            relationMap.get(nextUserCode).put(userCode, newRelation);
+            relationMap.get(blockId).put(nextBlockId, newRelation);
+            relationMap.get(nextBlockId).put(blockId, newRelation);
         }
         return newRelation;
     }
 
     @Override
-    public String findTopBossId(String worldId, String userCode) {
+    public String findTopBossBlockId(String worldId, String blockId) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
-        if (!creatureMap.containsKey(userCode) || !playerInfoMap.containsKey(userCode)) {
-            return userCode;
+        if (!creatureMap.containsKey(blockId) || !playerInfoMap.containsKey(blockId)) {
+            return blockId;
         }
-        Block player = creatureMap.get(userCode);
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
+        Block player = creatureMap.get(blockId);
+        PlayerInfo playerInfo = playerInfoMap.get(blockId);
         java.util.Set<String> visited = new java.util.HashSet<>();
-        visited.add(userCode);
-        while (StringUtils.isNotBlank(playerInfo.getBossId())
-                && !playerInfo.getBossId().equals(player.getBlockInfo().getId())) {
-            String bossId = playerInfo.getBossId();
-            if (!visited.add(bossId) || !creatureMap.containsKey(bossId) || !playerInfoMap.containsKey(bossId)) {
-                logger.warn("findTopBossId: broken or cyclic boss chain at " + bossId);
+        visited.add(blockId);
+        while (StringUtils.isNotBlank(playerInfo.getBossBlockId())
+                && !playerInfo.getBossBlockId().equals(player.getBlockInfo().getId())) {
+            String bossBlockId = playerInfo.getBossBlockId();
+            if (!visited.add(bossBlockId) || !creatureMap.containsKey(bossBlockId) || !playerInfoMap.containsKey(bossBlockId)) {
+                logger.warn("findTopBossBlockId: broken or cyclic boss chain at " + bossBlockId);
                 break;
             }
-            player = creatureMap.get(bossId);
-            playerInfo = playerInfoMap.get(bossId);
+            player = creatureMap.get(bossBlockId);
+            playerInfo = playerInfoMap.get(bossBlockId);
         }
         return player.getBlockInfo().getId();
     }
@@ -116,68 +113,67 @@ public class RelationManagerImpl implements RelationManager {
      * @return result code: 0=success(submitted), 1=self-styled, 2=cyclic rejected, 3=relation rejected, 4=not subordinate, 5=dismissed
      */
     @Override
-    public int setMember(String worldId, String userCode, String userCode1, String userCode2) {
+    public int setMember(String worldId, String blockId, String blockId1, String blockId2) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
 
-        if (userCode.equals(userCode1)) {
-            if (StringUtils.isBlank(userCode2)) {
+        if (blockId.equals(blockId1)) {
+            if (StringUtils.isBlank(blockId2)) {
                 // Self-style: become independent
-                playerInfoMap.get(userCode).setBossId(null);
-                playerInfoMap.get(userCode).setTopBossId(findTopBossId(worldId, userCode));
+                playerInfoMap.get(blockId).setBossBlockId(null);
+                playerInfoMap.get(blockId).setTopBossBlockId(findTopBossBlockId(worldId, blockId));
                 return 1; // self-styled
             }
-            if (!creatureMap.containsKey(userCode2)) {
+            if (!creatureMap.containsKey(blockId2)) {
                 return -1; // target not found
             }
             // Check for cyclic relationship
-            String nextUserCodeBossId = userCode2;
-            while (StringUtils.isNotBlank(nextUserCodeBossId)) {
-                if (nextUserCodeBossId.equals(userCode)) {
+            String nextBlockIdBossBlockId = blockId2;
+            while (StringUtils.isNotBlank(nextBlockIdBossBlockId)) {
+                if (nextBlockIdBossBlockId.equals(blockId)) {
                     return 2; // cyclic
                 }
-                nextUserCodeBossId = playerInfoMap.get(nextUserCodeBossId).getBossId();
+                nextBlockIdBossBlockId = playerInfoMap.get(nextBlockIdBossBlockId).getBossBlockId();
             }
             // Check relation
-            if (ThreadLocalRandom.current().nextInt(CreatureConstants.RELATION_MAX) > getRelationMap(worldId, userCode).getOrDefault(userCode2, 0)) {
+            if (ThreadLocalRandom.current().nextInt(CreatureConstants.RELATION_MAX) > getRelationMap(worldId, blockId).getOrDefault(blockId2, 0)) {
                 return 3; // relation rejected
             }
             // Submit to target
-            playerInfoMap.get(userCode).setBossId(userCode2);
-            playerInfoMap.get(userCode).setTopBossId(findTopBossId(worldId, userCode));
+            playerInfoMap.get(blockId).setBossBlockId(blockId2);
+            playerInfoMap.get(blockId).setTopBossBlockId(findTopBossBlockId(worldId, blockId));
             return 0; // success - submitted
         } else {
-            PlayerInfo playerInfo1 = playerInfoMap.get(userCode1);
-            if (!playerInfo1.getBossId().equals(userCode)) {
+            PlayerInfo playerInfo1 = playerInfoMap.get(blockId1);
+            if (!playerInfo1.getBossBlockId().equals(blockId)) {
                 return 4; // not subordinate
-            } else if (StringUtils.isNotBlank(userCode2)) {
+            } else if (StringUtils.isNotBlank(blockId2)) {
                 return -2; // cannot assign subordinate to another (unsupported case)
             } else {
                 // Dismiss subordinate
-                playerInfo1.setBossId("");
-                playerInfo1.setTopBossId(findTopBossId(worldId, userCode1));
+                playerInfo1.setBossBlockId("");
+                playerInfo1.setTopBossBlockId(findTopBossBlockId(worldId, blockId1));
                 return 5; // dismissed
             }
         }
     }
 
-    private void sendNotification(String userCode, String content) {
-        String worldId = userService.getWorldIdByUserCode(userCode);
+    private void sendNotification(String worldId, String blockId, String content) {
         if (worldId == null) return;
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
-        if (!creatureMap.containsKey(userCode)) return;
+        if (!creatureMap.containsKey(blockId)) return;
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
-        if (!playerInfoMap.containsKey(userCode)) return;
-        if (playerInfoMap.get(userCode).getPlayerType() != GamePalConstants.PLAYER_TYPE_HUMAN) return;
+        if (!playerInfoMap.containsKey(blockId)) return;
+        if (playerInfoMap.get(blockId).getPlayerType() != GamePalConstants.PLAYER_TYPE_HUMAN) return;
 
         Message message = new Message();
         message.setType(MessageConstants.MESSAGE_TYPE_PRINTED);
         message.setScope(MessageConstants.SCOPE_SELF);
-        message.setFromUserCode(userCode);
-        message.setToUserCode(userCode);
+        message.setFromBlockId(blockId);
+        message.setToBlockId(blockId);
         message.setContent(content);
-        messageService.collectMessage(userCode, message);
+        messageService.collectMessage(worldId, blockId, message);
     }
 }

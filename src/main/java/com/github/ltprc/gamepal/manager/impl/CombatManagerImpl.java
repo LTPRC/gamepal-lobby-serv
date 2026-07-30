@@ -22,7 +22,6 @@ import com.github.ltprc.gamepal.model.map.coordinate.Coordinate;
 import com.github.ltprc.gamepal.model.message.Message;
 import com.github.ltprc.gamepal.registry.WorldDataRegistry;
 import com.github.ltprc.gamepal.service.MessageService;
-import com.github.ltprc.gamepal.service.UserService;
 import com.github.ltprc.gamepal.util.BlockUtil;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -64,18 +63,15 @@ public class CombatManagerImpl implements CombatManager {
     private MessageService messageService;
 
     @Autowired
-    private UserService userService;
-
-    @Autowired
     private WorldDataRegistry worldDataRegistry;
 
     @Override
-    public void knockPlayer(String worldId, String userCode) {
+    public void knockPlayer(String worldId, String blockId) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
-        Block player = creatureMap.get(userCode);
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
+        Block player = creatureMap.get(blockId);
+        PlayerInfo playerInfo = playerInfoMap.get(blockId);
 
         if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_INVINCIBLE] != 0) {
             return;
@@ -92,37 +88,37 @@ public class CombatManagerImpl implements CombatManager {
             }
         }
         if (playerInfo.getPlayerType() != GamePalConstants.PLAYER_TYPE_HUMAN) {
-            npcManager.resetNpcBrainQueues(userCode);
+            npcManager.resetNpcBrainQueues(worldId, blockId);
         }
         if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_ONE_HIT] != 0) {
             playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] = 0;
         } else if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] == 0) {
             playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] = BuffConstants.BUFF_DEFAULT_FRAME_KNOCKED;
         }
-        eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_BLEED_SEVERE, userCode,
+        eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_BLEED_SEVERE, blockId,
                 player.getWorldCoordinate());
     }
 
     @Override
-    public void killPlayer(String worldId, String userCode) {
+    public void killPlayer(String worldId, String blockId) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
-        Block player = creatureMap.get(userCode);
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
+        Block player = creatureMap.get(blockId);
+        PlayerInfo playerInfo = playerInfoMap.get(blockId);
 
         BlockUtil.limitSpeed(player.getMovementInfo().getSpeed(), BigDecimal.ZERO, BigDecimal.ZERO, null);
-        addPlayerTrophy(worldId, userCode, playerInfo.getBuff()[BuffConstants.BUFF_CODE_TROPHY] != 0);
+        addPlayerTrophy(worldId, blockId, playerInfo.getBuff()[BuffConstants.BUFF_CODE_TROPHY] != 0);
         eventManager.changeHp(worldId, player, 0, true);
-        characterManager.changeVp(worldId, userCode, 0, true);
-        characterManager.changeHunger(worldId, userCode, 0, true);
-        characterManager.changeThirst(worldId, userCode, 0, true);
-        characterManager.changePrecision(worldId, userCode, 0, true);
-        eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_DECAY, userCode, player.getWorldCoordinate());
+        characterManager.changeVp(worldId, blockId, 0, true);
+        characterManager.changeHunger(worldId, blockId, 0, true);
+        characterManager.changeThirst(worldId, blockId, 0, true);
+        characterManager.changePrecision(worldId, blockId, 0, true);
+        eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_DECAY, blockId, player.getWorldCoordinate());
         buffManager.resetBuff(playerInfo);
         if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_REALISTIC] != 0) {
             playerInfo.getBuff()[BuffConstants.BUFF_CODE_DEAD] = -1;
-            characterManager.destroyPlayer(worldId, userCode);
+            characterManager.destroyPlayer(worldId, blockId);
         } else if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_REVIVED] != 0) {
             playerInfo.getBuff()[BuffConstants.BUFF_CODE_DEAD] = BuffConstants.BUFF_DEFAULT_FRAME_DEAD;
         } else {
@@ -131,50 +127,50 @@ public class CombatManagerImpl implements CombatManager {
     }
 
     @Override
-    public void pullPlayer(String worldId, String fromUserCode, String toUserCode) {
+    public void pullPlayer(String worldId, String fromBlockId, String toBlockId) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
-        Block player = creatureMap.get(toUserCode);
-        PlayerInfo playerInfo = playerInfoMap.get(toUserCode);
+        Block player = creatureMap.get(toBlockId);
+        PlayerInfo playerInfo = playerInfoMap.get(toBlockId);
         playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] = 0;
         eventManager.changeHp(worldId, player, BigDecimal.valueOf(player.getBlockInfo().getHpMax().get())
                 .multiply(BlockConstants.HP_PULL_RATIO).intValue(), true);
-        sendNotification(fromUserCode, "你将对方从濒死状态救助了。");
-        sendNotification(toUserCode, "你从濒死状态被救助了。");
+        sendNotification(worldId, fromBlockId, "你将对方从濒死状态救助了。");
+        sendNotification(worldId, toBlockId, "你从濒死状态被救助了。");
     }
 
     @Override
-    public void revivePlayer(String worldId, String userCode) {
+    public void revivePlayer(String worldId, String blockId) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
-        Block player = creatureMap.get(userCode);
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
+        Block player = creatureMap.get(blockId);
+        PlayerInfo playerInfo = playerInfoMap.get(blockId);
         playerInfo.getBuff()[BuffConstants.BUFF_CODE_DEAD] = 0;
         playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] = 0;
         eventManager.changeHp(worldId, player, BigDecimal.valueOf(player.getBlockInfo().getHpMax().get())
                 .multiply(BlockConstants.HP_RESPAWN_RATIO).intValue(), true);
-        characterManager.changeVp(worldId, userCode, playerInfo.getVpMax(), true);
-        characterManager.changeHunger(worldId, userCode, playerInfo.getHungerMax(), true);
-        characterManager.changeThirst(worldId, userCode, playerInfo.getThirstMax(), true);
-        characterManager.changePrecision(worldId, userCode, playerInfo.getPrecisionMax(), true);
+        characterManager.changeVp(worldId, blockId, playerInfo.getVpMax(), true);
+        characterManager.changeHunger(worldId, blockId, playerInfo.getHungerMax(), true);
+        characterManager.changeThirst(worldId, blockId, playerInfo.getThirstMax(), true);
+        characterManager.changePrecision(worldId, blockId, playerInfo.getPrecisionMax(), true);
 
         movementManager.settleCoordinate(worldId, player, playerInfo.getRespawnPoint(), true);
 
-        eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SACRIFICE, userCode, player.getWorldCoordinate());
+        eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_SACRIFICE, blockId, player.getWorldCoordinate());
 
         buffManager.resetBuff(playerInfo);
     }
 
     @Override
-    public void addPlayerTrophy(String worldId, String userCode, boolean hasTrophy) {
+    public void addPlayerTrophy(String worldId, String blockId, boolean hasTrophy) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
-        Block player = creatureMap.get(userCode);
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
-        BagInfo bagInfo = worldData.getBagInfoMap().get(userCode);
+        Block player = creatureMap.get(blockId);
+        PlayerInfo playerInfo = playerInfoMap.get(blockId);
+        BagInfo bagInfo = worldData.getBagInfoMap().get(blockId);
 
         Block remainContainer = sceneManager.addOtherBlock(worldId, player.getWorldCoordinate(),
                 playerInfo.getCreatureType() == CreatureConstants.CREATURE_TYPE_HUMAN
@@ -197,7 +193,7 @@ public class CombatManagerImpl implements CombatManager {
         if (hasTrophy) {
             Map<String, Integer> itemsMap = new HashMap<>(bagInfo.getItems());
             itemsMap.forEach((key, value) -> {
-                itemManager.getItem(worldId, userCode, key, -value, false);
+                itemManager.getItem(worldId, blockId, key, -value, false);
                 itemManager.getItem(worldId, remainId, key, value, false);
             });
         }
@@ -329,26 +325,25 @@ public class CombatManagerImpl implements CombatManager {
                 logger.warn("Unknown creature type: " + playerInfo.getCreatureType());
                 return;
         }
-        worldData.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_ITEMS] = true;
-        worldData.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_INTERACTED_ITEMS] = true;
+        worldData.getFlagMap().get(blockId)[FlagConstants.FLAG_UPDATE_ITEMS] = true;
+        worldData.getFlagMap().get(blockId)[FlagConstants.FLAG_UPDATE_INTERACTED_ITEMS] = true;
     }
 
-    private void sendNotification(String userCode, String content) {
-        String worldId = userService.getWorldIdByUserCode(userCode);
+    private void sendNotification(String worldId, String blockId, String content) {
         if (worldId == null) return;
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
-        if (!creatureMap.containsKey(userCode)) return;
+        if (!creatureMap.containsKey(blockId)) return;
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
-        if (!playerInfoMap.containsKey(userCode)) return;
-        if (playerInfoMap.get(userCode).getPlayerType() != GamePalConstants.PLAYER_TYPE_HUMAN) return;
+        if (!playerInfoMap.containsKey(blockId)) return;
+        if (playerInfoMap.get(blockId).getPlayerType() != GamePalConstants.PLAYER_TYPE_HUMAN) return;
 
         Message message = new Message();
         message.setType(MessageConstants.MESSAGE_TYPE_PRINTED);
         message.setScope(MessageConstants.SCOPE_SELF);
-        message.setFromUserCode(userCode);
-        message.setToUserCode(userCode);
+        message.setFromBlockId(blockId);
+        message.setToBlockId(blockId);
         message.setContent(content);
-        messageService.collectMessage(userCode, message);
+        messageService.collectMessage(worldId, blockId, message);
     }
 }

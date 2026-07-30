@@ -11,7 +11,7 @@ public interface WebSocketService {
 
     void onClose(String userCode);
 
-    void resetPlayerBlockMapByUser(String userCode);
+    void resetPlayerBlockMapByUser(String worldId, String blockId);
 
     void resetPlayerBlockMapByBlock(String worldId, String id);
 

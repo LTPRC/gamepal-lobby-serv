@@ -15,7 +15,7 @@ public interface MovementManager {
     void settleSpeed(String worldId, Block worldMovingBlock);
     void settleCoordinate(String worldId, Block block, final WorldCoordinate newWorldCoordinate, boolean isTeleport);
     void syncFloorCode(String worldId, Block block);
-    void updateCreatureMaxSpeed(String worldId, String userCode);
+    void updateCreatureMaxSpeed(String worldId, String blockId);
     boolean detectCollision(String worldId, Block block1, Block block2, boolean relocate);
     boolean detectLinearCollision(String worldId, WorldCoordinate from, Block block1, Block block2, boolean relocate);
     boolean detectSectorInfluence(String worldId, WorldCoordinate from, Block block1, Block block2,

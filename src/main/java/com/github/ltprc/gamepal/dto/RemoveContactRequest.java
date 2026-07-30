@@ -5,5 +5,5 @@ import lombok.Data;
 @Data
 public class RemoveContactRequest {
     private String userCode;
-    private String nextUserCode;
+    private String nextBlockId;
 }

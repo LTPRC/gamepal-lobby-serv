@@ -15,7 +15,7 @@ public interface UserService {
 
     UserResponse logoff(LogoffRequest request);
 
-    UserResponse logoff(String userCode, String token, boolean needToken);
+    UserResponse logoff(String blockId, String worldId, String token, boolean needToken);
 
     UserResponse getWorldNames();
 

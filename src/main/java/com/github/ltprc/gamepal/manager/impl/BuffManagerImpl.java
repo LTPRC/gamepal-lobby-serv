@@ -38,20 +38,20 @@ public class BuffManagerImpl implements BuffManager {
     private WorldDataRegistry worldDataRegistry;
 
     @Override
-    public void updateBuffTime(String worldId, String userCode) {
+    public void updateBuffTime(String worldId, String blockId) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
-        if (!creatureMap.containsKey(userCode)) {
+        if (!creatureMap.containsKey(blockId)) {
             logger.error(ErrorUtil.ERROR_1007);
             return;
         }
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
-        if (!playerInfoMap.containsKey(userCode)) {
+        if (!playerInfoMap.containsKey(blockId)) {
             logger.error(ErrorUtil.ERROR_1007);
             return;
         }
-        Block player = creatureMap.get(userCode);
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
+        Block player = creatureMap.get(blockId);
+        PlayerInfo playerInfo = playerInfoMap.get(blockId);
         Map<Integer, Region> regionMap = worldData.getRegionMap();
         Region region = regionMap.get(player.getWorldCoordinate().getRegionNo());
 
@@ -62,24 +62,24 @@ public class BuffManagerImpl implements BuffManager {
             playerInfo.getBuff()[i] = playerInfo.getBuff()[i] - 1;
             if (i == BuffConstants.BUFF_CODE_DEAD) {
                 if (playerInfo.getBuff()[i] == 0) {
-                    playerService.generateNotificationMessage(userCode, "复活成功。");
-                    playerService.revivePlayer(userCode);
+                    playerService.generateNotificationMessage(worldId, blockId, "复活成功。");
+                    playerService.revivePlayer(worldId, blockId);
                 } else if (playerInfo.getBuff()[i] % GamePalConstants.FRAME_PER_SECOND == 0) {
-                    playerService.generateNotificationMessage(userCode, "距离复活还有"
+                    playerService.generateNotificationMessage(worldId, blockId, "距离复活还有"
                             + playerInfo.getBuff()[i] / GamePalConstants.FRAME_PER_SECOND + "秒。");
                 }
             } else if (i == BuffConstants.BUFF_CODE_KNOCKED) {
                 if (playerInfo.getBuff()[i] == 0) {
-                    playerService.generateNotificationMessage(userCode, "濒死结束。");
+                    playerService.generateNotificationMessage(worldId, blockId, "濒死结束。");
                 } else {
                     if (playerInfo.getBuff()[i] % GamePalConstants.FRAME_PER_SECOND == 0) {
-                        eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_BLEED, userCode,
+                        eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_BLEED, blockId,
                                 BlockUtil.locateCoordinateWithDirectionAndDistance(
                                         region, player.getWorldCoordinate(),
                                         BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 360),
                                         BlockConstants.BLEED_RADIUS_MAX.multiply(
                                                 BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble()))));
-                        playerService.generateNotificationMessage(userCode, "距离濒死结束还有"
+                        playerService.generateNotificationMessage(worldId, blockId, "距离濒死结束还有"
                                 + playerInfo.getBuff()[i] / GamePalConstants.FRAME_PER_SECOND + "秒。");
                     }
                 }
@@ -94,28 +94,28 @@ public class BuffManagerImpl implements BuffManager {
     /**
      * After activating buff
      * @param worldId
-     * @param userCode
+     * @param blockId
      */
     @Override
-    public void checkBuff(String worldId, String userCode) {
+    public void checkBuff(String worldId, String blockId) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
-        if (!creatureMap.containsKey(userCode)) {
+        if (!creatureMap.containsKey(blockId)) {
             logger.error(ErrorUtil.ERROR_1007);
             return;
         }
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
-        if (!playerInfoMap.containsKey(userCode)) {
+        if (!playerInfoMap.containsKey(blockId)) {
             logger.error(ErrorUtil.ERROR_1007);
             return;
         }
-        Block player = creatureMap.get(userCode);
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
+        Block player = creatureMap.get(blockId);
+        PlayerInfo playerInfo = playerInfoMap.get(blockId);
 
         if (player.getBlockInfo().getHp().get() <= 0
                 && playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] == 0
                 && playerInfo.getBuff()[BuffConstants.BUFF_CODE_DEAD] == 0) {
-            playerService.killPlayer(userCode);
+            playerService.killPlayer(worldId, blockId);
         }
         if (playerInfo.getHunger() < playerInfo.getHungerMax() / 10
                 && playerInfo.getBuff()[BuffConstants.BUFF_CODE_HUNGRY] == 0) {
@@ -143,7 +143,7 @@ public class BuffManagerImpl implements BuffManager {
         }
 
         Map<String, BagInfo> bagInfoMap = worldData.getBagInfoMap();
-        BagInfo bagInfo = bagInfoMap.get(userCode);
+        BagInfo bagInfo = bagInfoMap.get(blockId);
         if (bagInfo.getCapacity().compareTo(bagInfo.getCapacityMax()) > 0
                 && playerInfo.getBuff()[BuffConstants.BUFF_CODE_OVERWEIGHTED] == 0) {
             playerInfo.getBuff()[BuffConstants.BUFF_CODE_OVERWEIGHTED] = -1;

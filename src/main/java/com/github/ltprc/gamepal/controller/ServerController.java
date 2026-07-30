@@ -12,6 +12,8 @@ import com.github.ltprc.gamepal.service.MessageService;
 import com.github.ltprc.gamepal.service.UserService;
 import com.github.ltprc.gamepal.util.ErrorUtil;
 
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -23,6 +25,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1")
 public class ServerController {
 
+    private static final Log logger = LogFactory.getLog(ServerController.class);
+
     @Autowired
     private UserService userService;
 
@@ -30,45 +34,49 @@ public class ServerController {
     private MessageService messageService;
 
     @RequestMapping(value = "/register", method = RequestMethod.POST)
-    public ResponseEntity<String> registerAccount(@RequestBody JSONObject requestBody) {
+    public ResponseEntity<String> registerAccount(@RequestBody String requestBody) {
         try {
-            RegisterRequest request = requestBody.getJSONObject("body").toJavaObject(RegisterRequest.class);
+            RegisterRequest request = JSON.parseObject(requestBody).getJSONObject("body").toJavaObject(RegisterRequest.class);
             UserResponse response = userService.registerAccount(request);
             return toResponseEntity(response);
         } catch (Exception e) {
+            logger.error("registerAccount failed", e);
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1002));
         }
     }
 
     @RequestMapping(value = "/cancel", method = RequestMethod.POST)
-    public ResponseEntity<String> cancelAccount(@RequestBody JSONObject requestBody) {
+    public ResponseEntity<String> cancelAccount(@RequestBody String requestBody) {
         try {
-            CancelAccountRequest request = requestBody.getJSONObject("body").toJavaObject(CancelAccountRequest.class);
+            CancelAccountRequest request = JSON.parseObject(requestBody).getJSONObject("body").toJavaObject(CancelAccountRequest.class);
             UserResponse response = userService.cancelAccount(request);
             return toResponseEntity(response);
         } catch (Exception e) {
+            logger.error("cancelAccount failed", e);
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1002));
         }
     }
 
     @RequestMapping(value = "/login", method = RequestMethod.POST)
-    public ResponseEntity<String> login(@RequestBody JSONObject requestBody) {
+    public ResponseEntity<String> login(@RequestBody String requestBody) {
         try {
-            LoginRequest request = requestBody.getJSONObject("body").toJavaObject(LoginRequest.class);
+            LoginRequest request = JSON.parseObject(requestBody).getJSONObject("body").toJavaObject(LoginRequest.class);
             UserResponse response = userService.login(request);
             return toResponseEntity(response);
         } catch (Exception e) {
+            logger.error("login failed", e);
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1002));
         }
     }
 
     @RequestMapping(value = "/logoff", method = RequestMethod.POST)
-    public ResponseEntity<String> logoff(@RequestBody JSONObject requestBody) {
+    public ResponseEntity<String> logoff(@RequestBody String requestBody) {
         try {
-            LogoffRequest request = requestBody.getJSONObject("body").toJavaObject(LogoffRequest.class);
+            LogoffRequest request = JSON.parseObject(requestBody).getJSONObject("body").toJavaObject(LogoffRequest.class);
             UserResponse response = userService.logoff(request);
             return toResponseEntity(response);
         } catch (Exception e) {
+            logger.error("logoff failed", e);
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1002));
         }
     }
@@ -77,12 +85,13 @@ public class ServerController {
      * Still in use
      */
     @RequestMapping(value = "/sendmsg", method = RequestMethod.POST)
-    public ResponseEntity<String> sendMessage(@RequestBody JSONObject requestBody) {
+    public ResponseEntity<String> sendMessage(@RequestBody String requestBody) {
         try {
-            SendMessageRequest request = requestBody.getJSONObject("body").toJavaObject(SendMessageRequest.class);
+            SendMessageRequest request = JSON.parseObject(requestBody).getJSONObject("body").toJavaObject(SendMessageRequest.class);
             UserResponse response = messageService.sendMessage(request);
             return toResponseEntity(response);
         } catch (Exception e) {
+            logger.error("sendMessage failed", e);
             return ResponseEntity.badRequest().body(JSON.toJSONString(ErrorUtil.ERROR_1002));
         }
     }

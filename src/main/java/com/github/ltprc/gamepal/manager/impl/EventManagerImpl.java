@@ -60,15 +60,25 @@ public class EventManagerImpl implements EventManager {
             worldData.getSourceMap().put(eventBlock.getBlockInfo().getId(), sourceId);
         }
         Block fromCreature = worldData.getCreatureMap().getOrDefault(sourceId, eventBlock);
+        // Resolve the originating creature's blockId for event tracking
+        String fromBlockId;
+        if (worldData.getCreatureMap().containsKey(sourceId)) {
+            fromBlockId = sourceId;
+        } else if (StringUtils.isNotBlank(sourceId) && worldData.getSourceMap().containsKey(eventBlock.getBlockInfo().getId())) {
+            String originalSource = worldData.getSourceMap().get(eventBlock.getBlockInfo().getId());
+            fromBlockId = worldData.getCreatureMap().containsKey(originalSource) ? originalSource : eventBlock.getBlockInfo().getId();
+        } else {
+            fromBlockId = eventBlock.getBlockInfo().getId();
+        }
         // Unified directions of event block and origin block
         eventBlock.getMovementInfo().setFaceDirection(fromCreature.getMovementInfo().getFaceDirection());
         if (eventBlock.getBlockInfo().getType() == BlockConstants.BLOCK_TYPE_SHOOT) {
             sceneManager.collideBlocks(worldId, fromCreature.getWorldCoordinate(), eventBlock, true);
         }
-        activateEvent(worldId, eventBlock, fromCreature);
+        activateEvent(worldId, eventBlock, fromCreature, fromBlockId);
     }
 
-    private void activateEvent(String worldId, Block eventBlock, Block fromCreature) {
+    private void activateEvent(String worldId, Block eventBlock, Block fromCreature, String fromBlockId) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         WorldCoordinate worldCoordinate = eventBlock.getWorldCoordinate();
         WorldCoordinate fromWorldCoordinate = fromCreature.getWorldCoordinate();
@@ -108,10 +118,10 @@ public class EventManagerImpl implements EventManager {
                             regionMap.get(worldCoordinate.getRegionNo()), liftedFromWorldCoordinate,
                             worldCoordinate, tailSmokeAmount);
                     equidistantPoints.forEach(tailSmokeCoordinate ->
-                            addEvent(worldId, BlockConstants.BLOCK_CODE_LIGHT_SMOKE, fromCreature.getBlockInfo().getId(), tailSmokeCoordinate));
+                            addEvent(worldId, BlockConstants.BLOCK_CODE_LIGHT_SMOKE, fromBlockId, tailSmokeCoordinate));
                 }
                 affectedBlocks.forEach(target -> affectBlock(worldId, eventBlock, target));
-                updateBullet(worldId, eventBlock, fromCreature, affectedBlocks);
+                updateBullet(worldId, eventBlock, fromCreature, fromBlockId, affectedBlocks);
                 if (BlockConstants.BLOCK_CODE_SHOOT_HIT != eventBlock.getBlockInfo().getCode()
                         && BlockConstants.BLOCK_CODE_SHOOT_ARROW != eventBlock.getBlockInfo().getCode()) {
                     WorldCoordinate sparkWc = BlockUtil.locateCoordinateWithDirectionAndDistance(
@@ -120,13 +130,13 @@ public class EventManagerImpl implements EventManager {
                             BlockUtil.changeAngle(fromCreature.getMovementInfo().getFaceDirection(), BigDecimal.valueOf(
                                     SkillConstants.SKILL_ANGLE_SHOOT_MAX.doubleValue() * 2
                                             * (ThreadLocalRandom.current().nextDouble() - 0.5D))), SkillConstants.SKILL_RANGE_SPARK_SHORT);
-                    addEvent(worldId, BlockConstants.BLOCK_CODE_SPARK_SHORT, fromCreature.getBlockInfo().getId(), sparkWc);
+                    addEvent(worldId, BlockConstants.BLOCK_CODE_SPARK_SHORT, fromBlockId, sparkWc);
                 }
                 break;
             case BlockConstants.BLOCK_CODE_SHOOT_THROW_JUNK:
                 affectedBlocks.forEach(target -> affectBlock(worldId, eventBlock, target));
-                updateBullet(worldId, eventBlock, fromCreature, affectedBlocks);
-                addEvent(worldId, BlockConstants.BLOCK_CODE_DISINTEGRATE, fromCreature.getBlockInfo().getId(),
+                updateBullet(worldId, eventBlock, fromCreature, fromBlockId, affectedBlocks);
+                addEvent(worldId, BlockConstants.BLOCK_CODE_DISINTEGRATE, fromBlockId,
                         eventBlock.getWorldCoordinate());
                 break;
             case BlockConstants.BLOCK_CODE_SHOOT_ROCKET:
@@ -141,10 +151,10 @@ public class EventManagerImpl implements EventManager {
                             regionMap.get(worldCoordinate.getRegionNo()), liftedFromWorldCoordinate,
                             worldCoordinate, tailSmokeAmount);
                     equidistantPoints.forEach(tailSmokeCoordinate ->
-                            addEvent(worldId, BlockConstants.BLOCK_CODE_TAIL_SMOKE, fromCreature.getBlockInfo().getId(), tailSmokeCoordinate));
+                            addEvent(worldId, BlockConstants.BLOCK_CODE_TAIL_SMOKE, fromBlockId, tailSmokeCoordinate));
                 }
-                updateBullet(worldId, eventBlock, fromCreature, affectedBlocks);
-                addEvent(worldId, BlockConstants.BLOCK_CODE_EXPLODE, fromCreature.getBlockInfo().getId(), worldCoordinate);
+                updateBullet(worldId, eventBlock, fromCreature, fromBlockId, affectedBlocks);
+                addEvent(worldId, BlockConstants.BLOCK_CODE_EXPLODE, fromBlockId, worldCoordinate);
                 break;
             case BlockConstants.BLOCK_CODE_SHOOT_FIRE:
                 BigDecimal flameLength = BlockUtil.calculatePlanarDistance(regionMap.get(
@@ -167,7 +177,7 @@ public class EventManagerImpl implements EventManager {
                 }
                 break;
             case BlockConstants.BLOCK_CODE_SHOOT_SPRAY:
-                addEvent(worldId, BlockConstants.BLOCK_CODE_SPRAY, fromCreature.getBlockInfo().getId(), worldCoordinate);
+                addEvent(worldId, BlockConstants.BLOCK_CODE_SPRAY, fromBlockId, worldCoordinate);
                 break;
             case BlockConstants.BLOCK_CODE_EXPLODE:
                 sceneManager.setGridBlockCode(worldId, worldCoordinate, BlockConstants.BLOCK_CODE_LAVA);
@@ -176,58 +186,66 @@ public class EventManagerImpl implements EventManager {
             case BlockConstants.BLOCK_CODE_CURSE:
                 affectedBlocks.stream()
                         .filter(affectedBlock -> affectedBlock.getBlockInfo().getType() == BlockConstants.BLOCK_TYPE_PLAYER)
-                        .filter(target -> !target.getBlockInfo().getId().equals(worldData.getSourceMap().get(eventBlock.getBlockInfo().getId())))
+                        .filter(target -> {
+                            String targetBlockId = target.getBlockInfo().getId();
+                            return targetBlockId != null && !targetBlockId.equals(worldData.getSourceMap().get(eventBlock.getBlockInfo().getId()));
+                        })
                         .filter(target -> BlockUtil.calculateDistance(
                                         worldData.getRegionMap().get(worldCoordinate.getRegionNo()),
                                         worldCoordinate, target.getWorldCoordinate())
                                 .compareTo(SkillConstants.SKILL_RANGE_CURSE) < 0)
                         .forEach(worldBlock ->  {
-                            PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(worldBlock.getBlockInfo().getId());
+                            String targetBlockId = worldBlock.getBlockInfo().getId();
+                            PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(targetBlockId);
                             if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_SAD] != -1) {
                                 playerInfo.getBuff()[BuffConstants.BUFF_CODE_SAD] = BuffConstants.BUFF_DEFAULT_FRAME_SAD;
-                                playerService.changeVp(worldBlock.getBlockInfo().getId(), 0, true);
+                                playerService.changeVp(worldId, targetBlockId, 0, true);
                             }
                         });
                 break;
             case BlockConstants.BLOCK_CODE_CHEER:
                 affectedBlocks.stream()
                         .filter(affectedBlock -> affectedBlock.getBlockInfo().getType() == BlockConstants.BLOCK_TYPE_PLAYER)
-                        .filter(target -> !target.getBlockInfo().getId().equals(worldData.getSourceMap().get(eventBlock.getBlockInfo().getId())))
+                        .filter(target -> {
+                            String targetBlockId = target.getBlockInfo().getId();
+                            return targetBlockId != null && !targetBlockId.equals(worldData.getSourceMap().get(eventBlock.getBlockInfo().getId()));
+                        })
                         .filter(target -> BlockUtil.calculateDistance(
                                         worldData.getRegionMap().get(worldCoordinate.getRegionNo()),
                                         worldCoordinate, target.getWorldCoordinate())
                                 .compareTo(SkillConstants.SKILL_RANGE_CHEER) < 0)
                         .forEach(worldBlock ->  {
-                            PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(worldBlock.getBlockInfo().getId());
+                            String targetBlockId = worldBlock.getBlockInfo().getId();
+                            PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(targetBlockId);
                             if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_HAPPY] != -1) {
                                 playerInfo.getBuff()[BuffConstants.BUFF_CODE_HAPPY] = BuffConstants.BUFF_DEFAULT_FRAME_HAPPY;
-                                playerService.changeVp(worldBlock.getBlockInfo().getId(), playerInfo.getVpMax(), true);
+                                playerService.changeVp(worldId, targetBlockId, playerInfo.getVpMax(), true);
                             }
                         });
                 break;
             default:
                 break;
         }
-        addEventNoise(worldId, eventBlock, fromCreature);
+        addEventNoise(worldId, eventBlock, fromCreature, fromBlockId);
     }
 
-    private void addEventNoise(String worldId, Block eventBlock, Block fromCreature) {
+    private void addEventNoise(String worldId, Block eventBlock, Block fromCreature, String fromBlockId) {
         switch (eventBlock.getBlockInfo().getCode()) {
             case BlockConstants.BLOCK_CODE_SHOOT_SLUG:
             case BlockConstants.BLOCK_CODE_SHOOT_MAGNUM:
             case BlockConstants.BLOCK_CODE_SHOOT_ROCKET:
             case BlockConstants.BLOCK_CODE_SHOOT_FIRE:
-                addEvent(worldId, BlockConstants.BLOCK_CODE_NOISE, fromCreature.getBlockInfo().getId(), fromCreature.getWorldCoordinate());
+                addEvent(worldId, BlockConstants.BLOCK_CODE_NOISE, fromBlockId, fromCreature.getWorldCoordinate());
                 break;
             case BlockConstants.BLOCK_CODE_EXPLODE:
-                addEvent(worldId, BlockConstants.BLOCK_CODE_NOISE, fromCreature.getBlockInfo().getId(), eventBlock.getWorldCoordinate());
+                addEvent(worldId, BlockConstants.BLOCK_CODE_NOISE, fromBlockId, eventBlock.getWorldCoordinate());
                 break;
             default:
                 break;
         }
     }
 
-    private void updateBullet(String worldId, Block bulletBlock, Block fromCreature, List<Block> affectedBlockList) {
+    private void updateBullet(String worldId, Block bulletBlock, Block fromCreature, String fromBlockId, List<Block> affectedBlockList) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Region region = worldData.getRegionMap().get(bulletBlock.getWorldCoordinate().getRegionNo());
         Integer eventCode = null;
@@ -269,11 +287,12 @@ public class EventManagerImpl implements EventManager {
                     break;
             }
         }
-        addEvent(worldId, eventCode, fromCreature.getBlockInfo().getId(), bulletBlock.getWorldCoordinate());
+        addEvent(worldId, eventCode, fromBlockId, bulletBlock.getWorldCoordinate());
     }
 
     @Override
     public void updateEvent(String worldId, Block eventBlock, long timestamp) {
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         if (eventBlock.getBlockInfo().getFrameMax() == BlockConstants.FRAME_MAX_INFINITE_DEFAULT) {
             return;
         }
@@ -299,14 +318,11 @@ public class EventManagerImpl implements EventManager {
                         List<Block> burntBlocks = sceneManager.collideBlocks(worldId, eventBlock.getWorldCoordinate(),
                                 eventBlock, false);
                         burntBlocks.stream()
-                                .filter(block -> block.getBlockInfo().getType() != BlockConstants.BLOCK_TYPE_PLAYER
-                                        || playerService.validateActiveness(worldId, block.getBlockInfo().getId()))
-//                                .filter(block -> {
-//                                    BigDecimal distance = BlockUtil.calculateDistance(
-//                                            worldData.getRegionMap().get(eventBlock.getWorldCoordinate().getRegionNo()),
-//                                            eventBlock.getWorldCoordinate(), block.getWorldCoordinate());
-//                                    return null != distance && distance.compareTo(BlockConstants.FIRE_RADIUS) < 0;
-//                                })
+                                .filter(block -> {
+                                    if (block.getBlockInfo().getType() != BlockConstants.BLOCK_TYPE_PLAYER) return true;
+                                    String bu = block.getBlockInfo().getId();
+                                    return bu != null && playerService.validateActiveness(worldId, bu);
+                                })
                                 .forEach(targetBlock -> affectBlock(worldId, eventBlock, targetBlock));
                         break;
                     case BlockConstants.BLOCK_CODE_SPRAY:
@@ -353,15 +369,16 @@ public class EventManagerImpl implements EventManager {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         int changedHp = SkillUtil.calculateChangedHp(eventBlock.getBlockInfo().getCode(),
                 targetBlock.getBlockInfo().getType());
+        String targetBlockId = targetBlock.getBlockInfo().getId();
         if (targetBlock.getBlockInfo().getType() == BlockConstants.BLOCK_TYPE_PLAYER
                 && changedHp < 0
-                && worldData.getPlayerInfoMap().get(targetBlock.getBlockInfo().getId()).getBuff()[BuffConstants.BUFF_CODE_BLOCKED] != 0) {
+                && worldData.getPlayerInfoMap().get(targetBlockId).getBuff()[BuffConstants.BUFF_CODE_BLOCKED] != 0) {
             changedHp /= 2;
         }
         if (targetBlock.getBlockInfo().getType() == BlockConstants.BLOCK_TYPE_PLAYER
-                && worldData.getPlayerInfoMap().get(targetBlock.getBlockInfo().getId()).getPlayerType() != GamePalConstants.PLAYER_TYPE_HUMAN
-                && !worldData.getNpcBrainMap().get(targetBlock.getBlockInfo().getId()).getExemption()[CreatureConstants.NPC_EXEMPTION_ALL]) {
-            npcManager.prepare2Attack(worldId, targetBlock.getBlockInfo().getId(), worldData.getSourceMap().get(eventBlock.getBlockInfo().getId()));
+                && worldData.getPlayerInfoMap().get(targetBlockId).getPlayerType() != GamePalConstants.PLAYER_TYPE_HUMAN
+                && !worldData.getNpcBrainMap().get(targetBlockId).getExemption()[CreatureConstants.NPC_EXEMPTION_ALL]) {
+            npcManager.prepare2Attack(worldId, targetBlockId, worldData.getSourceMap().get(eventBlock.getBlockInfo().getId()));
         }
         changeHp(worldId, targetBlock, changedHp, false);
     }
@@ -374,13 +391,14 @@ public class EventManagerImpl implements EventManager {
         int newHp = isAbsolute ? value : oldHp + value;
         if (block.getBlockInfo().getType() == BlockConstants.BLOCK_TYPE_PLAYER) {
             Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
-            PlayerInfo playerInfo = playerInfoMap.get(block.getBlockInfo().getId());
+            String blockBlockId = block.getBlockInfo().getId();
+            PlayerInfo playerInfo = playerInfoMap.get(blockBlockId);
             if (newHp < oldHp) {
                 if (playerInfo.getBuff()[BuffConstants.BUFF_CODE_INVINCIBLE] != 0) {
                     return;
                 }
                 Region region = worldData.getRegionMap().get(block.getWorldCoordinate().getRegionNo());
-                addEvent(worldId, BlockConstants.BLOCK_CODE_BLEED, block.getBlockInfo().getId(),
+                addEvent(worldId, BlockConstants.BLOCK_CODE_BLEED, blockBlockId,
                         BlockUtil.locateCoordinateWithDirectionAndDistance(
                                 region, block.getWorldCoordinate(),
                                 BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 360),
@@ -395,7 +413,7 @@ public class EventManagerImpl implements EventManager {
             block.getBlockInfo().getHp().set(Math.max(0, Math.min(newHp, block.getBlockInfo().getHpMax().get())));
             webSocketService.resetPlayerBlockMapByBlock(worldId, block.getBlockInfo().getId());
             if (block.getBlockInfo().getHp().get() <= 0 && playerInfo.getBuff()[BuffConstants.BUFF_CODE_DEAD] == 0) {
-                playerService.knockPlayer(block.getBlockInfo().getId());
+                playerService.knockPlayer(worldId, blockBlockId);
             }
         } else {
             if (newHp < oldHp) {
@@ -409,4 +427,5 @@ public class EventManagerImpl implements EventManager {
             }
         }
     }
+
 }

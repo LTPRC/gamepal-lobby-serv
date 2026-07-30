@@ -22,6 +22,10 @@ spring:
   resources:
     static-locations: classpath:/
 
+  jpa:
+    hibernate:
+      ddl-auto: none
+
 # 自定义配置
 json:
   regions: src/main/resources/config/regions.json

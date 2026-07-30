@@ -4,19 +4,19 @@ import java.util.Map;
 
 public interface RelationManager {
 
-    Map<String, Integer> getRelationMap(String worldId, String userCode);
+    Map<String, Integer> getRelationMap(String worldId, String blockId);
 
     /**
      * Set relation between two creatures.
      * @return the new relation value, or -1 if no change
      */
-    int setRelation(String worldId, String userCode, String nextUserCode, int newRelation, boolean isAbsolute);
+    int setRelation(String worldId, String blockId, String nextBlockId, int newRelation, boolean isAbsolute);
 
-    String findTopBossId(String worldId, String userCode);
+    String findTopBossBlockId(String worldId, String blockId);
 
     /**
      * Set member relationship.
      * @return result code: 0=success, 1=self-styled, 2=cyclic rejected, 3=relation rejected, 4=not subordinate, 5=dismissed
      */
-    int setMember(String worldId, String userCode, String userCode1, String userCode2);
+    int setMember(String worldId, String blockId, String blockId1, String blockId2);
 }

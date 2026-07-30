@@ -9,44 +9,44 @@ import java.util.Map;
 
 public interface PlayerService {
 
-    UserResponse updatePlayerInfoCharacter(String userCode, JSONObject req);
+    UserResponse updatePlayerInfoCharacter(String worldId, String blockId, JSONObject req);
 
-    UserResponse generateNotificationMessage(String userCode, String content);
+    UserResponse generateNotificationMessage(String worldId, String blockId, String content);
 
-    UserResponse setRelation(String userCode, String nextUserCode, int newRelation, boolean isAbsolute,
+    UserResponse setRelation(String worldId, String blockId, String nextBlockId, int newRelation, boolean isAbsolute,
                              boolean isNotified);
 
-    Map<String, Integer> getRelationMapByUserCode(String userCode);
+    Map<String, Integer> getRelationMapByBlockId(String worldId, String blockId);
 
-    UserResponse changeVp(String userCode, int value, boolean isAbsolute);
+    UserResponse changeVp(String worldId, String blockId, int value, boolean isAbsolute);
 
-    UserResponse changeHunger(String userCode, int value, boolean isAbsolute);
+    UserResponse changeHunger(String worldId, String blockId, int value, boolean isAbsolute);
 
-    UserResponse changeThirst(String userCode, int value, boolean isAbsolute);
+    UserResponse changeThirst(String worldId, String blockId, int value, boolean isAbsolute);
 
-    UserResponse changePrecision(String userCode, int value, boolean isAbsolute);
+    UserResponse changePrecision(String worldId, String blockId, int value, boolean isAbsolute);
 
-    UserResponse useSkill(String userCode, int skillNo, boolean isDown);
+    UserResponse useSkill(String worldId, String blockId, int skillNo, boolean isDown);
 
-    UserResponse setMember(String userCode, String userCode1, String userCode2, boolean isNotified);
+    UserResponse setMember(String worldId, String blockId, String blockId1, String blockId2, boolean isNotified);
 
-    String findTopBossId(final String userCode);
+    String findTopBossBlockId(String worldId, final String blockId);
 
-    UserResponse addDrop(String userCode, String itemNo, int amount);
+    UserResponse addDrop(String worldId, String blockId, String itemNo, int amount);
 
-    UserResponse useDrop(String userCode, String dropId);
+    UserResponse useDrop(String worldId, String blockId, String dropId);
 
-    UserResponse knockPlayer(String userCode);
+    UserResponse knockPlayer(String worldId, String blockId);
 
-    UserResponse killPlayer(String userCode);
+    UserResponse killPlayer(String worldId, String blockId);
 
-    UserResponse pullPlayer(String fromUserCode, String toUserCode);
+    UserResponse pullPlayer(String worldId, String fromBlockId, String toBlockId);
 
-    UserResponse revivePlayer(String userCode);
+    UserResponse revivePlayer(String worldId, String blockId);
 
-    UserResponse destroyPlayer(String userCode);
+    UserResponse destroyPlayer(String worldId, String blockId);
 
-    UserResponse updateSkillsByTool(String userCode);
+    UserResponse updateSkillsByTool(String worldId, String blockId);
 
     boolean validateActiveness(final String worldId, final String id);
 

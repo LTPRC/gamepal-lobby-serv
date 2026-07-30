@@ -89,7 +89,7 @@ public class NpcManagerImpl implements NpcManager {
     private GlobalDataRegistry globalDataRegistry;
 
     @Override
-    public Block createCreature(String worldId, final int playerType, final int creatureType, String userCode) {
+    public Block createCreature(String worldId, final int playerType, final int creatureType, String blockId) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         long timestamp = System.currentTimeMillis();
 
@@ -101,47 +101,46 @@ public class NpcManagerImpl implements NpcManager {
         MovementInfo movementInfo = new MovementInfo();
 
         Block player = new Block(worldCoordinate, blockInfo, movementInfo);
-        player.getBlockInfo().setId(userCode);
+        player.getBlockInfo().setId(blockId); // Ensure BlockInfo.id matches the map key
         player.getMovementInfo().setFaceDirection(BigDecimal.valueOf(ThreadLocalRandom.current().nextDouble() * 360D));
         PlayerInfo playerInfo = CreatureFactory.createCreatureInstance(playerType, creatureType);
-        playerInfo.setTopBossId(userCode);
         PlayerInfoUtil.updatePerceptionInfo(playerInfo.getPerceptionInfo(), globalDataRegistry.getWorldInfoMap().get(worldId).getWorldTime());
         buffManager.initializeBuff(playerInfo);
-        worldData.getCreatureMap().put(userCode, player);
-        worldData.getPlayerInfoMap().put(userCode, playerInfo);
+        worldData.getCreatureMap().put(blockId, player);
+        worldData.getPlayerInfoMap().put(blockId, playerInfo);
         BagInfo bagInfo = new BagInfo();
-        bagInfo.setId(userCode);
-        worldData.getBagInfoMap().put(userCode, bagInfo);
+        bagInfo.setId(blockId);
+        worldData.getBagInfoMap().put(blockId, bagInfo);
         bagInfo = new BagInfo();
-        bagInfo.setId(userCode);
-        worldData.getPreservedBagInfoMap().put(userCode, bagInfo);
+        bagInfo.setId(blockId);
+        worldData.getPreservedBagInfoMap().put(blockId, bagInfo);
         return player;
     }
 
     @Override
-    public Block putCreature(String worldId, final String userCode, final WorldCoordinate worldCoordinate) {
+    public Block putCreature(String worldId, final String blockId, final WorldCoordinate worldCoordinate) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         long timestamp = System.currentTimeMillis();
-        Block player = worldData.getCreatureMap().get(userCode);
-        PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(userCode);
+        Block player = worldData.getCreatureMap().get(blockId);
+        PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(blockId);
         BlockUtil.copyWorldCoordinate(worldCoordinate, player.getWorldCoordinate());
         sceneManager.updateBlockAltitude(worldId, player);
         BlockUtil.fixWorldCoordinate(worldData.getRegionMap().get(worldCoordinate.getRegionNo()), player.getWorldCoordinate());
         worldService.expandByCoordinate(worldId, null, player.getWorldCoordinate(),
                 playerInfo.getPlayerType() == GamePalConstants.PLAYER_TYPE_HUMAN ? 1 : 0);
-        worldService.registerOnline(worldId, userCode, timestamp);
+        worldService.registerOnline(worldId, blockId, timestamp);
         // Every creature needs flagMap 26/02/07
-        worldData.getFlagMap().putIfAbsent(userCode, new boolean[FlagConstants.FLAG_LENGTH]);
-        worldData.getFlagMap().get(userCode)[FlagConstants.FLAG_UPDATE_GRIDS] = true;
-        userService.addUserIntoWorldMap(userCode, worldId);
+        worldData.getFlagMap().putIfAbsent(blockId, new boolean[FlagConstants.FLAG_LENGTH]);
+        worldData.getFlagMap().get(blockId)[FlagConstants.FLAG_UPDATE_GRIDS] = true;
+        userService.addUserIntoWorldMap(blockId, worldId);
         if (GamePalConstants.PLAYER_TYPE_HUMAN == playerInfo.getPlayerType()) {
-            worldData.getControlInfoMap().putIfAbsent(userCode, new ControlInfo());
+            worldData.getControlInfoMap().putIfAbsent(blockId, new ControlInfo());
         } else {
             NpcBrain npcBrain = generateNpcBrain();
-            worldData.getNpcBrainMap().put(userCode, npcBrain);
+            worldData.getNpcBrainMap().put(blockId, npcBrain);
             JSONObject behaviorRequest = new JSONObject();
-            behaviorRequest.put("userCode", userCode);
-            behaviorRequest.put("targetUserCode", userCode);
+            behaviorRequest.put("blockId", blockId);
+            behaviorRequest.put("targetBlockId", blockId);
             behaviorRequest.put("behavior", CreatureConstants.NPC_BEHAVIOR_IDLE);
             JSONArray exemptionJsonArray = new JSONArray();
             if (CreatureConstants.CREATURE_TYPE_HUMAN == playerInfo.getCreatureType()) {
@@ -156,7 +155,7 @@ public class NpcManagerImpl implements NpcManager {
                 exemptionJsonArray.add(true);
             }
             behaviorRequest.put("exemption", exemptionJsonArray);
-            changeNpcBehavior(behaviorRequest);
+            changeNpcBehavior(worldId, behaviorRequest);
         }
         return player;
     }
@@ -228,26 +227,25 @@ public class NpcManagerImpl implements NpcManager {
     }
 
     @Override
-    public JSONObject changeNpcBehavior(JSONObject request) {
+    public JSONObject changeNpcBehavior(String worldId, JSONObject request) {
         JSONObject rst = ContentUtil.generateRst();
-        String npcUserCode = request.getString("userCode");
-        String worldId = userService.getWorldIdByUserCode(npcUserCode);
+        String npcBlockId = request.getString("blockId");
         if (null == worldId) {
             logger.warn(ErrorUtil.ERROR_1016);
             return rst;
         }
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
-        Block player = worldData.getCreatureMap().get(npcUserCode);
+        Block player = worldData.getCreatureMap().get(npcBlockId);
         Map<String, NpcBrain> npcBrainMap = worldData.getNpcBrainMap();
-        NpcBrain npcBrain = npcBrainMap.get(npcUserCode);
-        resetNpcBrainQueues(npcUserCode);
-        String targetUserCode = request.getString("targetUserCode");
+        NpcBrain npcBrain = npcBrainMap.get(npcBlockId);
+        resetNpcBrainQueues(worldId, npcBlockId);
+        String targetBlockId = request.getString("targetBlockId");
         WorldCoordinate targetWorldCoordinate = request.getObject("targetWorldCoordinate", WorldCoordinate.class);
         int behavior = request.getInteger("behavior");
         npcBrain.setBehavior(behavior);
         switch (behavior) {
             case CreatureConstants.NPC_BEHAVIOR_IDLE:
-                resetNpcBrainQueues(npcUserCode);
+                resetNpcBrainQueues(worldId, npcBlockId);
                 break;
             case CreatureConstants.NPC_BEHAVIOR_MOVE:
                 npcBrain.getGreenQueue().add(targetWorldCoordinate);
@@ -257,7 +255,7 @@ public class NpcManagerImpl implements NpcManager {
                 npcBrain.getGreenQueue().add(new WorldCoordinate(player.getWorldCoordinate()));
                 break;
             case CreatureConstants.NPC_BEHAVIOR_FOLLOW:
-                npcBrain.getGreenQueue().add(worldData.getCreatureMap().get(targetUserCode).getWorldCoordinate());
+                npcBrain.getGreenQueue().add(worldData.getCreatureMap().get(targetBlockId).getWorldCoordinate());
                 break;
             default:
                 break;
@@ -272,13 +270,13 @@ public class NpcManagerImpl implements NpcManager {
     }
 
     @Override
-    public Block putSpecificCreature(String worldId, String userCode, WorldCoordinate worldCoordinate,
+    public Block putSpecificCreature(String worldId, String blockId, WorldCoordinate worldCoordinate,
                                      final BigDecimal distance, final int playerType, final int creatureType,
                                      final int behavior, final int stance, final boolean[] exemption) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
-        String npcUserCode = UUID.randomUUID().toString();
-        Block player = createCreature(worldId, playerType, creatureType, npcUserCode);
-        PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(npcUserCode);
+        String npcBlockId = UUID.randomUUID().toString();
+        Block player = createCreature(worldId, playerType, creatureType, npcBlockId);
+        PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(npcBlockId);
         playerInfo.setPlayerStatus(GamePalConstants.PLAYER_STATUS_RUNNING);
         worldCoordinate.getCoordinate().setX(worldCoordinate.getCoordinate().getX()
                 .add(distance.multiply(BigDecimal.valueOf(
@@ -286,10 +284,10 @@ public class NpcManagerImpl implements NpcManager {
         worldCoordinate.getCoordinate().setY(worldCoordinate.getCoordinate().getY()
                 .subtract(distance.multiply(BigDecimal.valueOf(
                         1 * Math.sin(player.getMovementInfo().getFaceDirection().doubleValue() / 180 * Math.PI)))));
-        putCreature(worldId, npcUserCode, worldCoordinate);
+        putCreature(worldId, npcBlockId, worldCoordinate);
         JSONObject behaviorRequest = new JSONObject();
-        behaviorRequest.put("userCode", npcUserCode);
-        behaviorRequest.put("targetUserCode", userCode);
+        behaviorRequest.put("blockId", npcBlockId);
+        behaviorRequest.put("targetBlockId", blockId);
         behaviorRequest.put("behavior", behavior);
         behaviorRequest.put("stance", stance);
         JSONArray exemptionJsonArray = new JSONArray();
@@ -297,42 +295,44 @@ public class NpcManagerImpl implements NpcManager {
             exemptionJsonArray.add(exemption[i]);
         }
         behaviorRequest.put("exemption", exemptionJsonArray);
-        changeNpcBehavior(behaviorRequest);
+        changeNpcBehavior(worldId, behaviorRequest);
         return player;
     }
 
     @Override
-    public Block putSpecificCreatureByRole(String worldId, String userCode, WorldCoordinate worldCoordinate,
+    public Block putSpecificCreatureByRole(String worldId, String blockId, WorldCoordinate worldCoordinate,
                                            int role) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Block player;
         switch (role) {
             case CreatureConstants.NPC_ROLE_PEER:
-                player = putSpecificCreature(worldId, userCode, worldCoordinate, BigDecimal.ONE,
+                player = putSpecificCreature(worldId, blockId, worldCoordinate, BigDecimal.ONE,
                         GamePalConstants.PLAYER_TYPE_NPC, CreatureConstants.CREATURE_TYPE_HUMAN,
                         CreatureConstants.NPC_BEHAVIOR_MOVE, CreatureConstants.STANCE_DEFENSIVE,
                         new boolean[]{false, false, true, false});
-                PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(userCode);
-                playerService.setRelation(userCode, player.getBlockInfo().getId(), CreatureConstants.RELATION_MAX, true, false);
-                if (StringUtils.isBlank(playerInfo.getBossId())) {
-                    playerService.setMember(player.getBlockInfo().getId(), player.getBlockInfo().getId(), userCode,
+                PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(blockId);
+                String npcBlockId = player.getBlockInfo().getId();
+                playerService.setRelation(worldId, blockId, npcBlockId, CreatureConstants.RELATION_MAX, true, false);
+                if (StringUtils.isBlank(playerInfo.getBossBlockId())) {
+                    playerService.setMember(worldId, npcBlockId, npcBlockId, blockId,
                             false);
                 } else {
-                    playerService.setMember(player.getBlockInfo().getId(), player.getBlockInfo().getId(),
-                            playerInfo.getBossId(), false);
+                    playerService.setMember(worldId, npcBlockId, npcBlockId,
+                            playerInfo.getBossBlockId(), false);
                 }
                 break;
             case CreatureConstants.NPC_ROLE_MINION:
-                player = putSpecificCreature(worldId, userCode, worldCoordinate, BigDecimal.ONE,
+                player = putSpecificCreature(worldId, blockId, worldCoordinate, BigDecimal.ONE,
                         GamePalConstants.PLAYER_TYPE_NPC, CreatureConstants.CREATURE_TYPE_HUMAN,
                         CreatureConstants.NPC_BEHAVIOR_FOLLOW, CreatureConstants.STANCE_DEFENSIVE,
                         new boolean[]{false, false, true, false});
-                playerService.setRelation(userCode, player.getBlockInfo().getId(), CreatureConstants.RELATION_MAX, true, false);
-                playerService.setMember(player.getBlockInfo().getId(), player.getBlockInfo().getId(), userCode, false);
+                String minionBlockId = player.getBlockInfo().getId();
+                playerService.setRelation(worldId, blockId, minionBlockId, CreatureConstants.RELATION_MAX, true, false);
+                playerService.setMember(worldId, minionBlockId, minionBlockId, blockId, false);
                 break;
             default:
             case CreatureConstants.NPC_ROLE_INDIVIDUAL:
-                player = putSpecificCreature(worldId, userCode, worldCoordinate, BigDecimal.ONE,
+                player = putSpecificCreature(worldId, blockId, worldCoordinate, BigDecimal.ONE,
                         GamePalConstants.PLAYER_TYPE_NPC, CreatureConstants.CREATURE_TYPE_HUMAN,
                         CreatureConstants.NPC_BEHAVIOR_IDLE, CreatureConstants.STANCE_DEFENSIVE,
                         new boolean[]{false, false, true, false});
@@ -357,19 +357,19 @@ public class NpcManagerImpl implements NpcManager {
                                 creatureMap.get(entry3.getKey()).getWorldCoordinate(), 1)))
                 .filter(entry2 -> playerService.validateActiveness(worldId, entry2.getKey()))
                 .forEach(entry2 -> {
-                    String npcUserCode = entry2.getKey();
-                    Block player = creatureMap.get(npcUserCode);
-                    PlayerInfo playerInfo = playerInfoMap.get(npcUserCode);
+                    String npcBlockId = entry2.getKey();
+                    Block player = creatureMap.get(npcBlockId);
+                    PlayerInfo playerInfo = playerInfoMap.get(npcBlockId);
                     NpcBrain npcBrain = entry2.getValue();
                     // Abandon unloaded weapon 25/01/21
-                    BagInfo bagInfo = bagInfoMap.get(npcUserCode);
+                    BagInfo bagInfo = bagInfoMap.get(npcBlockId);
                     playerInfo.getTools().stream()
                             .filter(itemMap::containsKey)
                             .forEach(toolStr -> {
                                 Tool tool = (Tool) itemMap.get(toolStr);
                                 if (tool.getSkills().stream().noneMatch(skill ->
                                         bagInfo.getItems().getOrDefault(skill.getAmmoCode(), 0) > 0)) {
-                                    itemManager.useItem(worldId, npcUserCode, toolStr, 1);
+                                    itemManager.useItem(worldId, npcBlockId, toolStr, 1);
                                 }
                             });
                     // Old targets
@@ -392,29 +392,30 @@ public class NpcManagerImpl implements NpcManager {
                             npcBrain.getYellowQueue().pop();
                         }
                     }
-                    Optional<Block> red = creatureMap.values().stream()
-                            .filter(player1 -> !npcUserCode.equals(player1.getBlockInfo().getId()))
-                            .filter(player1 -> playerService.validateActiveness(worldId, player1.getBlockInfo().getId()))
-                            .filter(player1 -> PlayerInfoUtil.checkPerceptionCondition(
+                    Optional<Map.Entry<String, Block>> red = creatureMap.entrySet().stream()
+                            .filter(e -> !npcBlockId.equals(e.getKey()))
+                            .filter(e -> playerService.validateActiveness(worldId, e.getKey()))
+                            .filter(e -> PlayerInfoUtil.checkPerceptionCondition(
                                     worldData.getRegionMap().get(player.getWorldCoordinate().getRegionNo()), player,
-                                    worldData.getPlayerInfoMap().get(npcUserCode).getPerceptionInfo(), player1))
-                            .filter(player1 -> worldData.getPlayerInfoMap().get(npcUserCode).getCreatureType() != CreatureConstants.CREATURE_TYPE_HUMAN
-                                    || worldData.getPlayerInfoMap().get(player1.getBlockInfo().getId()).getCreatureType() != CreatureConstants.CREATURE_TYPE_HUMAN
-                                    || (playerService.getRelationMapByUserCode(npcUserCode).containsKey(player1.getBlockInfo().getId())
-                                    && playerService.getRelationMapByUserCode(npcUserCode).get(player1.getBlockInfo().getId()) < 0))
-                            .min((player1, player2) -> {
+                                    worldData.getPlayerInfoMap().get(npcBlockId).getPerceptionInfo(), e.getValue()))
+                            .filter(e -> worldData.getPlayerInfoMap().get(npcBlockId).getCreatureType() != CreatureConstants.CREATURE_TYPE_HUMAN
+                                    || worldData.getPlayerInfoMap().get(e.getKey()).getCreatureType() != CreatureConstants.CREATURE_TYPE_HUMAN
+                                    || (playerService.getRelationMapByBlockId(worldId, npcBlockId).containsKey(e.getKey())
+                                    && playerService.getRelationMapByBlockId(worldId, npcBlockId).get(e.getKey()) < 0))
+                            .min((e1, e2) -> {
                                 BigDecimal distance1 = BlockUtil.calculatePlanarDistance
                                         (worldData.getRegionMap().get(player.getWorldCoordinate().getRegionNo()),
-                                                player.getWorldCoordinate(), player1.getWorldCoordinate());
+                                                player.getWorldCoordinate(), e1.getValue().getWorldCoordinate());
                                 BigDecimal distance2 = BlockUtil.calculatePlanarDistance
                                         (worldData.getRegionMap().get(player.getWorldCoordinate().getRegionNo()),
-                                                player.getWorldCoordinate(), player2.getWorldCoordinate());
+                                                player.getWorldCoordinate(), e2.getValue().getWorldCoordinate());
                                 assert distance1 != null;
                                 return distance1.compareTo(distance2);
                             });
                     // Innocent exemption check must be here, otherwise self-defense would not work 24/08/08
                     if (red.isPresent() && !npcBrain.getExemption()[CreatureConstants.NPC_EXEMPTION_INNOCENT]) {
-                        prepare2Attack(worldId, npcUserCode, red.get().getBlockInfo().getId());
+                        String redBlockId = red.get().getKey();
+                        prepare2Attack(worldId, npcBlockId, redBlockId);
                     }
                     // Remove not alive element from red queue 24/08/08
                     while (!npcBrain.getRedQueue().isEmpty()
@@ -424,21 +425,21 @@ public class NpcManagerImpl implements NpcManager {
                     }
                     // Move & Destroy
                     if (!npcBrain.getRedQueue().isEmpty()
-                            && SkillUtil.checkSkillTypeAttack(worldData.getPlayerInfoMap().get(npcUserCode))) {
-                        hunt(worldId, npcUserCode);
+                            && SkillUtil.checkSkillTypeAttack(worldData.getPlayerInfoMap().get(npcBlockId))) {
+                        hunt(worldId, npcBlockId);
                     } else if (!npcBrain.getYellowQueue().isEmpty()) {
                         JSONObject moveReq = new JSONObject();
-                        moveReq.put("userCode", npcUserCode);
+                        moveReq.put("blockId", npcBlockId);
                         moveReq.put("wc", npcBrain.getYellowQueue().peek());
                         moveReq.put("stopDistance", CreatureConstants.NPC_ARRIVE_DISTANCE);
-                        JSONObject moveResp = runNpcMoveTask(moveReq);
+                        JSONObject moveResp = runNpcMoveTask(worldId, moveReq);
                     } else if (!npcBrain.getGreenQueue().isEmpty()) {
                         JSONObject moveReq = new JSONObject();
-                        moveReq.put("userCode", npcUserCode);
+                        moveReq.put("blockId", npcBlockId);
                         moveReq.put("wc", npcBrain.getGreenQueue().peek());
                         moveReq.put("stopDistance", npcBrain.getBehavior() == CreatureConstants.NPC_BEHAVIOR_FOLLOW
                                 ? CreatureConstants.NPC_FOLLOW_STOP_DISTANCE : CreatureConstants.NPC_ARRIVE_DISTANCE);
-                        JSONObject moveResp = runNpcMoveTask(moveReq);
+                        JSONObject moveResp = runNpcMoveTask(worldId, moveReq);
                     }
                 });
         // Settle NPC speed
@@ -448,57 +449,56 @@ public class NpcManagerImpl implements NpcManager {
 //                .forEach(entry2 -> movementManager.settlePlanarSpeed(worldId, entry2.getValue()));
     }
 
-    private boolean checkAttackCondition(final String fromUserCode, final String toUserCode) {
-        String worldId = userService.getWorldIdByUserCode(fromUserCode);
+    private boolean checkAttackCondition(final String worldId, final String fromBlockId, final String toBlockId) {
         if (null == worldId) {
             logger.warn(ErrorUtil.ERROR_1016);
             return false;
         }
-        if (worldId != userService.getWorldIdByUserCode(toUserCode)) {
-            return false;
-        }
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
-        if (worldData.getNpcBrainMap().get(fromUserCode).getStance() == CreatureConstants.STANCE_NO_ATTACK) {
+        if (!worldData.getCreatureMap().containsKey(toBlockId)) {
             return false;
         }
-        if (!SkillUtil.checkSkillTypeAttack(worldData.getPlayerInfoMap().get(fromUserCode))) {
+        if (worldData.getNpcBrainMap().get(fromBlockId).getStance() == CreatureConstants.STANCE_NO_ATTACK) {
             return false;
         }
-        if (worldData.getNpcBrainMap().get(fromUserCode).getExemption()[CreatureConstants.NPC_EXEMPTION_TEAMMATE]
-                && StringUtils.equals(worldData.getPlayerInfoMap().get(fromUserCode).getTopBossId(),
-                worldData.getPlayerInfoMap().get(toUserCode).getTopBossId())) {
+        if (!SkillUtil.checkSkillTypeAttack(worldData.getPlayerInfoMap().get(fromBlockId))) {
             return false;
-        } else if (worldData.getNpcBrainMap().get(fromUserCode).getExemption()[CreatureConstants.NPC_EXEMPTION_SAME_CREATURE]
-                && worldData.getPlayerInfoMap().get(fromUserCode).getCreatureType()
-                == worldData.getPlayerInfoMap().get(toUserCode).getCreatureType()) {
+        }
+        if (worldData.getNpcBrainMap().get(fromBlockId).getExemption()[CreatureConstants.NPC_EXEMPTION_TEAMMATE]
+                && StringUtils.equals(worldData.getPlayerInfoMap().get(fromBlockId).getTopBossBlockId(),
+                worldData.getPlayerInfoMap().get(toBlockId).getTopBossBlockId())) {
+            return false;
+        } else if (worldData.getNpcBrainMap().get(fromBlockId).getExemption()[CreatureConstants.NPC_EXEMPTION_SAME_CREATURE]
+                && worldData.getPlayerInfoMap().get(fromBlockId).getCreatureType()
+                == worldData.getPlayerInfoMap().get(toBlockId).getCreatureType()) {
             return false;
         }
         return true;
     }
 
     @Override
-    public boolean prepare2Attack(String worldId, final String fromUserCode, final String toUserCode) {
+    public boolean prepare2Attack(String worldId, final String fromBlockId, final String toBlockId) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
-        Block fromPlayer = worldData.getCreatureMap().get(fromUserCode);
-        PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(fromUserCode);
-        NpcBrain npcBrain = worldData.getNpcBrainMap().get(fromUserCode);
+        Block fromPlayer = worldData.getCreatureMap().get(fromBlockId);
+        PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(fromBlockId);
+        NpcBrain npcBrain = worldData.getNpcBrainMap().get(fromBlockId);
         if (playerInfo.getPlayerType() == GamePalConstants.PLAYER_TYPE_HUMAN || null == npcBrain) {
             logger.warn(ErrorUtil.ERROR_1039);
             return false;
         }
-        if (!checkAttackCondition(fromUserCode, toUserCode)) {
+        if (!checkAttackCondition(worldId, fromBlockId, toBlockId)) {
             return false;
         }
-        Block toPlayer = worldData.getCreatureMap().get(toUserCode);
+        Block toPlayer = worldData.getCreatureMap().get(toBlockId);
         npcBrain.getRedQueue().add(toPlayer);
         return true;
     }
 
-    private void hunt(String worldId, String npcUserCode) {
+    private void hunt(String worldId, String npcBlockId) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
-        Block npcPlayer = worldData.getCreatureMap().get(npcUserCode);
-        PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(npcUserCode);
-        NpcBrain npcBrain = worldData.getNpcBrainMap().get(npcUserCode);
+        Block npcPlayer = worldData.getCreatureMap().get(npcBlockId);
+        PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(npcBlockId);
+        NpcBrain npcBrain = worldData.getNpcBrainMap().get(npcBlockId);
         BigDecimal distance = BlockUtil.calculatePlanarDistance(
                 worldData.getRegionMap().get(npcPlayer.getWorldCoordinate().getRegionNo()), npcPlayer.getWorldCoordinate(),
                 npcBrain.getRedQueue().peek().getWorldCoordinate());
@@ -523,25 +523,24 @@ public class NpcManagerImpl implements NpcManager {
                 return;
         }
         JSONObject moveReq = new JSONObject();
-        moveReq.put("userCode", npcUserCode);
+        moveReq.put("blockId", npcBlockId);
         moveReq.put("wc", npcBrain.getRedQueue().peek().getWorldCoordinate());
         moveReq.put("stopDistance", stopDistance);
-        JSONObject moveResp = runNpcMoveTask(moveReq);
+        JSONObject moveResp = runNpcMoveTask(worldId, moveReq);
         for (int i = 0; i < playerInfo.getSkills().size(); i++) {
             if (playerInfo.getSkills().get(i).getSkillType() == SkillConstants.SKILL_TYPE_ATTACK
                     && distance.compareTo(playerInfo.getSkills().get(i).getRange()) <= 0) {
-                playerService.useSkill(npcPlayer.getBlockInfo().getId(), i, true);
-                playerService.useSkill(npcPlayer.getBlockInfo().getId(), i, false);
+                playerService.useSkill(worldId, npcBlockId, i, true);
+                playerService.useSkill(worldId, npcBlockId, i, false);
             }
         }
     }
 
     @Override
-    public void resetNpcBrainQueues(String npcUserCode) {
-        String worldId = userService.getWorldIdByUserCode(npcUserCode);
+    public void resetNpcBrainQueues(String worldId, String npcBlockId) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, NpcBrain> npcBrainMap = worldData.getNpcBrainMap();
-        NpcBrain npcBrain = npcBrainMap.get(npcUserCode);
+        NpcBrain npcBrain = npcBrainMap.get(npcBlockId);
         if (null != npcBrain) {
             npcBrain.getGreenQueue().clear();
             npcBrain.getYellowQueue().clear();
@@ -549,17 +548,16 @@ public class NpcManagerImpl implements NpcManager {
         }
     }
 
-    private JSONObject runNpcMoveTask(JSONObject request) {
+    private JSONObject runNpcMoveTask(String worldId, JSONObject request) {
         JSONObject rst = ContentUtil.generateRst();
-        String npcUserCode = request.getString("userCode");
+        String npcBlockId = request.getString("blockId");
         WorldCoordinate wc = request.getObject("wc", WorldCoordinate.class);
         if (null == wc) {
             return rst;
         }
         double stopDistance = request.getDouble("stopDistance");
-        String worldId = userService.getWorldIdByUserCode(npcUserCode);
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
-        Block npcPlayer = worldData.getCreatureMap().get(npcUserCode);
+        Block npcPlayer = worldData.getCreatureMap().get(npcBlockId);
         BigDecimal distance = BlockUtil.calculatePlanarDistance(
                 worldData.getRegionMap().get(npcPlayer.getWorldCoordinate().getRegionNo()), npcPlayer.getWorldCoordinate(), wc);
         BigDecimal direction = BlockUtil.calculateAngle(worldData.getRegionMap().get(npcPlayer.getWorldCoordinate().getRegionNo()),

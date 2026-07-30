@@ -31,7 +31,7 @@ public class WebSocketController {
      */
     @OnOpen
     public void onOpen(Session session, @PathParam("userCode") String userCode) {
-        webSocketService.onOpen(session, userCode);;
+        webSocketService.onOpen(session, userCode);
     }
 
     /**

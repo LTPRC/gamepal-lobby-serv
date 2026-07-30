@@ -25,14 +25,14 @@ public class ContactServiceImpl implements ContactService {
     public UserResponse addContact(AddContactRequest request) {
         UserResponse rst = UserResponse.success();
         String userCode = request.getUserCode();
-        String nextUserCode = request.getNextUserCode();
+        String nextBlockId = request.getNextBlockId();
         Map<String, Set<String>> contactMap = globalDataRegistry.getContactMap();
         if (!contactMap.containsKey(userCode)) {
             contactMap.put(userCode, new ConcurrentSkipListSet<>());
         }
         Set<String> contacts = globalDataRegistry.getContactMap().get(userCode);
         if (null != contacts) {
-            contacts.add(nextUserCode);
+            contacts.add(nextBlockId);
         }
         return rst;
     }
@@ -41,12 +41,12 @@ public class ContactServiceImpl implements ContactService {
     public UserResponse removeContact(RemoveContactRequest request) {
         UserResponse rst = UserResponse.success();
         String userCode = request.getUserCode();
-        String nextUserCode = request.getNextUserCode();
+        String nextBlockId = request.getNextBlockId();
         Set<String> contacts = globalDataRegistry.getContactMap().get(userCode);
-        if (null == contacts || !contacts.contains(nextUserCode)) {
+        if (null == contacts || !contacts.contains(nextBlockId)) {
             return UserResponse.error(ErrorUtil.ERROR_1011);
         }
-        contacts.remove(nextUserCode);
+        contacts.remove(nextBlockId);
         return rst;
     }
 

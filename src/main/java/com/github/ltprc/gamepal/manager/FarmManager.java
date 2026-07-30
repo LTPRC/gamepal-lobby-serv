@@ -8,9 +8,9 @@ public interface FarmManager {
 
     void updateFarmStatus(String worldId);
 
-    void plant(String worldId, String userCode, String farmId, String corpCode);
+    void plant(String worldId, String blockId, String farmId, String corpCode);
 
-    void gather(String worldId, String userCode, String farmId);
+    void gather(String worldId, String blockId, String farmId);
 
     Optional<Block> generateCropByFarm(String worldId, Block farmBlock);
 }

@@ -8,7 +8,7 @@ public interface MessageService {
 
     UserResponse sendMessage(SendMessageRequest request);
 
-    UserResponse collectMessage(String userCode, Message msg);
+    UserResponse collectMessage(String worldId, String blockId, Message msg);
 
-    void saveMessage(String userCode, Message msg);
+    void saveMessage(String worldId, String blockId, Message msg);
 }

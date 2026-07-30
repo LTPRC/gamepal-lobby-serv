@@ -135,7 +135,7 @@ public class TimedEventTask {
                                     || !movementInfo.getSpeed().getY().equals(BigDecimal.ZERO)) {
                                 newVp = -1;
                             }
-                            playerService.changeVp(id, newVp, false);
+                            playerService.changeVp(worldId, id, newVp, false);
 
                             // Change hunger
                             if (playerInfo.getPlayerType() == GamePalConstants.PLAYER_TYPE_HUMAN) {
@@ -146,7 +146,7 @@ public class TimedEventTask {
                                     randomNumber *= 10;
                                 }
                                 if (randomNumber < 1000D / (7 * 24 * 60 * GamePalConstants.FRAME_PER_SECOND)) {
-                                    playerService.changeHunger(id, -1, false);
+                                    playerService.changeHunger(worldId, id, -1, false);
                                 }
                             }
 
@@ -159,12 +159,12 @@ public class TimedEventTask {
                                     randomNumber *= 10;
                                 }
                                 if (randomNumber < 1000D / (3 * 24 * 60 * GamePalConstants.FRAME_PER_SECOND)) {
-                                    playerService.changeThirst(id, -1, false);
+                                    playerService.changeThirst(worldId, id, -1, false);
                                 }
                             }
 
                             // Change precision
-                            playerService.changePrecision(id, 50
+                            playerService.changePrecision(worldId, id, 50
                                     - 100 * (int) (Math.sqrt(Math.pow(movementInfo.getSpeed().getX().doubleValue(), 2)
                                     + Math.pow(movementInfo.getSpeed().getY().doubleValue(), 2))
                                     / movementInfo.getMaxPlanarSpeed().doubleValue())
@@ -220,14 +220,14 @@ public class TimedEventTask {
                             // Human-player logics
                             if (playerInfo.getPlayerType() == GamePalConstants.PLAYER_TYPE_HUMAN) {
                                 // Settle acceleration
-                                ControlInfo controlInfo = worldData.getControlInfoMap().get(player.getBlockInfo().getId());
+                                ControlInfo controlInfo = worldData.getControlInfoMap().get(id);
                                 movementManager.settleCreatureAcceleration(worldId, player, controlInfo.getAcceleration(),
                                         controlInfo.getMovementMode());
                                 // Check relation with boss
-                                if (StringUtils.isNotBlank(playerInfo.getBossId())
-                                        && playerService.getRelationMapByUserCode(id)
-                                        .get(playerInfo.getBossId()) <= CreatureConstants.RELATION_MIN) {
-                                    playerService.setMember(playerInfo.getBossId(), id, "", true);
+                                if (StringUtils.isNotBlank(playerInfo.getBossBlockId())
+                                        && playerService.getRelationMapByBlockId(worldId, id)
+                                        .get(playerInfo.getBossBlockId()) <= CreatureConstants.RELATION_MIN) {
+                                    playerService.setMember(worldId, playerInfo.getBossBlockId(), id, "", true);
                                 }
                             }
                         }
@@ -295,7 +295,7 @@ public class TimedEventTask {
                 if (timestamp - oldTimestamp > GamePalConstants.PLAYER_LOGOFF_THRESHOLD_IN_MILLISECOND
                         && (playerInfoMap.get(id).getPlayerType() == GamePalConstants.PLAYER_TYPE_HUMAN)) {
                     // NPC is exempted 25/02/01
-                    userService.logoff(id, "", false);
+                    userService.logoff(id, worldId, "", false);
                 }
             });
         }

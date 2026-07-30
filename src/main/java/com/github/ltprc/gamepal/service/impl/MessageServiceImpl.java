@@ -1,6 +1,7 @@
 package com.github.ltprc.gamepal.service.impl;
 
 import java.math.BigDecimal;
+import java.util.Map;
 import java.util.*;
 import java.util.concurrent.LinkedBlockingDeque;
 import java.util.stream.IntStream;
@@ -63,57 +64,58 @@ public class MessageServiceImpl implements MessageService {
     @Override
     public UserResponse sendMessage(SendMessageRequest request) {
         Message msg = new Message(request.getType(), request.getScope(),
-                request.getFromUserCode(), request.getToUserCode(), request.getContent());
+                request.getFromBlockId(), request.getToBlockId(), request.getContent());
         UserResponse rst = UserResponse.success();
-        if (msg.getType() == MessageConstants.MESSAGE_TYPE_VOICE) {
-            collectMessage(msg.getFromUserCode(), new Message(MessageConstants.MESSAGE_TYPE_PRINTED, msg.getScope(),
-                    msg.getFromUserCode(), msg.getToUserCode(), MessageConstants.MESSAGE_PRINTED_CONTENT_VOICE));
+        String worldId = null;
+        for (Map.Entry<String, WorldDataRegistry.WorldData> entry : worldDataRegistry.getWorlds().entrySet()) {
+            if (entry.getValue().getCreatureMap().containsKey(msg.getFromBlockId())) { worldId = entry.getKey(); break; }
         }
-        collectMessage(msg.getFromUserCode(), msg);
+        if (null == worldId) { worldId = userService.getWorldIdByUserCode(msg.getFromBlockId()); }
+        if (msg.getType() == MessageConstants.MESSAGE_TYPE_VOICE) {
+            collectMessage(worldId, msg.getFromBlockId(), new Message(MessageConstants.MESSAGE_TYPE_PRINTED, msg.getScope(),
+                    msg.getFromBlockId(), msg.getToBlockId(), MessageConstants.MESSAGE_PRINTED_CONTENT_VOICE));
+        }
+        collectMessage(worldId, msg.getFromBlockId(), msg);
         return rst;
     }
 
     @Override
-    public UserResponse collectMessage(String userCode, Message msg) {
+    public UserResponse collectMessage(String worldId, String blockId, Message msg) {
         UserResponse rst = UserResponse.success();
         if (null != msg.getContent() && msg.getContent().indexOf(MessageConstants.COMMAND_PREFIX) == 0) {
             // Command detected
             String commandContent = StringUtils.trim(msg.getContent().substring(1));
-            return commandManager.useCommand(userCode, commandContent);
-        }
-        String worldId = userService.getWorldIdByUserCode(userCode);
-        if (null == worldId) {
-            return UserResponse.error(ErrorUtil.ERROR_1016);
+            return commandManager.useCommand(worldId, blockId, commandContent);
         }
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
-        Block player = worldData.getCreatureMap().get(userCode);
+        Block player = worldData.getCreatureMap().get(blockId);
         if (null == player) {
-            logger.error(ErrorUtil.ERROR_1007 + "userCode: " + userCode);
+            logger.error(ErrorUtil.ERROR_1007 + "blockId: " + blockId);
             return UserResponse.error(ErrorUtil.ERROR_1007);
         }
         Region region = worldData.getRegionMap().get(player.getWorldCoordinate().getRegionNo());
         switch (msg.getScope()) {
             case MessageConstants.SCOPE_GLOBAL:
                 worldData.getOnlineMap().keySet().stream()
-                        .filter(id -> !StringUtils.equals(id, msg.getFromUserCode()))
-                        .forEach(id -> saveMessage(id, msg));
+                        .filter(id -> !StringUtils.equals(id, msg.getFromBlockId()))
+                        .forEach(id -> saveMessage(worldId, id, msg));
                 break;
             case MessageConstants.SCOPE_TEAMMATE:
                 worldData.getOnlineMap().keySet().stream()
-                        .filter(id -> !StringUtils.equals(id, msg.getFromUserCode()))
-                        .filter(id -> StringUtils.equals(playerService.findTopBossId(id),
-                                playerService.findTopBossId(msg.getFromUserCode())))
-                        .forEach(id -> saveMessage(id, msg));
+                        .filter(id -> !StringUtils.equals(id, msg.getFromBlockId()))
+                        .filter(id -> StringUtils.equals(playerService.findTopBossBlockId(worldId, id),
+                                playerService.findTopBossBlockId(worldId, msg.getFromBlockId())))
+                        .forEach(id -> saveMessage(worldId, id, msg));
                 break;
             case MessageConstants.SCOPE_INDIVIDUAL:
-                saveMessage(msg.getToUserCode(), msg);
+                saveMessage(worldId, msg.getToBlockId(), msg);
                 break;
             case MessageConstants.SCOPE_SELF:
-                saveMessage(msg.getFromUserCode(), msg);
+                saveMessage(worldId, msg.getFromBlockId(), msg);
                 break;
             case MessageConstants.SCOPE_NEARBY:
                 worldData.getOnlineMap().keySet().stream()
-                        .filter(id -> !StringUtils.equals(id, msg.getFromUserCode()))
+                        .filter(id -> !StringUtils.equals(id, msg.getFromBlockId()))
                         .filter(id -> {
                             Block creature = worldData.getCreatureMap().get(id);
                             if (null == creature) {
@@ -124,41 +126,36 @@ public class MessageServiceImpl implements MessageService {
                             return null != distance
                                     && distance.compareTo(CreatureConstants.DEFAULT_INDISTINCT_HEARING_RADIUS) <= 0;
                         })
-                        .forEach(id -> saveMessage(id, msg));
+                        .forEach(id -> saveMessage(worldId, id, msg));
                 break;
             default:
                 break;
         }
-        if (!StringUtils.equals(msg.getFromUserCode(), msg.getToUserCode())) {
-            saveMessage(msg.getFromUserCode(), msg);
+        if (!StringUtils.equals(msg.getFromBlockId(), msg.getToBlockId())) {
+            saveMessage(worldId, msg.getFromBlockId(), msg);
         }
         return rst;
     }
 
     @Override
-    public void saveMessage(String userCode, Message msg) {
-        String worldId = userService.getWorldIdByUserCode(userCode);
-        if (null == worldId) {
-            logger.error(ErrorUtil.ERROR_1019 + "userCode: " + userCode);
-            return;
-        }
+    public void saveMessage(String worldId, String blockId, Message msg) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
-        PlayerInfo senderPlayerInfo = worldData.getPlayerInfoMap().get(userCode);
+        PlayerInfo senderPlayerInfo = worldData.getPlayerInfoMap().get(blockId);
         if (null == senderPlayerInfo) {
-            logger.error(ErrorUtil.ERROR_1007 + "userCode: " + userCode);
+            logger.error(ErrorUtil.ERROR_1007 + "blockId: " + blockId);
             return;
         }
         if (GamePalConstants.PLAYER_TYPE_HUMAN == senderPlayerInfo.getPlayerType()) {
             Map<String, Queue<Message>> messageMap = worldData.getMessageMap();
-            messageMap.putIfAbsent(userCode, new LinkedBlockingDeque<>());
+            messageMap.putIfAbsent(blockId, new LinkedBlockingDeque<>());
             Map<String, Block> creatureMap = worldData.getCreatureMap();
-            if (!creatureMap.containsKey(userCode)) {
-                logger.error(ErrorUtil.ERROR_1007 + "userCode: " + userCode);
+            if (!creatureMap.containsKey(blockId)) {
+                logger.error(ErrorUtil.ERROR_1007 + "blockId: " + blockId);
                 return;
             }
-            Block senderCreature = creatureMap.get(msg.getFromUserCode());
+            Block senderCreature = creatureMap.get(msg.getFromBlockId());
             if (null == senderCreature) {
-                logger.error(ErrorUtil.ERROR_1007 + "fromUserCode: " + msg.getFromUserCode());
+                logger.error(ErrorUtil.ERROR_1007 + "fromBlockId: " + msg.getFromBlockId());
                 return;
             }
             WorldCoordinate senderWc = senderCreature.getWorldCoordinate();
@@ -168,9 +165,9 @@ public class MessageServiceImpl implements MessageService {
                             i * MessageConstants.CHAT_DISPLAY_LINE_CHAR_SIZE_MAX,
                             Math.min((i + 1) * MessageConstants.CHAT_DISPLAY_LINE_CHAR_SIZE_MAX, msg.getContent().length())
                     ))
-                    .map(content -> new Message(msg.getType(), msg.getScope(), msg.getFromUserCode(), msg.getToUserCode(), content))
+                    .map(content -> new Message(msg.getType(), msg.getScope(), msg.getFromBlockId(), msg.getToBlockId(), content))
                     .forEach(msg1 -> {
-                        messageMap.get(userCode).add(msg1);
+                        messageMap.get(blockId).add(msg1);
                         if (MessageConstants.SCOPE_SELF != msg1.getScope()) {
                             sceneManager.addTextDisplayBlock(worldId, senderWc, BlockConstants.BLOCK_CODE_TEXT_DISPLAY,
                                     msg1.getContent());
@@ -178,21 +175,16 @@ public class MessageServiceImpl implements MessageService {
                     });
         } else if (GamePalConstants.PLAYER_TYPE_NPC == senderPlayerInfo.getPlayerType()
                 && CreatureConstants.CREATURE_TYPE_HUMAN == senderPlayerInfo.getCreatureType()
-                && !StringUtils.equals(userCode, msg.getFromUserCode())) {
-            npcReactMessage(userCode, msg);
+                && !StringUtils.equals(blockId, msg.getFromBlockId())) {
+            npcReactMessage(worldId, blockId, msg);
         }
     }
 
-    private void npcReactMessage(String userCode, Message msg) {
-        String worldId = userService.getWorldIdByUserCode(userCode);
-        if (null == worldId) {
-            logger.error(ErrorUtil.ERROR_1019 + "userCode: " + userCode);
-            return;
-        }
+    private void npcReactMessage(String worldId, String blockId, Message msg) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         StringBuilder messageSb = new StringBuilder();
-        messageSb.append("回答" + worldData.getPlayerInfoMap().get(msg.getFromUserCode()).getNickname()
-                + "向你" + worldData.getPlayerInfoMap().get(userCode).getNickname() + "发来的消息。");
+        messageSb.append("回答" + worldData.getPlayerInfoMap().get(msg.getFromBlockId()).getNickname()
+                + "向你" + worldData.getPlayerInfoMap().get(blockId).getNickname() + "发来的消息。");
         messageSb.append("消息范围:");
         switch (msg.getType()) {
             case MessageConstants.SCOPE_GLOBAL:
@@ -215,16 +207,16 @@ public class MessageServiceImpl implements MessageService {
                 .append(msg.getContent())
                 .append("\\\" ");
         messageSb.append("你的个人信息:")
-                .append(playerService.toReadableString(worldData.getCreatureMap().get(userCode),
-                        worldData.getPlayerInfoMap().get(userCode)))
+                .append(playerService.toReadableString(worldData.getCreatureMap().get(blockId),
+                        worldData.getPlayerInfoMap().get(blockId)))
                 .append(" ");
         messageSb.append("对方个人信息:")
-                .append(playerService.toReadableString(worldData.getCreatureMap().get(msg.getFromUserCode()),
-                        worldData.getPlayerInfoMap().get(msg.getFromUserCode())))
+                .append(playerService.toReadableString(worldData.getCreatureMap().get(msg.getFromBlockId()),
+                        worldData.getPlayerInfoMap().get(msg.getFromBlockId())))
                 .append(" ");
         messageSb.append("你们之间的友好度(整数取值范围" + CreatureConstants.RELATION_MIN)
                 .append("至" + CreatureConstants.RELATION_MAX + "):")
-                .append(worldData.getRelationMap().get(userCode).get(msg.getFromUserCode()))
+                .append(worldData.getRelationMap().get(blockId).get(msg.getFromBlockId()))
                 .append(" ");
         messageSb.append("以JSON数组的结构返回结果。");
         messageSb.append("第一项代表回答以后你们之间的友好度(整数取值范围" + CreatureConstants.RELATION_MIN + "至"
@@ -240,7 +232,7 @@ public class MessageServiceImpl implements MessageService {
                                 try {
                                     return JSON.parseArray(text).toJavaList(String.class);
                                 } catch (Exception e) {
-                                    logger.error(ErrorUtil.ERROR_1046 + "userCode: " + userCode);
+                                    logger.error(ErrorUtil.ERROR_1046 + "blockId: " + blockId);
                                     return null;
                                 }
                             })
@@ -248,19 +240,19 @@ public class MessageServiceImpl implements MessageService {
                             .ifPresent(qwenResponseList -> {
                                 try {
                                     int newRelation = Integer.parseInt(qwenResponseList.get(0));
-                                    playerService.setRelation(userCode, msg.getFromUserCode(), newRelation, true, true);
+                                    playerService.setRelation(worldId, blockId, msg.getFromBlockId(), newRelation, true, true);
                                 } catch (NumberFormatException e) {
-                                    logger.error(ErrorUtil.ERROR_1046 + "userCode: " + userCode);
+                                    logger.error(ErrorUtil.ERROR_1046 + "blockId: " + blockId);
                                     return;
                                 }
                                 String content = qwenResponseList.get(1);
                                 Message returnedMessage = new Message();
                                 returnedMessage.setType(MessageConstants.MESSAGE_TYPE_PRINTED);
                                 returnedMessage.setScope(MessageConstants.SCOPE_INDIVIDUAL);
-                                returnedMessage.setFromUserCode(userCode);
-                                returnedMessage.setToUserCode(msg.getFromUserCode());
+                                returnedMessage.setFromBlockId(blockId);
+                                returnedMessage.setToBlockId(msg.getFromBlockId());
                                 returnedMessage.setContent(content);
-                                collectMessage(msg.getFromUserCode(), returnedMessage);
+                                collectMessage(worldId, msg.getFromBlockId(), returnedMessage);
                             });
                 })
                 .exceptionally(throwable -> {

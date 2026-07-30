@@ -20,9 +20,9 @@ public interface SceneManager {
     List<Block> collideBlocks(final String worldId, WorldCoordinate fromWorldCoordinate, Block eventBlock,
                               boolean relocate);
     List<Block> collectBlocks(final String worldId, WorldCoordinate fromWorldCoordinate, Block eventBlock);
-    int[][] collectGridsByUserCode(final String userCode, final int sceneScanRadius);
-    BigDecimal[][] collectAltitudesByUserCode(final String userCode, final int sceneScanRadius);
-    JSONObject convertBlock2OldBlockInstance(final String worldId, final String userCode, final Block block,
+    int[][] collectGridsByBlockId(final String worldId, final String blockId, final int sceneScanRadius);
+    BigDecimal[][] collectAltitudesByBlockId(final String worldId, final String blockId, final int sceneScanRadius);
+    JSONObject convertBlock2OldBlockInstance(final String worldId, final String blockId, final Block block,
                                              final boolean useWorldCoordinate, final long timestamp);
     Block addDropBlock(final String worldId, final WorldCoordinate worldCoordinate,
                        final Map.Entry<String, Integer> drop);

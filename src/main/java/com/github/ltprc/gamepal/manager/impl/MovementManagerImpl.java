@@ -400,10 +400,10 @@ public class MovementManagerImpl implements MovementManager {
                 }
                 // Check location change
                 if (isSceneChanged) {
-                    webSocketService.resetPlayerBlockMapByUser(worldMovingBlock.getBlockInfo().getId());
+                    webSocketService.resetPlayerBlockMapByUser(worldId, worldMovingBlock.getBlockInfo().getId());
                     worldData.getFlagMap().get(worldMovingBlock.getBlockInfo().getId())[FlagConstants.FLAG_UPDATE_GRIDS] = true;
                     Scene scene = region.getScenes().get(worldMovingBlock.getWorldCoordinate().getSceneCoordinate());
-                    playerService.generateNotificationMessage(worldMovingBlock.getBlockInfo().getId(),
+                    playerService.generateNotificationMessage(worldId, worldMovingBlock.getBlockInfo().getId(),
                             "来到【" + region.getName() + "-" + scene.getName() + "】");
                 }
             }
@@ -435,20 +435,20 @@ public class MovementManagerImpl implements MovementManager {
     }
 
     @Override
-    public void updateCreatureMaxSpeed(String worldId, String userCode) {
+    public void updateCreatureMaxSpeed(String worldId, String blockId) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Map<String, Block> creatureMap = worldData.getCreatureMap();
-        if (!creatureMap.containsKey(userCode)) {
+        if (!creatureMap.containsKey(blockId)) {
             logger.error(ErrorUtil.ERROR_1007);
             return;
         }
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
-        if (!playerInfoMap.containsKey(userCode)) {
+        if (!playerInfoMap.containsKey(blockId)) {
             logger.error(ErrorUtil.ERROR_1007);
             return;
         }
-        Block player = creatureMap.get(userCode);
-        PlayerInfo playerInfo = playerInfoMap.get(userCode);
+        Block player = creatureMap.get(blockId);
+        PlayerInfo playerInfo = playerInfoMap.get(blockId);
         double maxSpeedCoef = 1D;
         switch (player.getMovementInfo().getFloorCode()) {
             case BlockConstants.BLOCK_CODE_SWAMP:
@@ -774,18 +774,19 @@ public class MovementManagerImpl implements MovementManager {
                 // 效果类型方块的碰撞处理
                 break;
             case BlockConstants.BLOCK_TYPE_PLAYER:
+                String block1Id = block1.getBlockInfo().getId();
                 switch (block2.getBlockInfo().getType()) {
                     case BlockConstants.BLOCK_TYPE_PLAYER:
                         collideCreature(worldId, block2, relativeVelocity);
                         break;
                     case BlockConstants.BLOCK_TYPE_DROP:
-                        playerService.useDrop(block1.getBlockInfo().getId(), block2.getBlockInfo().getId());
+                        playerService.useDrop(worldId, block1Id, block2.getBlockInfo().getId());
                         break;
                     case BlockConstants.BLOCK_TYPE_TRAP:
                         switch (block2.getBlockInfo().getCode()) {
                             case BlockConstants.BLOCK_CODE_MINE:
-                                if (playerService.validateActiveness(worldId, block1.getBlockInfo().getId())
-                                        && !StringUtils.equals(fromId, block1.getBlockInfo().getId())) {
+                                if (playerService.validateActiveness(worldId, block1Id)
+                                        && !StringUtils.equals(fromId, block1Id)) {
                                     eventManager.addEvent(worldId, BlockConstants.BLOCK_CODE_EXPLODE, fromId, block2.getWorldCoordinate());
                                     sceneManager.removeBlock(worldId, block2, true);
                                 }
@@ -794,7 +795,7 @@ public class MovementManagerImpl implements MovementManager {
                             case BlockConstants.BLOCK_CODE_CACTUS_1:
                             case BlockConstants.BLOCK_CODE_CACTUS_2:
                             case BlockConstants.BLOCK_CODE_CACTUS_3:
-                                if (playerService.validateActiveness(worldId, block1.getBlockInfo().getId())
+                                if (playerService.validateActiveness(worldId, block1Id)
                                         && ThreadLocalRandom.current().nextDouble()
                                         < Math.sqrt(Math.pow(block1.getMovementInfo().getSpeed().getX().doubleValue(), 2)
                                         + Math.pow(block1.getMovementInfo().getSpeed().getY().doubleValue(), 2))

@@ -62,8 +62,8 @@ public class PlayerInfo {
     private int money;
     private Set<String> tools = new ConcurrentSkipListSet<>();
     private Set<String> outfits = new ConcurrentSkipListSet<>();
-    private String bossId;
-    private String topBossId;
+    private String bossBlockId;
+    private String topBossBlockId;
     private WorldCoordinate respawnPoint;
     private List<MissionInfo> missions;
 }
