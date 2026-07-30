@@ -33,11 +33,6 @@ public class RelationManagerImpl implements RelationManager {
     @Override
     public Map<String, Integer> getRelationMap(String worldId, String blockId) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
-        Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
-        if (GamePalConstants.PLAYER_TYPE_HUMAN != playerInfoMap.get(blockId).getPlayerType()
-                && CreatureConstants.CREATURE_TYPE_HUMAN != playerInfoMap.get(blockId).getCreatureType()) {
-            return new ConcurrentHashMap<>();
-        }
         Map<String, Map<String, Integer>> relationMap = worldData.getRelationMap();
         if (!relationMap.containsKey(blockId)) {
             relationMap.put(blockId, new ConcurrentHashMap<>());

@@ -56,43 +56,43 @@ public class WorldDataRegistry {
      */
     public static class WorldData {
 
-        // Region / world structure
-        private final Map<Integer, Region> regionMap = new ConcurrentHashMap<>();
-
-        // Game
-        private final Map<Integer, Game> gameMap = new ConcurrentHashMap<>();
-
-        // Terminal
-        private final Map<String, Terminal> terminalMap = new ConcurrentHashMap<>();
-
-        // Common player info
-        private final Map<String, PlayerInfo> playerInfoMap = new ConcurrentHashMap<>();
-        private final Map<String, boolean[]> flagMap = new ConcurrentHashMap<>();
-        private final Map<String, NpcBrain> npcBrainMap = new ConcurrentHashMap<>();
-
-        // Online / message / interaction
+        // ==================== userCode-keyed maps (human players only) ====================
         private final Map<String, Long> onlineMap = new ConcurrentHashMap<>();
-        private final Map<String, Queue<Message>> messageMap = new ConcurrentHashMap<>();
-        private final Map<String, Map<String, Long>> playerBlockMap = new ConcurrentHashMap<>();
-        private final Map<String, InteractionInfo> interactionInfoMap = new ConcurrentHashMap<>();
-        private final Map<String, Map<String, Integer>> relationMap = new ConcurrentHashMap<>();
-        private final Map<String, ControlInfo> controlInfoMap = new ConcurrentHashMap<>();
-
-        // Session / token
         private final Map<String, Session> sessionMap = new ConcurrentHashMap<>();
         private final Map<String, String> tokenMap = new ConcurrentHashMap<>();
+        private final Map<String, Map<String, Long>> cachedBlockMap = new ConcurrentHashMap<>();
+        private final Map<String, String> userBlockIdMap = new ConcurrentHashMap<>();
 
-        // Block maps
-        private final Map<String, Block> blockMap = new ConcurrentSkipListMap<>();
-        private final Map<String, String> sourceMap = new ConcurrentHashMap<>();
+        // ==================== blockId-keyed maps (all creatures) ====================
+
+        // --- Terminal ---
+        private final Map<String, Terminal> terminalMap = new ConcurrentHashMap<>();
+
+        // --- Creature data ---
         private final Map<String, Block> creatureMap = new ConcurrentHashMap<>();
-        private final Map<String, String> userCodeToBlockId = new ConcurrentHashMap<>();
+        private final Map<String, PlayerInfo> playerInfoMap = new ConcurrentHashMap<>();
         private final Map<String, BagInfo> bagInfoMap = new ConcurrentHashMap<>();
         private final Map<String, BagInfo> preservedBagInfoMap = new ConcurrentHashMap<>();
+        private final Map<String, boolean[]> flagMap = new ConcurrentHashMap<>();
+        private final Map<String, NpcBrain> npcBrainMap = new ConcurrentHashMap<>();
+        private final Map<String, ControlInfo> controlInfoMap = new ConcurrentHashMap<>();
+        private final Map<String, InteractionInfo> interactionInfoMap = new ConcurrentHashMap<>();
+        private final Map<String, Map<String, Integer>> relationMap = new ConcurrentHashMap<>();
+
+        // --- Block / scene ---
+        private final Map<String, Block> blockMap = new ConcurrentSkipListMap<>();
+        private final Map<String, String> sourceMap = new ConcurrentHashMap<>();
         private final Map<String, Map.Entry<String, Integer>> dropMap = new ConcurrentHashMap<>();
         private final Map<String, WorldCoordinate> teleportMap = new ConcurrentHashMap<>();
-        private final Map<String, FarmInfo> farmMap = new ConcurrentHashMap<>();
         private final Map<String, String> textDisplayMap = new ConcurrentHashMap<>();
+        private final Map<String, FarmInfo> farmMap = new ConcurrentHashMap<>();
+
+        // --- Message ---
+        private final Map<String, Queue<Message>> messageMap = new ConcurrentHashMap<>();
+
+        // ==================== World-structure maps (non-string keys) ====================
+        private final Map<Integer, Region> regionMap = new ConcurrentHashMap<>();
+        private final Map<Integer, Game> gameMap = new ConcurrentHashMap<>();
 
         // --- Region ---
         public Map<Integer, Region> getRegionMap() { return regionMap; }
@@ -103,33 +103,33 @@ public class WorldDataRegistry {
         // --- Terminal ---
         public Map<String, Terminal> getTerminalMap() { return terminalMap; }
 
-        // --- Player info ---
-        public Map<String, PlayerInfo> getPlayerInfoMap() { return playerInfoMap; }
-        public Map<String, boolean[]> getFlagMap() { return flagMap; }
-        public Map<String, NpcBrain> getNpcBrainMap() { return npcBrainMap; }
-
-        // --- Online / message / interaction ---
+        // --- userCode-keyed (human players only) ---
         public Map<String, Long> getOnlineMap() { return onlineMap; }
-        public Map<String, Queue<Message>> getMessageMap() { return messageMap; }
-        public Map<String, Map<String, Long>> getPlayerBlockMap() { return playerBlockMap; }
-        public Map<String, InteractionInfo> getInteractionInfoMap() { return interactionInfoMap; }
-        public Map<String, Map<String, Integer>> getRelationMap() { return relationMap; }
-        public Map<String, ControlInfo> getControlInfoMap() { return controlInfoMap; }
-
-        // --- Session / token ---
         public Map<String, Session> getSessionMap() { return sessionMap; }
         public Map<String, String> getTokenMap() { return tokenMap; }
+        public Map<String, Map<String, Long>> getCachedBlockMap() { return cachedBlockMap; }
+        public Map<String, String> getUserBlockIdMap() { return userBlockIdMap; }
 
-        // --- Block maps ---
-        public Map<String, Block> getBlockMap() { return blockMap; }
-        public Map<String, String> getSourceMap() { return sourceMap; }
+        // --- blockId-keyed: Creature data ---
         public Map<String, Block> getCreatureMap() { return creatureMap; }
-        public Map<String, String> getUserCodeToBlockId() { return userCodeToBlockId; }
+        public Map<String, PlayerInfo> getPlayerInfoMap() { return playerInfoMap; }
         public Map<String, BagInfo> getBagInfoMap() { return bagInfoMap; }
         public Map<String, BagInfo> getPreservedBagInfoMap() { return preservedBagInfoMap; }
+        public Map<String, boolean[]> getFlagMap() { return flagMap; }
+        public Map<String, NpcBrain> getNpcBrainMap() { return npcBrainMap; }
+        public Map<String, ControlInfo> getControlInfoMap() { return controlInfoMap; }
+        public Map<String, InteractionInfo> getInteractionInfoMap() { return interactionInfoMap; }
+        public Map<String, Map<String, Integer>> getRelationMap() { return relationMap; }
+
+        // --- blockId-keyed: Block / scene ---
+        public Map<String, Block> getBlockMap() { return blockMap; }
+        public Map<String, String> getSourceMap() { return sourceMap; }
         public Map<String, Map.Entry<String, Integer>> getDropMap() { return dropMap; }
         public Map<String, WorldCoordinate> getTeleportMap() { return teleportMap; }
-        public Map<String, FarmInfo> getFarmMap() { return farmMap; }
         public Map<String, String> getTextDisplayMap() { return textDisplayMap; }
+        public Map<String, FarmInfo> getFarmMap() { return farmMap; }
+
+        // --- blockId-keyed: Message ---
+        public Map<String, Queue<Message>> getMessageMap() { return messageMap; }
     }
 }

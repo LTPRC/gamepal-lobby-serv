@@ -752,7 +752,7 @@ public class SceneManagerImpl implements SceneManager {
 //                        if (StringUtils.equals(blockId, worldData.getSourceMap().get(block.getBlockInfo().getId()))) {
 //                            // Only for the master of the mine
 //                            block.getBlockInfo().setCode(BlockConstants.BLOCK_CODE_MINE_FLAG);
-//                            webSocketService.resetPlayerBlockMapByUserAndBlock(worldId, blockId,
+//                            webSocketService.resetCachedBlockMapByUserAndBlock(worldId, blockId,
 //                                    block.getBlockInfo().getId());
 //                        }
 //                        break;
@@ -959,7 +959,7 @@ public class SceneManagerImpl implements SceneManager {
                     .filter(entry -> StringUtils.equals(entry.getValue().getId(), block.getBlockInfo().getId()))
                     .forEach(entry -> interactionManager.focusOnBlock(worldId, entry.getKey(), null));
         }
-        webSocketService.resetPlayerBlockMapByBlock(worldId, block.getBlockInfo().getId());
+        webSocketService.resetCachedBlockMapByBlock(worldId, block.getBlockInfo().getId());
     }
 
     private void destroyBlock(String worldId, Block block) {
@@ -1124,7 +1124,7 @@ public class SceneManagerImpl implements SceneManager {
     public void updateBlockAltitude(String worldId, Block block) {
         if (BlockUtil.checkBlockTypeGravity(block.getBlockInfo().getType())) {
             block.getWorldCoordinate().getCoordinate().setZ(getAltitude(worldId, block.getWorldCoordinate(), true));
-            webSocketService.resetPlayerBlockMapByBlock(worldId, block.getBlockInfo().getId());
+            webSocketService.resetCachedBlockMapByBlock(worldId, block.getBlockInfo().getId());
         }
     }
 

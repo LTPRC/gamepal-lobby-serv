@@ -258,12 +258,12 @@ public class PlayerServiceImpl implements PlayerService {
     }
 
     /**
-     * Only human player has relation records
-     * @param blockId
-     * @param nextBlockId
-     * @param newRelation
-     * @param isAbsolute
-     * @return :
+     * Set relation between any two creatures (humans and NPCs alike).
+     * @param blockId the source creature's block id
+     * @param nextBlockId the target creature's block id
+     * @param newRelation the new relation value
+     * @param isAbsolute if true, set directly; if false, adjust relatively
+     * @return response with result
      */
     @Override
     public UserResponse setRelation(String worldId, String blockId, String nextBlockId, int newRelation, boolean isAbsolute,
@@ -275,13 +275,6 @@ public class PlayerServiceImpl implements PlayerService {
                 || !worldData.getPlayerInfoMap().containsKey(blockId)
                 || !worldData.getPlayerInfoMap().containsKey(nextBlockId)) {
             return UserResponse.error(ErrorUtil.ERROR_1007);
-        }
-        Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
-        if ((GamePalConstants.PLAYER_TYPE_HUMAN != playerInfoMap.get(blockId).getPlayerType()
-                && CreatureConstants.CREATURE_TYPE_HUMAN != playerInfoMap.get(blockId).getCreatureType())
-                || (GamePalConstants.PLAYER_TYPE_HUMAN != playerInfoMap.get(nextBlockId).getPlayerType()
-                && CreatureConstants.CREATURE_TYPE_HUMAN != playerInfoMap.get(nextBlockId).getCreatureType())) {
-            return UserResponse.error(ErrorUtil.ERROR_1037);
         }
         int result = relationManager.setRelation(worldId, blockId, nextBlockId, newRelation, isAbsolute);
         rst.put("blockId", blockId);

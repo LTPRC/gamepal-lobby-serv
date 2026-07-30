@@ -400,7 +400,7 @@ public class MovementManagerImpl implements MovementManager {
                 }
                 // Check location change
                 if (isSceneChanged) {
-                    webSocketService.resetPlayerBlockMapByUser(worldId, worldMovingBlock.getBlockInfo().getId());
+                    webSocketService.resetCachedBlockMapByUser(worldId, worldMovingBlock.getBlockInfo().getId());
                     worldData.getFlagMap().get(worldMovingBlock.getBlockInfo().getId())[FlagConstants.FLAG_UPDATE_GRIDS] = true;
                     Scene scene = region.getScenes().get(worldMovingBlock.getWorldCoordinate().getSceneCoordinate());
                     playerService.generateNotificationMessage(worldId, worldMovingBlock.getBlockInfo().getId(),

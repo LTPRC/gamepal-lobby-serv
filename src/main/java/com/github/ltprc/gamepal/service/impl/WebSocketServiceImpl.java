@@ -107,7 +107,7 @@ public class WebSocketServiceImpl implements WebSocketService {
         final String worldId = resolved[1];
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         worldData.getSessionMap().put(blockId, session);
-        resetPlayerBlockMapByUser(worldId, blockId);
+        resetCachedBlockMapByUser(worldId, blockId);
         interactionManager.focusOnBlock(worldId, blockId, null);
         logger.info("建立连接成功");
         communicate(worldId, blockId, GamePalConstants.WEB_STAGE_START, null);
@@ -119,7 +119,7 @@ public class WebSocketServiceImpl implements WebSocketService {
         final String blockId = resolved != null ? resolved[0] : userCode;
         final String worldId = resolved != null ? resolved[1] : null;
         if (null != worldId) {
-            resetPlayerBlockMapByUser(worldId, blockId);
+            resetCachedBlockMapByUser(worldId, blockId);
         }
         logger.info("断开连接成功");
         userService.logoff(blockId, worldId, "", false);
@@ -233,7 +233,18 @@ public class WebSocketServiceImpl implements WebSocketService {
                 if (null != messages) {
                     messages.stream()
                             .map(obj -> JSON.parseObject(String.valueOf(obj), Message.class))
-                            .forEach(msg -> messageService.collectMessage(worldId, blockId, msg));
+                            .forEach(msg -> {
+                                // Always use session's blockId as sender (frontend doesn't know its blockId)
+                                msg.setFromBlockId(blockId);
+                                // Resolve toBlockId from userCode to blockId if needed
+                                if (msg.getToBlockId() != null && !worldData.getCreatureMap().containsKey(msg.getToBlockId())) {
+                                    String[] resolvedTarget = resolveUserCode(msg.getToBlockId());
+                                    if (resolvedTarget != null) {
+                                        msg.setToBlockId(resolvedTarget[0]);
+                                    }
+                                }
+                                messageService.collectMessage(worldId, blockId, msg);
+                            });
                 }
             }
             if (functions.containsKey("addDrops")) {
@@ -351,30 +362,29 @@ public class WebSocketServiceImpl implements WebSocketService {
         worldInfo.put("windSpeed", globalDataRegistry.getWorldInfoMap().get(worldId).getWindSpeed());
         rst.put("worldInfo", worldInfo);
 
-        // Flush messages automatically
+        // Flush messages automatically (convert blockId to userCode for human players)
         Map<String, Queue<Message>> messageMap = worldData.getMessageMap();
         if (messageMap.containsKey(blockId) && !messageMap.get(blockId).isEmpty()) {
             JSONArray messages = new JSONArray();
-//            messages.addAll(messageMap.get(blockId).stream()
-//                    .flatMap(message -> {
-//                        String content = message.getContent();
-//                        if (null == content || content.length() <= MessageConstants.CHAT_DISPLAY_LINE_CHAR_SIZE_MAX) {
-//                            return Stream.of(new Message(message));
-//                        } else {
-//                            // 需要拆分 content
-//                            List<Message> parts = new ArrayList<>();
-//                            for (int i = 0; i < content.length(); i += MessageConstants.CHAT_DISPLAY_LINE_CHAR_SIZE_MAX) {
-//                                int end = Math.min(i + MessageConstants.CHAT_DISPLAY_LINE_CHAR_SIZE_MAX, content.length());
-//                                String subContent = content.substring(i, end);
-//                                Message part = new Message(message);
-//                                part.setContent(subContent);
-//                                parts.add(part);
-//                            }
-//                            return parts.stream();
-//                        }
-//                    })
-//                    .collect(Collectors.toList()));
-            messages.addAll(messageMap.get(blockId));
+            for (Message msg : messageMap.get(blockId)) {
+                String fromId = msg.getFromBlockId();
+                String toId = msg.getToBlockId();
+                PlayerInfo fromPlayerInfo = worldData.getPlayerInfoMap().get(fromId);
+                if (fromPlayerInfo != null && fromPlayerInfo.getPlayerType() == GamePalConstants.PLAYER_TYPE_HUMAN) {
+                    String fromUserCode = resolveBlockIdToUserCode(fromId, worldData);
+                    if (!fromUserCode.equals(fromId)) {
+                        fromId = fromUserCode;
+                    }
+                }
+                PlayerInfo toPlayerInfo = worldData.getPlayerInfoMap().get(toId);
+                if (toPlayerInfo != null && toPlayerInfo.getPlayerType() == GamePalConstants.PLAYER_TYPE_HUMAN) {
+                    String toUserCode = resolveBlockIdToUserCode(toId, worldData);
+                    if (!toUserCode.equals(toId)) {
+                        toId = toUserCode;
+                    }
+                }
+                messages.add(new Message(msg.getType(), msg.getScope(), fromId, toId, msg.getContent()));
+            }
             messageMap.get(blockId).clear();
             rst.put("messages", messages);
         }
@@ -470,17 +480,17 @@ public class WebSocketServiceImpl implements WebSocketService {
         // Collect blocks
         Queue<StructuredBlock> blockQueue = sceneManager.collectSurroundingBlocks(worldId, player, 2);
         // Remove not detected blocks
-        Map<String, Long> userPlayerBlockMap = worldData.getPlayerBlockMap().get(blockId);
+        Map<String, Long> cachedBlockMap = worldData.getCachedBlockMap().get(blockId);
         Set<String> queueIds = blockQueue.stream()
                 .map(StructuredBlock::getBlock)
                 .map(Block::getBlockInfo)
                 .map(BlockInfo::getId)
                 .collect(Collectors.toSet());
         // Create a copy of keys to avoid ConcurrentModificationException
-        Set<String> keysToRemove = userPlayerBlockMap.keySet().stream()
+        Set<String> keysToRemove = cachedBlockMap.keySet().stream()
                 .filter(id -> !queueIds.contains(id))
                 .collect(Collectors.toSet());
-        userPlayerBlockMap.keySet().removeAll(keysToRemove);
+        cachedBlockMap.keySet().removeAll(keysToRemove);
         // Traverse every collected block
         JSONArray blocks = new JSONArray();
         JSONArray blockIdList = new JSONArray();
@@ -510,7 +520,7 @@ public class WebSocketServiceImpl implements WebSocketService {
             int blockType = block.getBlockInfo().getType();
             boolean alwaysSend = blockType == BlockConstants.BLOCK_TYPE_PLAYER
                     || blockType == BlockConstants.BLOCK_TYPE_HUMAN_REMAIN_CONTAINER;
-            long lastSentTime = userPlayerBlockMap.getOrDefault(block.getBlockInfo().getId(), 0L);
+            long lastSentTime = cachedBlockMap.getOrDefault(block.getBlockInfo().getId(), 0L);
             if (!alwaysSend && lastSentTime == block.getBlockInfo().getTimeUpdated()) {
                 continue;
             }
@@ -519,7 +529,7 @@ public class WebSocketServiceImpl implements WebSocketService {
             JSONObject convertedBlock = sceneManager.convertBlock2OldBlockInstance(worldId, blockId, block, false, timestamp);
             if (null != convertedBlock) {
                 blocks.add(convertedBlock);
-                userPlayerBlockMap.put(block.getBlockInfo().getId(), block.getBlockInfo().getTimeUpdated());
+                cachedBlockMap.put(block.getBlockInfo().getId(), block.getBlockInfo().getTimeUpdated());
             }
         }
         rst.put("playerInfos", playerInfos);
@@ -647,33 +657,33 @@ public class WebSocketServiceImpl implements WebSocketService {
     }
 
     @Override
-    public void resetPlayerBlockMapByUser(String worldId, String blockId) {
+    public void resetCachedBlockMapByUser(String worldId, String blockId) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
-        worldData.getPlayerBlockMap().put(blockId, new ConcurrentHashMap<>());
+        worldData.getCachedBlockMap().put(blockId, new ConcurrentHashMap<>());
     }
 
     @Override
-    public void resetPlayerBlockMapByBlock(String worldId, String id) {
+    public void resetCachedBlockMapByBlock(String worldId, String id) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
-        worldData.getPlayerBlockMap().values()
-                .forEach(playerBlockMap -> playerBlockMap.remove(id));
+        worldData.getCachedBlockMap().values()
+                .forEach(cachedBlockMap -> cachedBlockMap.remove(id));
     }
 
     @Override
-    public void resetPlayerBlockMapByUserAndBlock(String worldId, String blockId, String id) {
+    public void resetCachedBlockMapByUserAndBlock(String worldId, String blockId, String id) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
-        worldData.getPlayerBlockMap().get(blockId).remove(id);
+        worldData.getCachedBlockMap().get(blockId).remove(id);
     }
 
     /**
      * Resolves blockId to [blockId, worldId].
-     * For human players: looks up userCodeToBlockId map.
+     * For human players: looks up userBlockIdMap.
      * For NPCs: blockId is already the blockId.
      * Returns null if not found in any world.
      */
     private String[] resolveUserCode(String userCode) {
         for (Map.Entry<String, WorldDataRegistry.WorldData> entry : worldDataRegistry.getWorlds().entrySet()) {
-            String resolved = entry.getValue().getUserCodeToBlockId().get(userCode);
+            String resolved = entry.getValue().getUserBlockIdMap().get(userCode);
             if (resolved != null) {
                 return new String[]{resolved, entry.getKey()};
             }
@@ -690,7 +700,7 @@ public class WebSocketServiceImpl implements WebSocketService {
      * Returns blockId itself if no human player mapping exists (e.g. NPCs).
      */
     private String resolveBlockIdToUserCode(String blockId, WorldDataRegistry.WorldData worldData) {
-        for (Map.Entry<String, String> entry : worldData.getUserCodeToBlockId().entrySet()) {
+        for (Map.Entry<String, String> entry : worldData.getUserBlockIdMap().entrySet()) {
             if (blockId.equals(entry.getValue())) {
                 return entry.getKey();
             }

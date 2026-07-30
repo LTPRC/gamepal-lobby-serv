@@ -138,14 +138,14 @@ public class UserServiceImpl implements UserService {
             return UserResponse.error(ErrorUtil.ERROR_1016);
         }
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
-        String blockId = worldData.getUserCodeToBlockId().get(userCode);
+        String blockId = worldData.getUserBlockIdMap().get(userCode);
         if (blockId == null || !worldData.getCreatureMap().containsKey(blockId)) {
             // Initialize creature info (re-create if creature was removed from map)
             String newBlockId = UUID.randomUUID().toString();
             npcManager.createCreature(worldId, GamePalConstants.PLAYER_TYPE_HUMAN,
                     CreatureConstants.CREATURE_TYPE_HUMAN, newBlockId);
             blockId = newBlockId;
-            worldData.getUserCodeToBlockId().put(userCode, blockId);
+            worldData.getUserBlockIdMap().put(userCode, blockId);
             worldData.getPlayerInfoMap().get(blockId).setTopBossBlockId(blockId);
         }
         Block player = worldData.getCreatureMap().get(blockId);
@@ -220,7 +220,7 @@ public class UserServiceImpl implements UserService {
         String blockId = userCode; // fallback
         String worldId = null;
         for (Map.Entry<String, WorldDataRegistry.WorldData> entry : worldDataRegistry.getWorlds().entrySet()) {
-            String resolved = entry.getValue().getUserCodeToBlockId().get(userCode);
+            String resolved = entry.getValue().getUserBlockIdMap().get(userCode);
             if (resolved != null) {
                 blockId = resolved;
                 worldId = entry.getKey();

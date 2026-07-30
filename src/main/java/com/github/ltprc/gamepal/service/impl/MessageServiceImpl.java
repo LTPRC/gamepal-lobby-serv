@@ -58,7 +58,7 @@ public class MessageServiceImpl implements MessageService {
     private WorldDataRegistry worldDataRegistry;
 
     /**
-     * Send one message to the specific receiver.
+     * Send one messages to the specific receiver.
      * As long as voice message cannot be transmitted by websocket, this method must be used.
      */
     @Override
@@ -153,7 +153,7 @@ public class MessageServiceImpl implements MessageService {
                 logger.error(ErrorUtil.ERROR_1007 + "blockId: " + blockId);
                 return;
             }
-            Block senderCreature = creatureMap.get(msg.getFromBlockId());
+            Block senderCreature = msg.getFromBlockId() != null ? creatureMap.get(msg.getFromBlockId()) : null;
             if (null == senderCreature) {
                 logger.error(ErrorUtil.ERROR_1007 + "fromBlockId: " + msg.getFromBlockId());
                 return;
@@ -216,7 +216,7 @@ public class MessageServiceImpl implements MessageService {
                 .append(" ");
         messageSb.append("你们之间的友好度(整数取值范围" + CreatureConstants.RELATION_MIN)
                 .append("至" + CreatureConstants.RELATION_MAX + "):")
-                .append(worldData.getRelationMap().get(blockId).get(msg.getFromBlockId()))
+                .append(playerService.getRelationMapByBlockId(worldId, blockId).getOrDefault(msg.getFromBlockId(), CreatureConstants.RELATION_INIT))
                 .append(" ");
         messageSb.append("以JSON数组的结构返回结果。");
         messageSb.append("第一项代表回答以后你们之间的友好度(整数取值范围" + CreatureConstants.RELATION_MIN + "至"

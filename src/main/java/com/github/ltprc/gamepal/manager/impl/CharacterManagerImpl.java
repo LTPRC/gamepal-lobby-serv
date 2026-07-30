@@ -177,7 +177,7 @@ public class CharacterManagerImpl implements CharacterManager {
         // Logoff and remove from world
         userService.logoff(blockId, worldId, "", false);
         // Remove blockId mapping if this block was a human player
-        worldData.getUserCodeToBlockId().values().removeIf(v -> v.equals(player.getBlockInfo().getId()));
+        worldData.getUserBlockIdMap().values().removeIf(v -> v.equals(player.getBlockInfo().getId()));
         worldData.getCreatureMap().remove(blockId);
         worldData.getPlayerInfoMap().remove(blockId);
         if (GamePalConstants.PLAYER_TYPE_HUMAN != playerInfo.getPlayerType()) {

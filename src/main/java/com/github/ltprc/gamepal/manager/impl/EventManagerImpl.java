@@ -297,7 +297,7 @@ public class EventManagerImpl implements EventManager {
             return;
         }
         eventBlock.getBlockInfo().setFrame(eventBlock.getBlockInfo().getFrame() + 1);
-        webSocketService.resetPlayerBlockMapByBlock(worldId, eventBlock.getBlockInfo().getId());
+        webSocketService.resetCachedBlockMapByBlock(worldId, eventBlock.getBlockInfo().getId());
         if (eventBlock.getBlockInfo().getFrame() >= eventBlock.getBlockInfo().getFrameMax()) {
             sceneManager.removeBlock(worldId, eventBlock, false);
             return;
@@ -411,7 +411,7 @@ public class EventManagerImpl implements EventManager {
                 }
             }
             block.getBlockInfo().getHp().set(Math.max(0, Math.min(newHp, block.getBlockInfo().getHpMax().get())));
-            webSocketService.resetPlayerBlockMapByBlock(worldId, block.getBlockInfo().getId());
+            webSocketService.resetCachedBlockMapByBlock(worldId, block.getBlockInfo().getId());
             if (block.getBlockInfo().getHp().get() <= 0 && playerInfo.getBuff()[BuffConstants.BUFF_CODE_DEAD] == 0) {
                 playerService.knockPlayer(worldId, blockBlockId);
             }
@@ -420,7 +420,7 @@ public class EventManagerImpl implements EventManager {
                 addEvent(worldId, BlockConstants.BLOCK_CODE_DISINTEGRATE, block.getBlockInfo().getId(), block.getWorldCoordinate());
             }
             block.getBlockInfo().getHp().set(Math.max(0, Math.min(newHp, block.getBlockInfo().getHpMax().get())));
-            webSocketService.resetPlayerBlockMapByBlock(worldId, block.getBlockInfo().getId());
+            webSocketService.resetCachedBlockMapByBlock(worldId, block.getBlockInfo().getId());
             if (block.getBlockInfo().getHp().get() <= 0) {
                 addEvent(worldId, BlockConstants.BLOCK_CODE_TAIL_SMOKE, block.getBlockInfo().getId(), block.getWorldCoordinate());
                 sceneManager.removeBlock(worldId, block, true);
