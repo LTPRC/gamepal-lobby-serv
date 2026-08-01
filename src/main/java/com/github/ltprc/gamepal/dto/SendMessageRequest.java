@@ -4,9 +4,7 @@ import lombok.Data;
 
 @Data
 public class SendMessageRequest {
+    private String userCode;
     private Integer type;
-    private Integer scope;
-    private String fromBlockId;
-    private String toBlockId;
     private String content;
 }

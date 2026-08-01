@@ -162,13 +162,7 @@ public class RelationManagerImpl implements RelationManager {
         Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
         if (!playerInfoMap.containsKey(blockId)) return;
         if (playerInfoMap.get(blockId).getPlayerType() != GamePalConstants.PLAYER_TYPE_HUMAN) return;
-
-        Message message = new Message();
-        message.setType(MessageConstants.MESSAGE_TYPE_PRINTED);
-        message.setScope(MessageConstants.SCOPE_SELF);
-        message.setFromBlockId(blockId);
-        message.setToBlockId(blockId);
-        message.setContent(content);
-        messageService.collectMessage(worldId, message);
+        messageService.collectMessage(worldId, new Message(MessageConstants.MESSAGE_TYPE_PRINTED,
+                MessageConstants.RANGE_GLOBAL, MessageConstants.SCOPE_SELF, blockId, content));
     }
 }

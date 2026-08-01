@@ -1,8 +1,11 @@
 package com.github.ltprc.gamepal.service.impl;
 
 import java.math.BigDecimal;
+import java.util.HashSet;
 import java.util.Map;
-import java.util.*;
+import java.util.Optional;
+import java.util.Queue;
+import java.util.Set;
 import java.util.concurrent.LinkedBlockingDeque;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -11,10 +14,11 @@ import com.github.ltprc.gamepal.config.BlockConstants;
 import com.github.ltprc.gamepal.config.CreatureConstants;
 import com.github.ltprc.gamepal.config.GamePalConstants;
 import com.github.ltprc.gamepal.config.MessageConstants;
-import com.github.ltprc.gamepal.dto.UserResponse;
 import com.github.ltprc.gamepal.dto.SendMessageRequest;
+import com.github.ltprc.gamepal.dto.UserResponse;
 import com.github.ltprc.gamepal.manager.CommandManager;
 import com.github.ltprc.gamepal.manager.SceneManager;
+import com.github.ltprc.gamepal.model.creature.ControlInfo;
 import com.github.ltprc.gamepal.model.external.QwenResponse;
 import com.github.ltprc.gamepal.model.creature.PlayerInfo;
 import com.github.ltprc.gamepal.model.map.block.Block;
@@ -67,21 +71,23 @@ public class MessageServiceImpl implements MessageService {
      * As long as voice message cannot be transmitted by websocket, this method must be used.
      */
     @Override
-    public UserResponse sendMessage(Message msg) {
+    public UserResponse sendMessage(SendMessageRequest sendMessageRequest) {
         UserResponse rst = UserResponse.success();
-        String worldId = null;
-        for (Map.Entry<String, WorldDataRegistry.WorldData> entry : worldDataRegistry.getWorlds().entrySet()) {
-            if (entry.getValue().getCreatureMap().containsKey(msg.getFromBlockId())) { worldId = entry.getKey(); break; }
-        }
+        String userCode = sendMessageRequest.getUserCode();
+        String worldId = userService.getWorldIdByUserCode(userCode);
         if (StringUtils.isBlank(worldId)) {
             return UserResponse.error(ErrorUtil.ERROR_1016);
         }
+        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
+        String blockId = worldData.getUserBlockIdMap().get(userCode);
+        ControlInfo controlInfo = worldData.getControlInfoMap().get(userCode);
+        collectMessage(worldId, new Message(sendMessageRequest.getType(), controlInfo.getChatRange(),
+                controlInfo.getChatScope(), blockId, sendMessageRequest.getContent()));
 //        if (msg.getType() == MessageConstants.MESSAGE_TYPE_VOICE) {
 //            collectMessage(worldId, new Message(MessageConstants.MESSAGE_TYPE_PRINTED,
 //                    msg.getRange(), msg.getScope(), msg.getFromBlockId(), msg.getToBlockId(),
 //                    MessageConstants.MESSAGE_PRINTED_CONTENT_VOICE));
 //        }
-        collectMessage(worldId, msg);
         return rst;
     }
 
@@ -90,8 +96,8 @@ public class MessageServiceImpl implements MessageService {
         UserResponse rst = UserResponse.success();
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         if (StringUtils.isBlank(msg.getFromBlockId())
-                || worldData.getCreatureMap().containsKey(msg.getFromBlockId())
-                || worldData.getPlayerInfoMap().containsKey(msg.getFromBlockId())) {
+                || !worldData.getCreatureMap().containsKey(msg.getFromBlockId())
+                || !worldData.getPlayerInfoMap().containsKey(msg.getFromBlockId())) {
             logger.error(ErrorUtil.ERROR_1007 + "fromBlockId: " + msg.getFromBlockId());
             return UserResponse.error(ErrorUtil.ERROR_1007);
         }
@@ -99,11 +105,11 @@ public class MessageServiceImpl implements MessageService {
         Region region = worldData.getRegionMap().get(fromPlayer.getWorldCoordinate().getRegionNo());
         Set<String> targetUserCodeSet = new HashSet<>();
         switch (msg.getRange()) {
-            case MessageConstants.RANGE_GLOBAL_CREATURE:
+            case MessageConstants.RANGE_GLOBAL:
             default:
                 targetUserCodeSet.addAll(worldData.getCreatureMap().keySet());
                 break;
-            case MessageConstants.RANGE_NEARBY_CREATURE:
+            case MessageConstants.RANGE_NEARBY:
                 targetUserCodeSet.addAll(sceneManager.collectSurroundingBlocksFromCreatureMap(worldId, fromPlayer, 2, true).stream()
                         .filter(creature -> {
                             BigDecimal distance = BlockUtil.calculatePlanarDistance(region, fromPlayer.getWorldCoordinate(),
@@ -112,7 +118,8 @@ public class MessageServiceImpl implements MessageService {
                                     && distance.compareTo(CreatureConstants.DEFAULT_INDISTINCT_HEARING_RADIUS) <= 0;
                         })
                         .map(creature -> creature.getBlock().getBlockInfo().getId())
-                        .map(worldData.getUserBlockIdMap()::get)
+                        .map(worldData.getBlockUserCodeMap()::get)
+                        .filter(java.util.Objects::nonNull)
                         .collect(Collectors.toSet()));
                 break;
             case MessageConstants.RANGE_ONLINE:
@@ -124,26 +131,17 @@ public class MessageServiceImpl implements MessageService {
         switch (msg.getScope()) {
             case MessageConstants.SCOPE_ALL_CREATURE:
             default:
-                targetUserCodeSet.forEach(targetUserCode -> saveMessage(worldId, targetUserCode, msg));
+                targetUserCodeSet.stream()
+                        .map(targetUserCode -> worldData.getUserBlockIdMap().get(targetUserCode))
+                        .forEach(targetId -> saveMessage(worldId, targetId, msg));
                 break;
             case MessageConstants.SCOPE_TEAMMATE:
                 targetUserCodeSet.stream()
                         .filter(targetUserCode -> StringUtils.equals(playerService.findTopBossBlockId(worldId,
                                         worldData.getUserBlockIdMap().get(targetUserCode)),
                                 playerService.findTopBossBlockId(worldId, msg.getFromBlockId())))
-                        .forEach(targetUserCode -> saveMessage(worldId, targetUserCode, msg));
-                break;
-            case MessageConstants.SCOPE_INDIVIDUAL:
-                if (StringUtils.isBlank(msg.getToBlockId())
-                        || worldData.getCreatureMap().containsKey(msg.getToBlockId())
-                        || worldData.getPlayerInfoMap().containsKey(msg.getToBlockId())) {
-                    logger.error(ErrorUtil.ERROR_1007 + "toBlockId: " + msg.getToBlockId());
-                    return UserResponse.error(ErrorUtil.ERROR_1007);
-                }
-                targetUserCodeSet.stream()
-                        .filter(targetUserCode -> StringUtils.equals(worldData.getUserBlockIdMap().get(targetUserCode),
-                                msg.getToBlockId()))
-                        .forEach(targetUserCode -> saveMessage(worldId, targetUserCode, msg));
+                        .map(targetUserCode -> worldData.getUserBlockIdMap().get(targetUserCode))
+                        .forEach(targetId -> saveMessage(worldId, targetId, msg));
                 break;
             case MessageConstants.SCOPE_SELF:
                 saveMessage(worldId, msg.getFromBlockId(), msg);
@@ -157,6 +155,10 @@ public class MessageServiceImpl implements MessageService {
 
     @Override
     public void saveMessage(String worldId, String blockId, Message msg) {
+        if (StringUtils.isBlank(blockId)) {
+            logger.error(ErrorUtil.ERROR_1007 + "blockId is blank");
+            return;
+        }
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         PlayerInfo senderPlayerInfo = worldData.getPlayerInfoMap().get(blockId);
         if (null == senderPlayerInfo) {
@@ -185,13 +187,13 @@ public class MessageServiceImpl implements MessageService {
                             Math.min((i + 1) * MessageConstants.CHAT_DISPLAY_LINE_CHAR_SIZE_MAX, msg.getContent().length())
                     ))
                     .map(content -> new Message(msg.getType(), msg.getRange(), msg.getScope(), msg.getFromBlockId(),
-                            msg.getToBlockId(), content))
+                            content))
                     .forEach(msg1 -> {
                         messageMap.get(userCode).add(msg1);
-                        if (MessageConstants.SCOPE_SELF != msg1.getScope()) {
+//                        if (MessageConstants.SCOPE_SELF != msg1.getScope()) {
                             sceneManager.addTextDisplayBlock(worldId, senderWc, BlockConstants.BLOCK_CODE_TEXT_DISPLAY,
                                     msg1.getContent());
-                        }
+//                        }
                     });
         } else if (GamePalConstants.PLAYER_TYPE_NPC == senderPlayerInfo.getPlayerType()
                 && !StringUtils.equals(blockId, msg.getFromBlockId())) {
@@ -223,11 +225,8 @@ public class MessageServiceImpl implements MessageService {
             case MessageConstants.SCOPE_TEAMMATE:
                 messageSb.append("团队内部 ");
                 break;
-            case MessageConstants.SCOPE_INDIVIDUAL:
-                messageSb.append("一对一 ");
-                break;
             case MessageConstants.SCOPE_SELF:
-                messageSb.append("自己对自己 ");
+                messageSb.append("一对一 ");
                 break;
         }
         messageSb.append("消息内容:\\\"")
@@ -273,13 +272,8 @@ public class MessageServiceImpl implements MessageService {
                                     return;
                                 }
                                 String content = qwenResponseList.get(1);
-                                Message returnedMessage = new Message();
-                                returnedMessage.setType(MessageConstants.MESSAGE_TYPE_PRINTED);
-                                returnedMessage.setScope(MessageConstants.SCOPE_INDIVIDUAL);
-                                returnedMessage.setFromBlockId(blockId);
-                                returnedMessage.setToBlockId(msg.getFromBlockId());
-                                returnedMessage.setContent(content);
-                                collectMessage(worldId, returnedMessage);
+                                collectMessage(worldId, new Message(MessageConstants.MESSAGE_TYPE_PRINTED,
+                                        MessageConstants.RANGE_GLOBAL, MessageConstants.SCOPE_SELF, blockId, content));
                             });
                 })
                 .exceptionally(throwable -> {

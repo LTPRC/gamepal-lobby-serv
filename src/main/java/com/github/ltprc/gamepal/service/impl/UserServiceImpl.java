@@ -76,8 +76,6 @@ public class UserServiceImpl implements UserService {
     @Autowired
     private StaticDataRegistry staticDataRegistry;
 
-    private Map<String, String> userWorldMap = new ConcurrentHashMap<>(); // userCode, worldId
-
     @Override
     @Transactional
     public UserResponse registerAccount(RegisterRequest request) {
@@ -245,7 +243,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public String getWorldIdByUserCode(String userCode) {
-        String worldId = userWorldMap.get(userCode);
+        String worldId = globalDataRegistry.getUserWorldMap().get(userCode);
         if (worldId == null || !globalDataRegistry.getWorldInfoMap().containsKey(worldId)) {
             logger.error(ErrorUtil.ERROR_1016 + "userCode: " + userCode);
             return null;
@@ -255,6 +253,6 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public void addUserIntoWorldMap(String userCode, String worldId) {
-        userWorldMap.put(userCode, worldId);
+        globalDataRegistry.getUserWorldMap().put(userCode, worldId);
     }
 }

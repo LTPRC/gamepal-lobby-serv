@@ -5,8 +5,10 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.alibaba.fastjson.serializer.SerializerFeature;
 import com.github.ltprc.gamepal.config.*;
+import com.github.ltprc.gamepal.dto.SendMessageRequest;
 import com.github.ltprc.gamepal.factory.CreatureFactory;
 import com.github.ltprc.gamepal.manager.*;
+import com.github.ltprc.gamepal.model.creature.ControlInfo;
 import com.github.ltprc.gamepal.model.message.Message;
 import com.github.ltprc.gamepal.model.creature.PlayerInfo;
 import com.github.ltprc.gamepal.model.map.block.Block;
@@ -171,8 +173,8 @@ public class WebSocketServiceImpl implements WebSocketService {
                 Integer movementMode = settleAcceleration.getInteger("movementMode");
 //                movementManager.settleCreatureAcceleration(worldId, player, accelerationCoordinate, movementMode);
                 worldData.getFlagMap().get(blockId)[FlagConstants.FLAG_UPDATE_MOVEMENT] = true;
-                worldData.getControlInfoMap().get(blockId).setAcceleration(accelerationCoordinate);
-                worldData.getControlInfoMap().get(blockId).setMovementMode(movementMode);
+                worldData.getControlInfoMap().get(userCode).setAcceleration(accelerationCoordinate);
+                worldData.getControlInfoMap().get(userCode).setMovementMode(movementMode);
             }
             if (functions.containsKey("useItems")) {
                 JSONArray useItems = functions.getJSONArray("useItems");
@@ -225,26 +227,20 @@ public class WebSocketServiceImpl implements WebSocketService {
             // Collect incoming messages
             if (functions.containsKey("addMessages")) {
                 JSONArray messages = functions.getJSONArray("addMessages");
-                if (null != messages) {
+                if (null != messages && !messages.isEmpty()) {
                     messages.stream()
-                            .map(obj -> JSON.parseObject(String.valueOf(obj), Message.class))
-                            .forEach(msg -> {
-                                // Always use session's blockId as sender (frontend doesn't know its blockId)
-                                msg.setFromBlockId(blockId);
-                                // Resolve toBlockId from userCode to blockId if needed
-                                if (msg.getToBlockId() != null && !worldData.getCreatureMap().containsKey(msg.getToBlockId())) {
-                                    String[] resolvedTarget = resolveUserCode(msg.getToBlockId());
-                                    if (resolvedTarget != null) {
-                                        msg.setToBlockId(resolvedTarget[0]);
+                            .map(obj -> JSON.parseObject(String.valueOf(obj), SendMessageRequest.class))
+                            .forEach(sendMessageRequest -> {
+                                try {
+                                    if (!StringUtils.isBlank(sendMessageRequest.getContent())
+                                            && sendMessageRequest.getContent().indexOf(MessageConstants.COMMAND_PREFIX) == 0) {
+                                        String commandContent = StringUtils.trim(sendMessageRequest.getContent().substring(1));
+                                        commandManager.useCommand(worldId, blockId, commandContent);
+                                    } else {
+                                        messageService.sendMessage(sendMessageRequest);
                                     }
-                                }
-                                if (!StringUtils.isBlank(msg.getContent())
-                                        && msg.getContent().indexOf(MessageConstants.COMMAND_PREFIX) == 0) {
-                                    // Command detected
-                                    String commandContent = StringUtils.trim(msg.getContent().substring(1));
-                                    commandManager.useCommand(worldId, blockId, commandContent);
-                                } else {
-                                    messageService.collectMessage(worldId, msg);
+                                } catch (Exception e) {
+                                    logger.error("Error processing message: " + e.getMessage(), e);
                                 }
                             });
                 }
@@ -369,7 +365,7 @@ public class WebSocketServiceImpl implements WebSocketService {
         if (messageMap.containsKey(userCode)) {
             JSONArray messages = new JSONArray();
             messages.addAll(messageMap.get(userCode));
-            messageMap.get(blockId).clear();
+            messageMap.get(userCode).clear();
             rst.put("messages", messages);
         }
         rst.put("textDisplayMap", worldData.getTextDisplayMap());
@@ -454,12 +450,12 @@ public class WebSocketServiceImpl implements WebSocketService {
         rst.put("sceneInfos", sceneInfos);
 
         // Collect grids and altitudes
-        if (worldData.getFlagMap().get(blockId)[FlagConstants.FLAG_UPDATE_GRIDS]) {
+//        if (worldData.getFlagMap().get(blockId)[FlagConstants.FLAG_UPDATE_GRIDS]) {
             int[][] grids = sceneManager.collectGridsByBlockId(worldId, blockId, 2);
             rst.put("grids", grids);
             BigDecimal[][] altitudes = sceneManager.collectAltitudesByBlockId(worldId, blockId, 2);
             rst.put("altitudes", altitudes);
-        }
+//        }
 
         // Collect blocks
         Queue<StructuredBlock> blockQueue = sceneManager.collectSurroundingBlocks(worldId, player, 2, true);

@@ -243,13 +243,8 @@ public class PlayerServiceImpl implements PlayerService {
         if (playerInfo.getPlayerType() != GamePalConstants.PLAYER_TYPE_HUMAN) {
             return UserResponse.error(ErrorUtil.ERROR_1039);
         }
-        Message message = new Message();
-        message.setType(MessageConstants.MESSAGE_TYPE_PRINTED);
-        message.setScope(MessageConstants.SCOPE_SELF);
-        message.setFromBlockId(blockId);
-        message.setToBlockId(blockId);
-        message.setContent(content);
-        return messageService.collectMessage(worldId, message);
+        return messageService.collectMessage(worldId, new Message(MessageConstants.MESSAGE_TYPE_PRINTED,
+                MessageConstants.RANGE_GLOBAL, MessageConstants.SCOPE_SELF, blockId, content));
     }
 
     @Override
@@ -556,8 +551,7 @@ public class PlayerServiceImpl implements PlayerService {
         if (block.getBlockInfo().getType() != BlockConstants.BLOCK_TYPE_PLAYER) {
             return false;
         }
-        if (!worldData.getCreatureMap().containsKey(id) || !worldData.getPlayerInfoMap().containsKey(id)
-                || !worldData.getOnlineMap().containsKey(id)) {
+        if (!worldData.getCreatureMap().containsKey(id) || !worldData.getPlayerInfoMap().containsKey(id)) {
             return false;
         }
         PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(id);

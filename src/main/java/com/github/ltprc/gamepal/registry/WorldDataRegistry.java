@@ -10,13 +10,11 @@ import com.github.ltprc.gamepal.model.map.FarmInfo;
 import com.github.ltprc.gamepal.model.map.block.Block;
 import com.github.ltprc.gamepal.model.map.coordinate.WorldCoordinate;
 import com.github.ltprc.gamepal.model.map.region.Region;
-import com.github.ltprc.gamepal.model.message.Message;
 import com.github.ltprc.gamepal.terminal.Terminal;
 import org.springframework.stereotype.Component;
 
 import javax.websocket.Session;
 import java.util.Map;
-import java.util.Queue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentSkipListMap;
 
@@ -63,6 +61,7 @@ public class WorldDataRegistry {
         private final Map<String, Map<String, Long>> cachedBlockMap = new ConcurrentHashMap<>();
         private final Map<String, String> userBlockIdMap = new ConcurrentHashMap<>();
         private final Map<String, String> blockUserCodeMap = new ConcurrentHashMap<>();
+        private final Map<String, ControlInfo> controlInfoMap = new ConcurrentHashMap<>();
 
         // ==================== blockId-keyed maps (all creatures) ====================
 
@@ -76,7 +75,6 @@ public class WorldDataRegistry {
         private final Map<String, BagInfo> preservedBagInfoMap = new ConcurrentHashMap<>();
         private final Map<String, boolean[]> flagMap = new ConcurrentHashMap<>();
         private final Map<String, NpcBrain> npcBrainMap = new ConcurrentHashMap<>();
-        private final Map<String, ControlInfo> controlInfoMap = new ConcurrentHashMap<>();
         private final Map<String, InteractionInfo> interactionInfoMap = new ConcurrentHashMap<>();
         private final Map<String, Map<String, Integer>> relationMap = new ConcurrentHashMap<>();
 
@@ -108,6 +106,7 @@ public class WorldDataRegistry {
         public Map<String, Map<String, Long>> getCachedBlockMap() { return cachedBlockMap; }
         public Map<String, String> getUserBlockIdMap() { return userBlockIdMap; }
         public Map<String, String> getBlockUserCodeMap() { return blockUserCodeMap; }
+        public Map<String, ControlInfo> getControlInfoMap() { return controlInfoMap; }
 
         // --- blockId-keyed: Creature data ---
         public Map<String, Block> getCreatureMap() { return creatureMap; }
@@ -116,7 +115,6 @@ public class WorldDataRegistry {
         public Map<String, BagInfo> getPreservedBagInfoMap() { return preservedBagInfoMap; }
         public Map<String, boolean[]> getFlagMap() { return flagMap; }
         public Map<String, NpcBrain> getNpcBrainMap() { return npcBrainMap; }
-        public Map<String, ControlInfo> getControlInfoMap() { return controlInfoMap; }
         public Map<String, InteractionInfo> getInteractionInfoMap() { return interactionInfoMap; }
         public Map<String, Map<String, Integer>> getRelationMap() { return relationMap; }
 

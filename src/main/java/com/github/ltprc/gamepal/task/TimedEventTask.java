@@ -219,8 +219,9 @@ public class TimedEventTask {
 
                             // Human-player logics
                             if (playerInfo.getPlayerType() == GamePalConstants.PLAYER_TYPE_HUMAN) {
+                                String userCode = worldData.getBlockUserCodeMap().get(id);
+                                ControlInfo controlInfo = worldData.getControlInfoMap().get(userCode);
                                 // Settle acceleration
-                                ControlInfo controlInfo = worldData.getControlInfoMap().get(id);
                                 movementManager.settleCreatureAcceleration(worldId, player, controlInfo.getAcceleration(),
                                         controlInfo.getMovementMode());
                                 // Check relation with boss

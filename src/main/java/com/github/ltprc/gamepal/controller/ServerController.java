@@ -91,8 +91,9 @@ public class ServerController {
     @RequestMapping(value = "/sendmsg", method = RequestMethod.POST)
     public ResponseEntity<String> sendMessage(@RequestBody String requestBody) {
         try {
-            Message msg = JSON.parseObject(requestBody).getJSONObject("body").toJavaObject(Message.class);
-            UserResponse response = messageService.sendMessage(msg);
+            SendMessageRequest sendMessageRequest =
+                    JSON.parseObject(requestBody).getJSONObject("body").toJavaObject(SendMessageRequest.class);
+            UserResponse response = messageService.sendMessage(sendMessageRequest);
             return toResponseEntity(response);
         } catch (Exception e) {
             logger.error("sendMessage failed", e);

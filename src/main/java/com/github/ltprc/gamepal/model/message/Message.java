@@ -12,7 +12,6 @@ public class Message {
     private int range;
     private int scope;
     private String fromBlockId;
-    private String toBlockId;
     private String content;
 
     public Message(Message message) {
@@ -20,7 +19,6 @@ public class Message {
         this.range = message.getRange();
         this.scope = message.getScope();
         this.fromBlockId = message.getFromBlockId();
-        this.toBlockId = message.getToBlockId();
         this.content = message.getContent();
     }
 }

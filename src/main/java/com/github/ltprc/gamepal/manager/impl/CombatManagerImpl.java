@@ -137,10 +137,10 @@ public class CombatManagerImpl implements CombatManager {
         eventManager.changeHp(worldId, player, BigDecimal.valueOf(player.getBlockInfo().getHpMax().get())
                 .multiply(BlockConstants.HP_PULL_RATIO).intValue(), true);
         messageService.collectMessage(worldId, new Message(MessageConstants.MESSAGE_TYPE_PRINTED,
-                MessageConstants.RANGE_GLOBAL_CREATURE, MessageConstants.SCOPE_SELF, fromBlockId, fromBlockId,
+                MessageConstants.RANGE_GLOBAL, MessageConstants.SCOPE_SELF, fromBlockId,
                 "你将对方从濒死状态救助了。"));
         messageService.collectMessage(worldId, new Message(MessageConstants.MESSAGE_TYPE_PRINTED,
-                MessageConstants.RANGE_GLOBAL_CREATURE, MessageConstants.SCOPE_SELF, toBlockId, toBlockId,
+                MessageConstants.RANGE_GLOBAL, MessageConstants.SCOPE_SELF, toBlockId,
                 "你从濒死状态被救助了。"));
     }
 

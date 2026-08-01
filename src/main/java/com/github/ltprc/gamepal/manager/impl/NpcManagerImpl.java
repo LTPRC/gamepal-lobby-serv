@@ -134,7 +134,8 @@ public class NpcManagerImpl implements NpcManager {
         worldData.getFlagMap().get(blockId)[FlagConstants.FLAG_UPDATE_GRIDS] = true;
         userService.addUserIntoWorldMap(blockId, worldId);
         if (GamePalConstants.PLAYER_TYPE_HUMAN == playerInfo.getPlayerType()) {
-            worldData.getControlInfoMap().putIfAbsent(blockId, new ControlInfo());
+            String userCode = worldData.getBlockUserCodeMap().get(blockId);
+            worldData.getControlInfoMap().putIfAbsent(userCode, new ControlInfo());
         } else {
             NpcBrain npcBrain = generateNpcBrain();
             worldData.getNpcBrainMap().put(blockId, npcBrain);

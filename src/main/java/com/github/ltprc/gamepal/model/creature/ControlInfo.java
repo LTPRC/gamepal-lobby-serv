@@ -10,7 +10,7 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 public class ControlInfo {
-    private int chatRange = MessageConstants.RANGE_NEARBY_CREATURE;
+    private int chatRange = MessageConstants.RANGE_NEARBY;
     private int chatScope = MessageConstants.SCOPE_ALL_CREATURE;
     private PlanarCoordinate acceleration = new PlanarCoordinate();
     private int movementMode = MovementConstants.MOVEMENT_MODE_DEFAULT;
