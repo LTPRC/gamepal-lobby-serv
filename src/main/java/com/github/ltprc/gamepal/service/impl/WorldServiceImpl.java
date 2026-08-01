@@ -332,8 +332,8 @@ public class WorldServiceImpl implements WorldService {
     }
 
     @Override
-    public void registerOffline(String worldId, String id) {
+    public void registerOffline(String worldId, String userCode) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
-        worldData.getOnlineMap().remove(id);
+        worldData.getOnlineMap().remove(userCode);
     }
 }

@@ -31,5 +31,5 @@ public interface WorldService {
 
     void registerOnline(String worldId, String id, long timestamp);
 
-    void registerOffline(String worldId, String id);
+    void registerOffline(String worldId, String userCode);
 }

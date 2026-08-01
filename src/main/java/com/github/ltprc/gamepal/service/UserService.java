@@ -13,8 +13,6 @@ public interface UserService {
 
     UserResponse login(LoginRequest request);
 
-    UserResponse logoff(LogoffRequest request);
-
     UserResponse logoff(String blockId, String worldId, String token, boolean needToken);
 
     UserResponse getWorldNames();

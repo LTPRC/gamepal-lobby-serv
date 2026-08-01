@@ -8,6 +8,7 @@ import com.github.ltprc.gamepal.dto.LoginRequest;
 import com.github.ltprc.gamepal.dto.LogoffRequest;
 import com.github.ltprc.gamepal.dto.RegisterRequest;
 import com.github.ltprc.gamepal.dto.SendMessageRequest;
+import com.github.ltprc.gamepal.model.message.Message;
 import com.github.ltprc.gamepal.service.MessageService;
 import com.github.ltprc.gamepal.service.UserService;
 import com.github.ltprc.gamepal.util.ErrorUtil;
@@ -73,7 +74,10 @@ public class ServerController {
     public ResponseEntity<String> logoff(@RequestBody String requestBody) {
         try {
             LogoffRequest request = JSON.parseObject(requestBody).getJSONObject("body").toJavaObject(LogoffRequest.class);
-            UserResponse response = userService.logoff(request);
+            String userCode = request.getUserCode();
+            String token = request.getToken();
+            String worldId = userService.getWorldIdByUserCode(userCode);
+            UserResponse response = userService.logoff(userCode, worldId, token, true);
             return toResponseEntity(response);
         } catch (Exception e) {
             logger.error("logoff failed", e);
@@ -87,8 +91,8 @@ public class ServerController {
     @RequestMapping(value = "/sendmsg", method = RequestMethod.POST)
     public ResponseEntity<String> sendMessage(@RequestBody String requestBody) {
         try {
-            SendMessageRequest request = JSON.parseObject(requestBody).getJSONObject("body").toJavaObject(SendMessageRequest.class);
-            UserResponse response = messageService.sendMessage(request);
+            Message msg = JSON.parseObject(requestBody).getJSONObject("body").toJavaObject(Message.class);
+            UserResponse response = messageService.sendMessage(msg);
             return toResponseEntity(response);
         } catch (Exception e) {
             logger.error("sendMessage failed", e);

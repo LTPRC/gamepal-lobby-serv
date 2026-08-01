@@ -146,6 +146,7 @@ public class UserServiceImpl implements UserService {
                     CreatureConstants.CREATURE_TYPE_HUMAN, newBlockId);
             blockId = newBlockId;
             worldData.getUserBlockIdMap().put(userCode, blockId);
+            worldData.getBlockUserCodeMap().put(blockId, userCode);
             worldData.getPlayerInfoMap().get(blockId).setTopBossBlockId(blockId);
         }
         Block player = worldData.getCreatureMap().get(blockId);
@@ -213,36 +214,18 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public UserResponse logoff(LogoffRequest request) {
-        String userCode = request.getUserCode();
-        String token = request.getToken();
-        // Resolve userCode to blockId for human players
-        String blockId = userCode; // fallback
-        String worldId = null;
-        for (Map.Entry<String, WorldDataRegistry.WorldData> entry : worldDataRegistry.getWorlds().entrySet()) {
-            String resolved = entry.getValue().getUserBlockIdMap().get(userCode);
-            if (resolved != null) {
-                blockId = resolved;
-                worldId = entry.getKey();
-                break;
-            }
-        }
-        return logoff(blockId, worldId, token, true);
-    }
-
-    @Override
     @Transactional
-    public UserResponse logoff(String blockId, String worldId, String token, boolean needToken) {
+    public UserResponse logoff(String userCode, String worldId, String token, boolean needToken) {
         UserResponse rst = UserResponse.success();
         if (null == worldId) {
             return UserResponse.error(ErrorUtil.ERROR_1018);
         }
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
-        if (needToken && !token.equals(worldData.getTokenMap().get(blockId))) {
+        if (needToken && !token.equals(worldData.getTokenMap().get(userCode))) {
             return UserResponse.error(ErrorUtil.ERROR_1006);
         }
-        worldService.registerOffline(worldId, blockId);
-        worldData.getMessageMap().remove(blockId);
+        worldService.registerOffline(worldId, userCode);
+        globalDataRegistry.getMessageMap().remove(userCode);
         return rst;
     }
 

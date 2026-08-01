@@ -169,6 +169,6 @@ public class RelationManagerImpl implements RelationManager {
         message.setFromBlockId(blockId);
         message.setToBlockId(blockId);
         message.setContent(content);
-        messageService.collectMessage(worldId, blockId, message);
+        messageService.collectMessage(worldId, message);
     }
 }

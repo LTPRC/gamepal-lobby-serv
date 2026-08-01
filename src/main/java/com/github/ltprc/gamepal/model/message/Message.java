@@ -8,14 +8,16 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Message {
-    private Integer type; // 0-printed 1-voice
-    private Integer scope; // 0-global 1-individual
+    private int type;
+    private int range;
+    private int scope;
     private String fromBlockId;
     private String toBlockId;
     private String content;
 
     public Message(Message message) {
         this.type = message.getType();
+        this.range = message.getRange();
         this.scope = message.getScope();
         this.fromBlockId = message.getFromBlockId();
         this.toBlockId = message.getToBlockId();

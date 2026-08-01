@@ -16,7 +16,12 @@ import java.util.Queue;
 public interface SceneManager {
     void fillScene(final String worldId, final Region region, final IntegerCoordinate sceneCoordinate);
     Queue<StructuredBlock> collectSurroundingBlocks(final String worldId, final Block player,
-                                                    final int sceneScanRadius);
+                                                    final int sceneScanRadius, final boolean usePerception);
+    Queue<StructuredBlock> collectSurroundingBlocksFromScenes(final String worldId, final Block player,
+                                                              final int sceneScanRadius);
+    Queue<StructuredBlock> collectSurroundingBlocksFromCreatureMap(final String worldId, final Block player,
+                                                                   final int sceneScanRadius,
+                                                                   final boolean usePerception);
     List<Block> collideBlocks(final String worldId, WorldCoordinate fromWorldCoordinate, Block eventBlock,
                               boolean relocate);
     List<Block> collectBlocks(final String worldId, WorldCoordinate fromWorldCoordinate, Block eventBlock);

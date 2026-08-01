@@ -249,7 +249,7 @@ public class PlayerServiceImpl implements PlayerService {
         message.setFromBlockId(blockId);
         message.setToBlockId(blockId);
         message.setContent(content);
-        return messageService.collectMessage(worldId, blockId, message);
+        return messageService.collectMessage(worldId, message);
     }
 
     @Override

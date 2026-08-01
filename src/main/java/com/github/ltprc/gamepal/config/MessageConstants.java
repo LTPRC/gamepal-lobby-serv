@@ -6,11 +6,13 @@ public class MessageConstants {
 
     public static final int MESSAGE_TYPE_PRINTED = 1;
     public static final int MESSAGE_TYPE_VOICE = 2;
-    public static final int SCOPE_GLOBAL = 0;
+    public static final int RANGE_GLOBAL_CREATURE = 0;
+    public static final int RANGE_NEARBY_CREATURE = 1;
+    public static final int RANGE_ONLINE = 2;
+    public static final int SCOPE_ALL_CREATURE = 0;
     public static final int SCOPE_TEAMMATE = 1;
     public static final int SCOPE_INDIVIDUAL = 2;
     public static final int SCOPE_SELF = 3;
-    public static final int SCOPE_NEARBY = 4;
 
     // Backend constants
 

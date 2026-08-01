@@ -445,13 +445,14 @@ public class SceneManagerImpl implements SceneManager {
 
     @Override
     public Queue<StructuredBlock> collectSurroundingBlocks(final String worldId, final Block player,
-                                                           final int sceneScanRadius) {
+                                                           final int sceneScanRadius, final boolean usePerception) {
         Queue<StructuredBlock> rankingQueue = collectSurroundingBlocksFromScenes(worldId, player, sceneScanRadius);
-        rankingQueue.addAll(collectSurroundingBlocksFromCreatureMap(worldId, player, sceneScanRadius));
+        rankingQueue.addAll(collectSurroundingBlocksFromCreatureMap(worldId, player, sceneScanRadius, usePerception));
         return rankingQueue;
     }
 
-    private Queue<StructuredBlock> collectSurroundingBlocksFromScenes(final String worldId, final Block player,
+    @Override
+    public Queue<StructuredBlock> collectSurroundingBlocksFromScenes(final String worldId, final Block player,
                                                                       final int sceneScanRadius) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Region region = worldData.getRegionMap().get(player.getWorldCoordinate().getRegionNo());
@@ -489,8 +490,10 @@ public class SceneManagerImpl implements SceneManager {
         return rankingQueue;
     }
 
-    private Queue<StructuredBlock> collectSurroundingBlocksFromCreatureMap(final String worldId, final Block player,
-                                                                           final int sceneScanRadius) {
+    @Override
+    public Queue<StructuredBlock> collectSurroundingBlocksFromCreatureMap(final String worldId, final Block player,
+                                                                           final int sceneScanRadius,
+                                                                           final boolean usePerception) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
         Region region = worldData.getRegionMap().get(player.getWorldCoordinate().getRegionNo());
         if (null == region) {
@@ -505,7 +508,7 @@ public class SceneManagerImpl implements SceneManager {
                 // Creature blocks contain running player or NPC 24/03/25
                 .filter(e -> playerService.validateActiveness(worldId, e.getKey()))
                 .filter(e -> SkillUtil.isSceneDetected(player, e.getValue().getWorldCoordinate(), sceneScanRadius))
-                .filter(e -> PlayerInfoUtil.checkPerceptionCondition(region, player,
+                .filter(e -> !usePerception || PlayerInfoUtil.checkPerceptionCondition(region, player,
                         player.getBlockInfo().getType() == BlockConstants.BLOCK_TYPE_PLAYER
                                 ? worldData.getPlayerInfoMap().get(player.getBlockInfo().getId()).getPerceptionInfo()
                                 : null, e.getValue()))

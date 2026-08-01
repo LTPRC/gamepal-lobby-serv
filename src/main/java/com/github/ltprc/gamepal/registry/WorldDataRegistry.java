@@ -62,6 +62,7 @@ public class WorldDataRegistry {
         private final Map<String, String> tokenMap = new ConcurrentHashMap<>();
         private final Map<String, Map<String, Long>> cachedBlockMap = new ConcurrentHashMap<>();
         private final Map<String, String> userBlockIdMap = new ConcurrentHashMap<>();
+        private final Map<String, String> blockUserCodeMap = new ConcurrentHashMap<>();
 
         // ==================== blockId-keyed maps (all creatures) ====================
 
@@ -87,9 +88,6 @@ public class WorldDataRegistry {
         private final Map<String, String> textDisplayMap = new ConcurrentHashMap<>();
         private final Map<String, FarmInfo> farmMap = new ConcurrentHashMap<>();
 
-        // --- Message ---
-        private final Map<String, Queue<Message>> messageMap = new ConcurrentHashMap<>();
-
         // ==================== World-structure maps (non-string keys) ====================
         private final Map<Integer, Region> regionMap = new ConcurrentHashMap<>();
         private final Map<Integer, Game> gameMap = new ConcurrentHashMap<>();
@@ -109,6 +107,7 @@ public class WorldDataRegistry {
         public Map<String, String> getTokenMap() { return tokenMap; }
         public Map<String, Map<String, Long>> getCachedBlockMap() { return cachedBlockMap; }
         public Map<String, String> getUserBlockIdMap() { return userBlockIdMap; }
+        public Map<String, String> getBlockUserCodeMap() { return blockUserCodeMap; }
 
         // --- blockId-keyed: Creature data ---
         public Map<String, Block> getCreatureMap() { return creatureMap; }
@@ -128,8 +127,5 @@ public class WorldDataRegistry {
         public Map<String, WorldCoordinate> getTeleportMap() { return teleportMap; }
         public Map<String, String> getTextDisplayMap() { return textDisplayMap; }
         public Map<String, FarmInfo> getFarmMap() { return farmMap; }
-
-        // --- blockId-keyed: Message ---
-        public Map<String, Queue<Message>> getMessageMap() { return messageMap; }
     }
 }

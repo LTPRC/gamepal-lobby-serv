@@ -136,8 +136,12 @@ public class CombatManagerImpl implements CombatManager {
         playerInfo.getBuff()[BuffConstants.BUFF_CODE_KNOCKED] = 0;
         eventManager.changeHp(worldId, player, BigDecimal.valueOf(player.getBlockInfo().getHpMax().get())
                 .multiply(BlockConstants.HP_PULL_RATIO).intValue(), true);
-        sendNotification(worldId, fromBlockId, "你将对方从濒死状态救助了。");
-        sendNotification(worldId, toBlockId, "你从濒死状态被救助了。");
+        messageService.collectMessage(worldId, new Message(MessageConstants.MESSAGE_TYPE_PRINTED,
+                MessageConstants.RANGE_GLOBAL_CREATURE, MessageConstants.SCOPE_SELF, fromBlockId, fromBlockId,
+                "你将对方从濒死状态救助了。"));
+        messageService.collectMessage(worldId, new Message(MessageConstants.MESSAGE_TYPE_PRINTED,
+                MessageConstants.RANGE_GLOBAL_CREATURE, MessageConstants.SCOPE_SELF, toBlockId, toBlockId,
+                "你从濒死状态被救助了。"));
     }
 
     @Override
@@ -327,23 +331,5 @@ public class CombatManagerImpl implements CombatManager {
         }
         worldData.getFlagMap().get(blockId)[FlagConstants.FLAG_UPDATE_ITEMS] = true;
         worldData.getFlagMap().get(blockId)[FlagConstants.FLAG_UPDATE_INTERACTED_ITEMS] = true;
-    }
-
-    private void sendNotification(String worldId, String blockId, String content) {
-        if (worldId == null) return;
-        WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
-        Map<String, Block> creatureMap = worldData.getCreatureMap();
-        if (!creatureMap.containsKey(blockId)) return;
-        Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
-        if (!playerInfoMap.containsKey(blockId)) return;
-        if (playerInfoMap.get(blockId).getPlayerType() != GamePalConstants.PLAYER_TYPE_HUMAN) return;
-
-        Message message = new Message();
-        message.setType(MessageConstants.MESSAGE_TYPE_PRINTED);
-        message.setScope(MessageConstants.SCOPE_SELF);
-        message.setFromBlockId(blockId);
-        message.setToBlockId(blockId);
-        message.setContent(content);
-        messageService.collectMessage(worldId, blockId, message);
     }
 }
