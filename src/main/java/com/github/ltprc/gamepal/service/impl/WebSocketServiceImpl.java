@@ -157,7 +157,7 @@ public class WebSocketServiceImpl implements WebSocketService {
             return;
         }
         // Update onlineMap
-        worldService.registerOnline(worldId, blockId, timestamp);
+        worldService.registerOnline(worldId, userCode, timestamp);
 
         // Check functions
         JSONObject functions = null;
@@ -542,6 +542,7 @@ public class WebSocketServiceImpl implements WebSocketService {
         rst.put("currentMillisecond", Instant.now().getNano() / 1000_000);
 
         rst.put("interactionInfo", worldData.getInteractionInfoMap().get(blockId));
+        rst.put("controlInfo", worldData.getControlInfoMap().get(userCode));
 
         rst.put("flags", worldData.getFlagMap().get(blockId));
         // Clear flags

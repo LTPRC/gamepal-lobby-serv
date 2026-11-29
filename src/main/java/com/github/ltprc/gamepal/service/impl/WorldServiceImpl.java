@@ -326,9 +326,9 @@ public class WorldServiceImpl implements WorldService {
     }
 
     @Override
-    public void registerOnline(String worldId, String id, long timestamp) {
+    public void registerOnline(String worldId, String userCode, long timestamp) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
-        worldData.getOnlineMap().put(id, timestamp);
+        worldData.getOnlineMap().put(userCode, timestamp);
     }
 
     @Override

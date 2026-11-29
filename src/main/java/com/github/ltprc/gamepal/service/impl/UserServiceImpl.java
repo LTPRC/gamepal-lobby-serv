@@ -16,7 +16,6 @@ import com.github.ltprc.gamepal.config.MissionConstants;
 import com.github.ltprc.gamepal.dto.CancelAccountRequest;
 import com.github.ltprc.gamepal.dto.UserResponse;
 import com.github.ltprc.gamepal.dto.LoginRequest;
-import com.github.ltprc.gamepal.dto.LogoffRequest;
 import com.github.ltprc.gamepal.dto.RegisterRequest;
 import com.github.ltprc.gamepal.manager.ItemManager;
 import com.github.ltprc.gamepal.manager.NpcManager;
@@ -202,6 +201,8 @@ public class UserServiceImpl implements UserService {
                         return null;
                     });
         }
+        long timestamp = System.currentTimeMillis();
+        worldService.registerOnline(worldId, userCode, timestamp);
         // Update online token
         String token = UUID.randomUUID().toString();
         worldData.getTokenMap().put(blockId, token);

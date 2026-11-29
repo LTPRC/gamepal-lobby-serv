@@ -78,6 +78,7 @@ public class TimedEventTask {
             Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
 
             onlineMap.keySet().stream()
+                    .map(userCode -> worldData.getUserBlockIdMap().get(userCode))
                     .filter(creatureMap::containsKey)
                     .filter(id -> playerInfoMap.get(id).getPlayerStatus() == GamePalConstants.PLAYER_STATUS_RUNNING)
                     .forEach(id -> buffManager.updateBuffTime(worldId, id));
@@ -90,6 +91,7 @@ public class TimedEventTask {
                     });
 
             onlineMap.keySet().stream()
+                    .map(userCode -> worldData.getUserBlockIdMap().get(userCode))
                     .filter(id -> playerService.validateActiveness(worldId, id))
                     .forEach(id -> {
                         Block player = creatureMap.get(id);
@@ -264,8 +266,8 @@ public class TimedEventTask {
             WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
             Map<String, Long> onlineMap = worldData.getOnlineMap();
             Map<String, Block> creatureMap = worldData.getCreatureMap();
-            Map<String, PlayerInfo> playerInfoMap = worldData.getPlayerInfoMap();
             onlineMap.keySet().stream()
+                    .map(userCode -> worldData.getUserBlockIdMap().get(userCode))
                     .filter(id -> playerService.validateActiveness(worldId, id))
                     .forEach(id -> {
                         Block player = creatureMap.get(id);
@@ -292,11 +294,9 @@ public class TimedEventTask {
 //                    }
 //                }
 //            });
-            onlineMap.forEach((id, oldTimestamp) -> {
-                if (timestamp - oldTimestamp > GamePalConstants.PLAYER_LOGOFF_THRESHOLD_IN_MILLISECOND
-                        && (playerInfoMap.get(id).getPlayerType() == GamePalConstants.PLAYER_TYPE_HUMAN)) {
-                    // NPC is exempted 25/02/01
-                    userService.logoff(id, worldId, "", false);
+            onlineMap.forEach((userCode, oldTimestamp) -> {
+                if (timestamp - oldTimestamp > GamePalConstants.PLAYER_LOGOFF_THRESHOLD_IN_MILLISECOND) {
+                    userService.logoff(userCode, worldId, "", false);
                 }
             });
         }

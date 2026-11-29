@@ -120,7 +120,6 @@ public class NpcManagerImpl implements NpcManager {
     @Override
     public Block putCreature(String worldId, final String blockId, final WorldCoordinate worldCoordinate) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
-        long timestamp = System.currentTimeMillis();
         Block player = worldData.getCreatureMap().get(blockId);
         PlayerInfo playerInfo = worldData.getPlayerInfoMap().get(blockId);
         BlockUtil.copyWorldCoordinate(worldCoordinate, player.getWorldCoordinate());
@@ -128,7 +127,6 @@ public class NpcManagerImpl implements NpcManager {
         BlockUtil.fixWorldCoordinate(worldData.getRegionMap().get(worldCoordinate.getRegionNo()), player.getWorldCoordinate());
         worldService.expandByCoordinate(worldId, null, player.getWorldCoordinate(),
                 playerInfo.getPlayerType() == GamePalConstants.PLAYER_TYPE_HUMAN ? 1 : 0);
-        worldService.registerOnline(worldId, blockId, timestamp);
         // Every creature needs flagMap 26/02/07
         worldData.getFlagMap().putIfAbsent(blockId, new boolean[FlagConstants.FLAG_LENGTH]);
         worldData.getFlagMap().get(blockId)[FlagConstants.FLAG_UPDATE_GRIDS] = true;

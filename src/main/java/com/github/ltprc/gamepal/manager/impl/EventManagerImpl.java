@@ -386,7 +386,6 @@ public class EventManagerImpl implements EventManager {
     @Override
     public void changeHp(String worldId, Block block, int value, boolean isAbsolute) {
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
-        long timestamp = System.currentTimeMillis();
         int oldHp = block.getBlockInfo().getHp().get();
         int newHp = isAbsolute ? value : oldHp + value;
         if (block.getBlockInfo().getType() == BlockConstants.BLOCK_TYPE_PLAYER) {
