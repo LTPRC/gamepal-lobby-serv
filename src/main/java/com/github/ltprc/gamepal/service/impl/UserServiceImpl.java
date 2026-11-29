@@ -214,13 +214,28 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public UserResponse logoff(String userCode, String worldId, String token, boolean needToken) {
+    public UserResponse logoff(String id, String worldId, String token, boolean needToken) {
         UserResponse rst = UserResponse.success();
         if (null == worldId) {
             return UserResponse.error(ErrorUtil.ERROR_1018);
         }
+        if (StringUtils.isBlank(id)) {
+            return needToken ? UserResponse.error(ErrorUtil.ERROR_1006) : rst;
+        }
         WorldDataRegistry.WorldData worldData = worldDataRegistry.getWorldData(worldId);
-        if (needToken && !token.equals(worldData.getTokenMap().get(userCode))) {
+        // Callers pass either userCode (REST/timeout) or blockId (WS close/despawn); normalize once here.
+        String userCode;
+        String blockId;
+        if (worldData.getUserBlockIdMap().containsKey(id)) {
+            userCode = id;
+            blockId = worldData.getUserBlockIdMap().get(userCode);
+        } else if (worldData.getBlockUserCodeMap().containsKey(id)) {
+            blockId = id;
+            userCode = worldData.getBlockUserCodeMap().get(blockId);
+        } else {
+            return needToken ? UserResponse.error(ErrorUtil.ERROR_1006) : rst;
+        }
+        if (needToken && (null == token || !token.equals(worldData.getTokenMap().get(blockId)))) {
             return UserResponse.error(ErrorUtil.ERROR_1006);
         }
         worldService.registerOffline(worldId, userCode);
